@@ -92,6 +92,9 @@ func TestDeleteClearAndPruneRemoveFromSearchToo(t *testing.T) {
 	if err := h.Delete(mid); err != nil {
 		t.Fatal(err)
 	}
+	if n, err := h.Count(); err != nil || n != 1 {
+		t.Errorf("count after prune and delete: %d, %v", n, err)
+	}
 	if got, _ := h.Search("words", 10); !slices.Equal(texts(got), []string{"new words"}) {
 		t.Errorf("after prune and delete: %q (old id %d)", texts(got), old)
 	}

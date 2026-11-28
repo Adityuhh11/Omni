@@ -10,3 +10,6 @@ func platformWindow(options *application.WebviewWindowOptions, spec windowSpec) 
 		options.Mac = application.MacWindow{Backdrop: application.MacBackdropTransparent, CornerType: application.MacWindowCornerTypeSquare}
 	}
 }
+
+// keepForeground shows the window. ponytail: dictation's Mac milestone makes the pill a non-activating panel.
+func keepForeground(show func()) { show() }

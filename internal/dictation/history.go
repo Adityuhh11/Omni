@@ -115,6 +115,15 @@ func ftsQuery(q string) string {
 	return strings.Join(terms, " ")
 }
 
+// Count is how many dictations are kept.
+func (h *History) Count() (int, error) {
+	var n int
+	if err := h.db.QueryRow(`SELECT count(*) FROM dictations`).Scan(&n); err != nil {
+		return 0, fmt.Errorf("count dictations: %w", err)
+	}
+	return n, nil
+}
+
 // Delete removes one dictation.
 func (h *History) Delete(id int64) error {
 	if _, err := h.db.Exec(`DELETE FROM dictations WHERE id = ?`, id); err != nil {

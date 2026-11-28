@@ -51,7 +51,7 @@ func TestAModelThatCannotLoadIsAnErrorAndTheChildStaysUsable(t *testing.T) {
 }
 
 func TestAnIdleEngineStopsItsChild(t *testing.T) {
-	e := &Engine{Exe: os.Args[0], LibDir: func() string { return t.TempDir() }, Idle: 50 * time.Millisecond}
+	e := &Engine{Exe: os.Args[0], LibDir: func() string { return t.TempDir() }, Idle: func() time.Duration { return 50 * time.Millisecond }}
 	e.Load("missing.gguf", CPU)
 	time.Sleep(300 * time.Millisecond)
 	e.mu.Lock()

@@ -13,9 +13,9 @@ import (
 // Engine is the speech child as the launcher uses it: started when first needed, with the chosen model loaded, and
 // stopped after it has been idle. Calls run one at a time, so a transcription waits for a load that is under way.
 type Engine struct {
-	Exe    string        // omni.exe
-	LibDir func() string // the folder of transcribe.dll
-	Idle   time.Duration // how long a loaded model is kept without use
+	Exe    string               // omni.exe
+	LibDir func() string        // the folder of transcribe.dll
+	Idle   func() time.Duration // how long a loaded model is kept without use; nil or 0 keeps it
 	Logf   func(format string, args ...any)
 
 	mu     sync.Mutex
@@ -151,8 +151,11 @@ func (e *Engine) armIdle() {
 	if e.timer != nil {
 		e.timer.Stop()
 	}
-	if e.Idle > 0 {
-		e.timer = time.AfterFunc(e.Idle, e.Stop)
+	if e.Idle == nil {
+		return
+	}
+	if idle := e.Idle(); idle > 0 {
+		e.timer = time.AfterFunc(idle, e.Stop)
 	}
 }
 

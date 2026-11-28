@@ -31,6 +31,7 @@ import (
 	"omni/internal/chat"
 	"omni/internal/clipboard"
 	"omni/internal/config"
+	"omni/internal/dictation"
 	"omni/internal/enginesetup"
 	"omni/internal/files"
 	"omni/internal/focus"
@@ -353,6 +354,8 @@ func run(afterUpdate bool) error {
 	timerWindow := settingsui.NewTimerWindow(app)
 	calendarWindow := settingsui.NewCalendarWindow(app)
 	mapWindow := settingsui.NewMapWindow(app)
+	dictationHistoryWindow := settingsui.NewDictationHistoryWindow(app)
+	speech := newDictation(store, dataDir, self, settingsui.NewPillWindow(app), func(event string, data any) { app.Event.Emit(event, data) })
 	indexMap := atlas.New(atlas.Options{
 		Engine: engine.Client(),
 		Running: func() bool {
@@ -376,7 +379,7 @@ func run(afterUpdate bool) error {
 	chatWindow := settingsui.NewChatWindow(app, func() bool { return store.Get().Chat.OnTop })
 	// The Glass theme's card windows have the system's blur behind them, as the bar does.
 	setGlass := func(on bool) {
-		for _, w := range []*settingsui.Window{settingsWindow, notesWindow, notesHistoryWindow, chatWindow, timerWindow, calendarWindow, mapWindow} {
+		for _, w := range []*settingsui.Window{settingsWindow, notesWindow, notesHistoryWindow, chatWindow, timerWindow, calendarWindow, mapWindow, dictationHistoryWindow} {
 			w.SetGlass(on)
 		}
 	}
@@ -620,6 +623,12 @@ func run(afterUpdate bool) error {
 			CustomKey:    customKey,
 			SetCustomKey: func(key string) error { return secrets.Set(customKeyName, key) },
 		})),
+		application.NewService(settingsui.NewDictation(settingsui.DictationOptions{
+			Store: store, Setup: speech.Setup, Loaded: speech.Engine.Device, Unload: speech.Engine.Stop,
+			Count: speech.Count, ClearHistory: speech.ClearHistory, OpenHistory: dictationHistoryWindow.Open,
+			Problem: speech.Problem, Supported: dictationSupported,
+		})),
+		application.NewService(&dictation.HistoryService{History: speech.History}),
 		application.NewService(settingsui.NewMCP(settingsui.MCPOptions{Store: store, Tools: localTools.Tools, Self: self, Apps: mcpconnect.Apps, Connect: mcpconnect.Connect, Disconnect: mcpconnect.Disconnect})),
 		application.NewService(settingsui.New(settingsui.Options{
 			Store:    store,
@@ -764,6 +773,9 @@ func run(afterUpdate bool) error {
 				chatSvc.Warm()
 			}
 		}
+		if old.Dictation != updated.Dictation {
+			go speech.Apply(old.Dictation, updated.Dictation) // setting the microphone up takes up to a second
+		}
 		if old.Search.DataDir != updated.Search.DataDir { // the folder chosen for the downloads holds the chat model as well
 			if layout, err := llm.Locate(updated.Search.DataDir); err != nil {
 				log.Print(err)
@@ -821,6 +833,8 @@ func run(afterUpdate bool) error {
 		}
 		icon.SetChat(cfg.Chat.Enabled)
 		go chatSvc.Housekeeping()
+		go speech.Apply(config.Dictation{Model: cfg.Dictation.Model, Device: cfg.Dictation.Device}, cfg.Dictation)
+		go speech.Prune()
 		if len(cfg.Shortcuts) > 0 {
 			go shortcuts.Apply(settingsui.ShortcutBindings(cfg.Shortcuts)) // like the others: registering asks the main thread, which is running this handler
 		}

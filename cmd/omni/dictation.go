@@ -1,0 +1,232 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"omni/internal/asr"
+	"omni/internal/config"
+	"omni/internal/dictation"
+	"omni/internal/enginesetup"
+	"omni/internal/focus"
+	"omni/internal/holdkey"
+	"omni/internal/settings"
+	"omni/internal/settingsui"
+)
+
+// What dictation needs of the system it runs on is in dictation_windows.go and dictation_darwin.go: dictationSupported,
+// openMic, hookKey and pasteText.
+
+// micDevice is the microphone as dictation uses it: set up once, recorded many times.
+type micDevice interface {
+	record(onLevel func(float32)) (stop func() ([]float32, error), err error)
+	close()
+}
+
+// levelEvery is how often the pill hears the microphone's loudness: enough for a meter, and a twentieth of the packets.
+const levelEvery = 50 * time.Millisecond
+
+// dictationRuntime switches dictation on and off as the settings say: the key watched, the microphone set up, the pill
+// shown, and the speech model loaded when first needed.
+type dictationRuntime struct {
+	store   *settings.Store
+	Engine  *asr.Engine
+	Setup   *asr.Setup
+	history *dictation.History // nil when it could not be opened
+	Svc     *dictation.Service
+	pill    *settingsui.Window
+	events  chan holdkey.Event
+
+	mu       sync.Mutex
+	mic      micDevice
+	stopHook func()
+	key      string
+	problem  string
+}
+
+func newDictation(store *settings.Store, dataDir, self string, pill *settingsui.Window, emit func(string, any)) *dictationRuntime {
+	root := filepath.Join(dataDir, "dictation")
+	d := &dictationRuntime{store: store, pill: pill, events: make(chan holdkey.Event, 16)}
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		log.Printf("dictation: %v", err)
+	}
+	if h, err := dictation.OpenHistory(filepath.Join(root, "history.db")); err != nil {
+		log.Printf("dictation: the history is off: %v", err) // dictation still works; nothing is kept
+	} else {
+		d.history = h
+	}
+	layout := asr.Layout{Root: root}
+	d.Engine = &asr.Engine{
+		Exe: self, LibDir: layout.Lib, Logf: log.Printf,
+		Idle: func() time.Duration { return time.Duration(store.Get().Dictation.UnloadAfterMinutes) * time.Minute },
+	}
+	d.Setup = &asr.Setup{
+		Download: enginesetup.Downloader{}, Layout: layout,
+		Warm: func(c asr.Choice) error { return d.Engine.Load(layout.ModelFile(c), d.backend()) },
+	}
+	model := func() string {
+		c, err := asr.Find(store.Get().Dictation.Model)
+		if err != nil {
+			return ""
+		}
+		return layout.ModelFile(c)
+	}
+	var lastLevel time.Time
+	d.Svc = &dictation.Service{
+		Record: func(onLevel func(float32)) (func() ([]float32, error), error) {
+			d.mu.Lock()
+			mic := d.mic
+			d.mu.Unlock()
+			if mic == nil {
+				return nil, errors.New("the microphone is not set up")
+			}
+			return mic.record(onLevel)
+		},
+		Warm: func() error { return d.Engine.Load(model(), d.backend()) },
+		Transcribe: func(pcm []float32) (string, string, error) {
+			text, err := d.Engine.Transcribe(model(), d.backend(), pcm)
+			return text, d.Engine.Device(), err
+		},
+		Paste: pasteText,
+		Look:  focus.Look,
+		History: func() *dictation.History {
+			if store.Get().Dictation.KeepHistory {
+				return d.history
+			}
+			return nil
+		},
+		Model: func() string { return store.Get().Dictation.Model },
+		OnStatus: func(st dictation.Status) {
+			if st.Level != 0 { // only the recording thread sends levels, so lastLevel needs no lock
+				if time.Since(lastLevel) < levelEvery {
+					return
+				}
+				lastLevel = time.Now()
+			}
+			emit("dictation:status", st)
+		},
+		Logf: log.Printf,
+	}
+	go func() {
+		for ev := range d.events {
+			d.Svc.Handle(ev)
+		}
+	}()
+	return d
+}
+
+func (d *dictationRuntime) backend() asr.Backend {
+	if d.store.Get().Dictation.Device == "cpu" {
+		return asr.CPU
+	}
+	return asr.Auto
+}
+
+// Apply brings dictation in line with the settings. Setting the microphone up takes up to a second, so it is called from a
+// goroutine.
+func (d *dictationRuntime) Apply(old, c config.Dictation) {
+	if old.Model != c.Model || old.Device != c.Device {
+		d.Engine.Stop() // the next dictation loads the model as it is now chosen
+	}
+	choice, err := asr.Find(c.Model)
+	if !dictationSupported || !c.Enabled || err != nil || !d.Setup.Layout.Installed(choice) {
+		d.off()
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.problem = ""
+	if d.mic == nil {
+		if d.mic, err = openMic(); err != nil {
+			d.problem = "The microphone could not be set up: " + err.Error()
+			log.Printf("dictation: %s", d.problem)
+		}
+	}
+	if d.stopHook == nil || d.key != c.Key {
+		if d.stopHook != nil {
+			d.stopHook()
+			d.stopHook = nil
+		}
+		if err := d.hook(c.Key); err != nil {
+			d.problem = err.Error()
+			log.Printf("dictation: %v", err)
+		}
+	}
+	go d.pill.Open()
+}
+
+func (d *dictationRuntime) hook(key string) error {
+	chord, err := holdkey.Parse(key)
+	if err != nil {
+		return err
+	}
+	stop, err := hookKey(chord, d.events)
+	if err != nil {
+		return fmt.Errorf("the key %s cannot be watched: %w", key, err)
+	}
+	d.stopHook, d.key = stop, key
+	return nil
+}
+
+func (d *dictationRuntime) off() {
+	d.mu.Lock()
+	if d.stopHook != nil {
+		d.stopHook()
+		d.stopHook = nil
+	}
+	if d.mic != nil {
+		d.mic.close()
+		d.mic = nil
+	}
+	d.problem = ""
+	d.mu.Unlock()
+	d.Engine.Stop()
+	d.pill.Close()
+}
+
+// Problem is why dictation is not working although it is switched on, or "".
+func (d *dictationRuntime) Problem() string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.problem
+}
+
+// History is the open history, or nil.
+func (d *dictationRuntime) History() *dictation.History { return d.history }
+
+// Count is how many dictations are kept.
+func (d *dictationRuntime) Count() int {
+	if d.history == nil {
+		return 0
+	}
+	n, err := d.history.Count()
+	if err != nil {
+		log.Printf("dictation: %v", err)
+	}
+	return n
+}
+
+// ClearHistory deletes every kept dictation.
+func (d *dictationRuntime) ClearHistory() error {
+	if d.history == nil {
+		return errors.New("the dictation history could not be opened")
+	}
+	return d.history.Clear()
+}
+
+// Prune deletes dictations older than the person keeps them, now and once a day.
+func (d *dictationRuntime) Prune() {
+	for {
+		if days := d.store.Get().Dictation.HistoryDays; days > 0 && d.history != nil {
+			if err := d.history.Prune(time.Now().AddDate(0, 0, -days)); err != nil {
+				log.Printf("dictation: %v", err)
+			}
+		}
+		time.Sleep(24 * time.Hour)
+	}
+}
