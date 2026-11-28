@@ -10,6 +10,7 @@ package focus
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"runtime"
 	"strings"
@@ -97,6 +98,27 @@ func (g *Guard) Run(ctx context.Context) {
 			g.OnBlock(rule)
 		}
 	}
+}
+
+// Where is the window in front as dictation records it: the program ("zen.exe", "WhatsApp") and, for a browser, the site
+// it shows ("mail.google.com"), or "" when there is none or it cannot be read.
+type Where struct{ App, Site string }
+
+// Look reads the window in front once. It takes tens of milliseconds for a browser (UI Automation, or AppleScript on a
+// Mac), so it is never called on a path that must be quick.
+func Look() (Where, error) {
+	runtime.LockOSThread() // UI Automation is a COM object, bound to the thread that made it
+	defer runtime.UnlockOSThread()
+	p, err := newProbe()
+	if err != nil {
+		return Where{}, fmt.Errorf("look at the window in front: %w", err)
+	}
+	defer p.close()
+	f, err := p.front()
+	if err != nil {
+		return Where{}, fmt.Errorf("look at the window in front: %w", err)
+	}
+	return Where{App: f.app, Site: hostOf(f.url)}, nil
 }
 
 // blocked says which rule, if any, the window in front breaks.
