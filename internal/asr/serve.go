@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 )
 
@@ -22,6 +23,9 @@ type response struct {
 	Elapsed time.Duration
 	Err     string
 }
+
+// warmSeconds is the silence a model on the graphics card is warmed with: as long as most dictations.
+const warmSeconds = 20
 
 // Command is the argument that makes omni.exe the speech child; the folder of transcribe.dll follows it.
 const Command = "asr"
@@ -74,13 +78,19 @@ func Serve(r io.Reader, w io.Writer, libDir string) error {
 	}
 }
 
-// warmLoad opens the model and runs a second of silence through it, so the first dictation does not pay for the graphics
-// card's first-run work (7-16 s once per model kind after an install, measured on an RTX 4050). A model that fails on
-// the graphics card is loaded on the processor instead.
+// warmLoad opens the model and runs silence through it, so the first dictation does not pay for the graphics card's
+// first-run work. A process prepares the card for each length of audio the first time it meets it: on an RTX 4050, the
+// first 10 s after a load took 7.9 s when the model was warmed with 1 s of silence and 76 ms when warmed with 20 s. The
+// processor has no such cost, so it is warmed with 1 s. A model that fails on the graphics card is loaded on the processor
+// instead.
 func warmLoad(libDir, path string, b Backend) (*Model, error) {
 	m, err := Open(libDir, path, b)
 	if err == nil {
-		if _, err = m.Transcribe(make([]float32, SampleRate)); err != nil {
+		seconds := warmSeconds
+		if strings.HasPrefix(m.Backend, "CPU") {
+			seconds = 1
+		}
+		if _, err = m.Transcribe(make([]float32, seconds*SampleRate)); err != nil {
 			m.Close()
 		}
 	}

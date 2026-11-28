@@ -162,8 +162,8 @@ func (s *Service) run(j job) {
 		s.status(Status{Phase: Idle, Message: "Nothing was heard"})
 		return
 	}
-	pasteErr := s.Paste(text) // before waiting on Look, which can take a while for a browser
-	s.logf("dictation: %.1f s spoken, text in %d ms on %s, pasted %d ms after the key was let go",
+	pasteErr := s.Paste(text)                                                                      // before waiting on Look, which can take a while for a browser
+	s.logf("dictation: %.1f s spoken, text in %d ms on %s, pasted %d ms after the key was let go", // Paste returns once Ctrl+V is typed
 		spoken.Seconds(), took.Milliseconds(), device, time.Since(j.released).Milliseconds())
 	where := <-j.where
 	if h := s.History(); h != nil {
