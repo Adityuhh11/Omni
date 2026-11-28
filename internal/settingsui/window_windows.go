@@ -2,6 +2,7 @@ package settingsui
 
 import (
 	"time"
+	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/sys/windows"
@@ -17,19 +18,37 @@ func platformWindow(options *application.WebviewWindowOptions, spec windowSpec) 
 	if spec.overlay {
 		options.Windows = application.WindowsWindow{HiddenOnTaskbar: true, DisableFramelessWindowDecorations: true}
 	}
-	if spec.passive {
-		// The whole extended style, since Wails takes this in place of its own: no activation, above everything, no taskbar
-		// button, and the mouse goes through (layered and transparent, as IgnoreMouseEvents sets them).
-		const controlParent, topmost, toolWindow, noActivate, layered, transparent = 0x10000, 0x8, 0x80, 0x8000000, 0x80000, 0x20
-		options.Windows.ExStyle = controlParent | topmost | toolWindow | noActivate | layered | transparent
-	}
 }
 
 var (
-	user32                  = windows.NewLazySystemDLL("user32.dll")
-	procGetForegroundWindow = user32.NewProc("GetForegroundWindow")
-	procSetForegroundWindow = user32.NewProc("SetForegroundWindow")
+	user32                    = windows.NewLazySystemDLL("user32.dll")
+	procGetForegroundWindow   = user32.NewProc("GetForegroundWindow")
+	procSetForegroundWindow   = user32.NewProc("SetForegroundWindow")
+	procGetWindowLongW        = user32.NewProc("GetWindowLongW")
+	procSetWindowLongW        = user32.NewProc("SetWindowLongW")
+	procDwmSetWindowAttribute = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 )
+
+// makePassive keeps a click from ever activating the window and cloaks it until Reveal. The extended style is added to
+// Wails' own after the window exists: replacing it (WindowsWindow.ExStyle) made a layered window, which Wails' frameless
+// drawing does not support, and it showed as a white box with a tool window's close button.
+func makePassive(hwnd unsafe.Pointer) {
+	const gwlExStyle, noActivate = ^uintptr(19), 0x8000000 // GWL_EXSTYLE is -20
+	style, _, _ := procGetWindowLongW.Call(uintptr(hwnd), gwlExStyle)
+	procSetWindowLongW.Call(uintptr(hwnd), gwlExStyle, style|noActivate)
+	setCloaked(hwnd, true)
+}
+
+// setCloaked hides the window from sight and input through DWM, as the search bar is hidden, or shows it again; neither
+// changes which window has the keyboard.
+func setCloaked(hwnd unsafe.Pointer, on bool) {
+	const dwmwaCloak = 13
+	var value uint32
+	if on {
+		value = 1
+	}
+	procDwmSetWindowAttribute.Call(uintptr(hwnd), dwmwaCloak, uintptr(unsafe.Pointer(&value)), 4)
+}
 
 // keepForeground runs show and gives the keyboard back to the window that had it, if showing took it. Wails shows a window
 // with SW_SHOW, which activates it even with WS_EX_NOACTIVATE set; the pill is shown once, when dictation is switched on.

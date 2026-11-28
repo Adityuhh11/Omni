@@ -62,8 +62,9 @@ type Service struct {
 }
 
 type job struct {
-	pcm   []float32
-	where chan focus.Where
+	pcm      []float32
+	where    chan focus.Where
+	released time.Time // when the key was let go: the person waits from here
 }
 
 // Handle acts on what the key did. It returns quickly: transcribing and pasting run on a worker, in order.
@@ -121,6 +122,7 @@ func (s *Service) finish(cancel bool) {
 	}
 	s.mu.Unlock()
 
+	released := time.Now()
 	pcm, err := stop()
 	switch {
 	case err != nil && len(pcm) == 0:
@@ -135,7 +137,7 @@ func (s *Service) finish(cancel bool) {
 			s.logf("dictation: recording ended early: %v", err)
 		}
 		s.status(Status{Phase: Transcribing})
-		s.jobs <- job{pcm: pcm, where: where}
+		s.jobs <- job{pcm: pcm, where: where, released: released}
 	}
 }
 
@@ -160,8 +162,10 @@ func (s *Service) run(j job) {
 		s.status(Status{Phase: Idle, Message: "Nothing was heard"})
 		return
 	}
+	pasteErr := s.Paste(text) // before waiting on Look, which can take a while for a browser
+	s.logf("dictation: %.1f s spoken, text in %d ms on %s, pasted %d ms after the key was let go",
+		spoken.Seconds(), took.Milliseconds(), device, time.Since(j.released).Milliseconds())
 	where := <-j.where
-	pasteErr := s.Paste(text)
 	if h := s.History(); h != nil {
 		if _, err := h.Add(Entry{At: t0, Text: text, App: where.App, Site: where.Site, Model: s.Model(), Device: device,
 			Spoken: spoken, Took: took}); err != nil {

@@ -42,6 +42,10 @@ type dictationRuntime struct {
 	pill    *settingsui.Window
 	events  chan holdkey.Event
 
+	revealMu sync.Mutex
+	hidePill *time.Timer
+	shown    int // counts reveals, so a hide timer that fires late leaves a newer dictation's pill alone
+
 	mu       sync.Mutex
 	mic      micDevice
 	stopHook func()
@@ -107,6 +111,8 @@ func newDictation(store *settings.Store, dataDir, self string, pill *settingsui.
 					return
 				}
 				lastLevel = time.Now()
+			} else {
+				d.reveal(st)
 			}
 			emit("dictation:status", st)
 		},
@@ -120,6 +126,36 @@ func newDictation(store *settings.Store, dataDir, self string, pill *settingsui.
 	return d
 }
 
+// How long the pill stays after a dictation ends: long enough to see it worked, or to read why not. The page fades its
+// content a little sooner (Pill.svelte), so the window is cloaked once it is empty.
+var pillLingers = map[dictation.Phase]time.Duration{dictation.Done: 900 * time.Millisecond, dictation.Failed: 5200 * time.Millisecond, dictation.Idle: 2 * time.Second}
+
+// reveal shows the pill while a dictation is under way and cloaks it again once its result has been seen.
+func (d *dictationRuntime) reveal(st dictation.Status) {
+	d.revealMu.Lock()
+	defer d.revealMu.Unlock()
+	if d.hidePill != nil {
+		d.hidePill.Stop()
+	}
+	linger, ends := pillLingers[st.Phase]
+	if st.Phase == dictation.Idle && st.Message == "" {
+		d.pill.Reveal(false)
+		return
+	}
+	d.pill.Reveal(true)
+	d.shown++
+	if ends {
+		mine := d.shown
+		d.hidePill = time.AfterFunc(linger, func() {
+			d.revealMu.Lock()
+			defer d.revealMu.Unlock()
+			if d.shown == mine {
+				d.pill.Reveal(false)
+			}
+		})
+	}
+}
+
 func (d *dictationRuntime) backend() asr.Backend {
 	if d.store.Get().Dictation.Device == "cpu" {
 		return asr.CPU
@@ -130,13 +166,22 @@ func (d *dictationRuntime) backend() asr.Backend {
 // Apply brings dictation in line with the settings. Setting the microphone up takes up to a second, so it is called from a
 // goroutine.
 func (d *dictationRuntime) Apply(old, c config.Dictation) {
-	if old.Model != c.Model || old.Device != c.Device {
-		d.Engine.Stop() // the next dictation loads the model as it is now chosen
+	if old.Device != c.Device {
+		d.Engine.Stop() // loaded again below, on the device now chosen; a new model replaces the old one in the same child
 	}
 	choice, err := asr.Find(c.Model)
 	if !dictationSupported || !c.Enabled || err != nil || !d.Setup.Layout.Installed(choice) {
 		d.off()
 		return
+	}
+	// Switched on, or the model or device changed: load it now, so the next dictation does not wait about a second for it. Not
+	// at Omni's start (old is then empty but for the model), where it would hold graphics memory before anyone dictates.
+	if !old.Enabled && old.Key != "" || old.Model != c.Model || old.Device != c.Device {
+		go func() {
+			if err := d.Svc.Warm(); err != nil {
+				log.Printf("dictation: load the speech model: %v", err)
+			}
+		}()
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()

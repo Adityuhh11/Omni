@@ -25,9 +25,9 @@ type windowSpec struct {
 	// overlay makes a small window with no frame and no taskbar button that sits at the right edge of the screen: the
 	// timer. The page draws its own rounded outline on the clear window and says which part drags it.
 	overlay bool
-	// passive is dictation's pill: an overlay at the bottom middle of the screen that the mouse goes through and that never takes the
-	// keyboard, since what is dictated is pasted into the window that has it. It is made once and never hidden; its page draws
-	// nothing while there is nothing to show.
+	// passive is dictation's pill: an overlay at the bottom middle of the screen that never takes the keyboard, since what is
+	// dictated is pasted into the window that has it. It is made once and never hidden: it is cloaked while there is nothing to
+	// show (Reveal), which hides it from sight and from the mouse, and showing it again does not activate it.
 	passive bool
 	// warm keeps a spare window, built and hidden, once the window has been opened: the next opening shows a page that is already
 	// loaded (about 200 ms faster than building one). The spare costs a web view's memory for as long as the program runs.
@@ -170,6 +170,7 @@ func (w *Window) OpenAt(section string) {
 	w.adopt(win)
 	if w.spec.passive {
 		keepForeground(func() { win.Show() })
+		makePassive(win.NativeWindow())
 	} else {
 		win.Show()
 	}
@@ -240,7 +241,6 @@ func (w *Window) create(section string, hidden bool) *application.WebviewWindow 
 				options.Y = screen.WorkArea.Height - w.spec.height - pillMargin
 			}
 		}
-		options.IgnoreMouseEvents = w.spec.passive
 	}
 	platformWindow(&options, w.spec)
 	return w.app.Window.NewWithOptions(options)
@@ -276,6 +276,14 @@ func (w *Window) adopt(win *application.WebviewWindow) {
 	w.mu.Unlock()
 	if on { // a spare built before the Glass theme was chosen, or one whose native window is already there
 		setGlass(win.NativeWindow(), true, cardRadius)
+	}
+}
+
+// Reveal shows a passive window, or cloaks it: it stays where it is, out of sight and out of the mouse's way, and showing it
+// again does not take the keyboard.
+func (w *Window) Reveal(on bool) {
+	if win := w.current(); win != nil {
+		setCloaked(win.NativeWindow(), !on)
 	}
 }
 

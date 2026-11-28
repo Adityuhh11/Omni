@@ -157,6 +157,14 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   held. Tables stay as written, in the mono face. **History** is a card of its own, opened from the note's History button: a round search
   field with a round accent "+", the notes under Today, Yesterday, Earlier this week and so on (title, two lines of the text, when), the
   arrow keys and Enter to open one; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
+- **Dictation pill:** a 38 px capsule of the plate at the bottom middle of the screen, above the taskbar, with the cards' lit rim. Listening:
+  an accent orb with a halo that breathes outwards, a waveform of 18 bars that scrolls with the microphone's loudness (its square root, so
+  quiet speech still moves), and the time spoken in mono. Writing it down: the bars lie down into a line and a light in the accent runs
+  along it. Pasted: the capsule shrinks to a circle with an accent check, then goes. A failure widens it to the message with a danger edge
+  and dot. It never takes the keyboard; reduced motion holds everything still.
+- **Dictation history:** a card like the notes' history: a title with an accent mic badge, a round search field, and each dictation as a
+  tile of its own (the text whole, then a chip with the program, the site in mono, how long it was spoken and when); Copy and Delete
+  appear on the tile under the pointer. Enter copies, Delete removes.
 - **Map window:** night (`#0e0f12`) whatever the look, so every hue reads the same. Each chunk is a solid dot with a thin dark rim,
   coloured by its folder or its file type: the eight categorical hues of the dark data palette in a fixed order (validated
   on the night for colour-blind separation and contrast), grey for a ninth group on, "other" and a folder no longer

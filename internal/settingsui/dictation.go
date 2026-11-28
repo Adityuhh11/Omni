@@ -116,8 +116,7 @@ func (p *Dictation) Choose(id string) string {
 	if !p.installed(id) {
 		return p.download(id, false)
 	}
-	p.o.Unload() // the next dictation loads the new one
-	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Model = id }))
+	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Model = id })) // main loads it at once
 }
 
 // download fetches a model in the background; when it has finished it becomes the chosen model, and with turnOn dictation is
@@ -128,8 +127,7 @@ func (p *Dictation) download(id string, turnOn bool) string {
 			log.Printf("dictation: download %s: %v", id, err)
 			return
 		}
-		p.o.Unload()
-		if err := p.o.Store.Update(func(c *config.Config) {
+		if err := p.o.Store.Update(func(c *config.Config) { // the install left the new model loaded and warm
 			c.Dictation.Model = id
 			c.Dictation.Enabled = c.Dictation.Enabled || turnOn
 		}); err != nil {
@@ -149,13 +147,9 @@ func (p *Dictation) Remove(id string) string {
 	return reason(p.o.Setup.Remove(id))
 }
 
-// SetDevice says where the model runs: "auto" or "cpu". The model in memory is unloaded, so the next dictation uses it.
+// SetDevice says where the model runs: "auto" or "cpu"; the model is loaded again there.
 func (p *Dictation) SetDevice(device string) string {
-	msg := reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Device = device }))
-	if msg == "" {
-		p.o.Unload()
-	}
-	return msg
+	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Device = device })) // main reloads it there
 }
 
 // SetKey moves dictation's key ("" puts back the default). One that cannot be parsed is refused.

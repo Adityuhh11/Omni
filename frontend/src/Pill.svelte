@@ -1,58 +1,69 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { Events } from "@wailsio/runtime";
+  import { clock } from "./lib/format";
 
-  // What internal/dictation's Service reports, as the "dictation:status" event carries it.
+  // What internal/dictation's Service reports, as the "dictation:status" event carries it. The window is cloaked by Go
+  // when there is nothing to show (cmd/omni/dictation.go), so this page only draws what the phase is.
   type Status = { Phase: "idle" | "listening" | "transcribing" | "done" | "failed"; Level: number; Text: string; Message: string };
 
-  const BARS = 7;
-  const SHOW_DONE_MS = 700;
-  const SHOW_MESSAGE_MS = 1800;
-  const SHOW_FAILURE_MS = 5000;
+  const BARS = 18;
+  const quiet = () => Array<number>(BARS).fill(0);
 
   let phase = $state<Status["Phase"]>("idle");
   let message = $state("");
-  let levels = $state<number[]>(Array(BARS).fill(0));
-  let hideTimer: ReturnType<typeof setTimeout> | undefined;
+  let levels = $state<number[]>(quiet());
+  let started = 0;
+  let elapsed = $state(0);
+  let tick: ReturnType<typeof setInterval> | undefined;
 
-  /** Shows the phase now, and for a phase that ends by itself, goes back to nothing after a while. */
   function show(st: Status) {
-    clearTimeout(hideTimer);
     if (st.Phase === "listening" && st.Level > 0) {
-      levels = [...levels.slice(1), st.Level];
+      // Loudness is the packet's RMS scaled up; a square root spreads quiet speech over more of the bar's height.
+      levels = [...levels.slice(1), Math.min(1, Math.sqrt(st.Level))];
       return;
     }
+    if (st.Phase === "listening" && phase !== "listening") {
+      levels = quiet();
+      started = Date.now();
+      elapsed = 0;
+      clearInterval(tick);
+      tick = setInterval(() => (elapsed = (Date.now() - started) / 1000), 250);
+    }
+    if (st.Phase !== "listening") clearInterval(tick);
     phase = st.Phase;
     message = st.Message;
-    if (st.Phase === "listening") levels = Array(BARS).fill(0);
-    const after = st.Phase === "done" ? SHOW_DONE_MS : st.Phase === "failed" ? SHOW_FAILURE_MS : st.Phase === "idle" && st.Message ? SHOW_MESSAGE_MS : 0;
-    if (st.Phase === "idle" && !st.Message) return;
-    if (after > 0) hideTimer = setTimeout(() => ((phase = "idle"), (message = "")), after);
   }
 
-  onMount(() => Events.On("dictation:status", (e) => show(e.data as Status)));
+  onMount(() => {
+    const off = Events.On("dictation:status", (e) => show(e.data as Status));
+    return () => {
+      off();
+      clearInterval(tick);
+    };
+  });
 
-  const visible = $derived(phase !== "idle" || message !== "");
+  const shape = $derived(phase === "done" ? "dot" : message ? "wide" : phase === "idle" ? "gone" : "wave");
 </script>
 
-{#if visible}
-  <div class="stage">
-    <div class="pill" class:wide={message !== ""} class:failed={phase === "failed"} role="status" aria-live="polite">
-      {#if phase === "listening"}
-        <span class="dot" aria-hidden="true"></span>
-        <span class="meter" aria-label="Listening">
-          {#each levels as level, i (i)}<span class="bar" style:transform="scaleY({0.18 + level * 0.82})"></span>{/each}
-        </span>
-      {:else if phase === "transcribing"}
-        <span class="dots" aria-label="Writing it down"><span></span><span></span><span></span></span>
-      {:else if phase === "done"}
-        <svg class="check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Pasted"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-      {:else}
-        <span class="message">{message}</span>
-      {/if}
-    </div>
+<div class="stage">
+  <div class="pill {shape}" class:failed={phase === "failed"} class:writing={phase === "transcribing"} role="status" aria-live="polite">
+    {#if shape === "wave"}
+      <span class="orb" aria-hidden="true"></span>
+      <span class="wave" aria-label={phase === "listening" ? "Listening" : "Writing it down"}>
+        {#each levels as level, i (i)}
+          <span class="bar" style:transform="scaleY({phase === "listening" ? 0.12 + level * 0.88 : 0.12})"></span>
+        {/each}
+      </span>
+      <span class="time" aria-hidden="true">{clock(elapsed)}</span>
+    {:else if shape === "dot"}
+      <svg class="check" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Pasted"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+    {:else if shape === "wide"}
+      <span class="sign" aria-hidden="true"></span>
+      <span class="message">{message}</span>
+    {/if}
   </div>
-{/if}
+</div>
 
 <style>
   .stage {
@@ -61,91 +72,158 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding-bottom: 12px;
+    padding-bottom: 14px;
     pointer-events: none;
   }
   .pill {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: center;
     gap: 10px;
-    height: 40px;
-    min-width: 96px;
-    max-width: calc(100vw - 24px);
+    height: 38px;
     box-sizing: border-box;
-    padding: 0 16px;
-    border-radius: 20px;
-    background: var(--plate);
+    padding: 0 14px 0 13px;
+    overflow: hidden;
+    border-radius: 19px;
+    background: color-mix(in srgb, var(--plate) 92%, transparent);
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--ink) var(--card-rim), transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--chrome) 35%, transparent),
-      0 6px 16px rgba(0, 0, 0, 0.35);
+      inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
+      0 8px 24px rgba(0, 0, 0, 0.45),
+      0 0 0 1px rgba(0, 0, 0, 0.5);
     color: var(--text);
-    animation: rise 160ms var(--ease) backwards;
+    transition:
+      width 260ms var(--ease),
+      padding 260ms var(--ease),
+      opacity 160ms ease;
+  }
+  .pill.wave {
+    width: 196px;
+    animation: rise 200ms var(--ease) backwards;
+  }
+  .pill.dot {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+  .pill.wide {
+    width: auto;
+    max-width: calc(100vw - 28px);
+    padding: 0 16px 0 14px;
+  }
+  .pill.gone {
+    width: 38px;
+    opacity: 0;
   }
   .pill.failed {
     box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--ink) var(--card-rim), transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--danger) 55%, transparent),
-      0 6px 16px rgba(0, 0, 0, 0.35);
+      inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
+      inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent),
+      0 8px 24px rgba(0, 0, 0, 0.45);
   }
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(8px) scale(0.96);
+      transform: translateY(10px) scale(0.94);
     }
   }
-  .dot {
-    width: 8px;
-    height: 8px;
+  /* The accent orb breathes while listening and holds still while the words are written down. */
+  .orb {
+    position: relative;
+    flex: none;
+    width: 9px;
+    height: 9px;
     border-radius: 50%;
     background: var(--chrome);
-    animation: breathe 1.2s ease-in-out infinite;
+    box-shadow: 0 0 10px color-mix(in srgb, var(--chrome) 70%, transparent);
   }
-  @keyframes breathe {
-    50% {
-      opacity: 0.35;
+  .orb::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1.5px solid color-mix(in srgb, var(--chrome) 55%, transparent);
+    animation: halo 1.4s ease-out infinite;
+  }
+  .writing .orb::after {
+    animation: none;
+    opacity: 0;
+  }
+  @keyframes halo {
+    from {
+      transform: scale(0.6);
+      opacity: 1;
+    }
+    to {
+      transform: scale(1.5);
+      opacity: 0;
     }
   }
-  .meter {
+  .wave {
+    position: relative;
     display: flex;
+    flex: 1;
     align-items: center;
-    gap: 3px;
-    height: 20px;
+    justify-content: space-between;
+    height: 22px;
   }
   .bar {
     width: 3px;
-    height: 20px;
+    height: 22px;
     border-radius: 2px;
-    background: var(--text);
+    background: linear-gradient(to bottom, var(--text), color-mix(in srgb, var(--text) 55%, transparent));
     transform-origin: center;
-    transition: transform 90ms linear;
+    transition: transform 110ms ease-out;
   }
-  .dots {
-    display: flex;
-    gap: 5px;
+  /* Writing: the bars lie down into a line and a light runs along it. */
+  .writing .bar {
+    transition: transform 220ms var(--ease);
+    background: color-mix(in srgb, var(--text) 45%, transparent);
   }
-  .dots span {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--text-2);
-    animation: wave 0.9s ease-in-out infinite;
+  .writing .wave::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--chrome) 85%, transparent), transparent);
+    mix-blend-mode: screen;
+    animation: sweep 0.9s ease-in-out infinite;
   }
-  .dots span:nth-child(2) {
-    animation-delay: 0.15s;
-  }
-  .dots span:nth-child(3) {
-    animation-delay: 0.3s;
-  }
-  @keyframes wave {
-    50% {
-      opacity: 0.3;
-      transform: translateY(-3px);
+  @keyframes sweep {
+    from {
+      transform: translateX(-100%);
     }
+    to {
+      transform: translateX(250%);
+    }
+  }
+  .time {
+    flex: none;
+    min-width: 30px;
+    color: var(--text-3);
+    font: 500 11px/1 var(--mono);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
   }
   .check {
     color: var(--chrome);
+    animation: pop 240ms var(--spring) backwards;
+  }
+  @keyframes pop {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+  .sign {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-3);
+  }
+  .failed .sign {
+    background: var(--danger);
   }
   .message {
     overflow: hidden;
@@ -153,17 +231,16 @@
     white-space: nowrap;
     font: 500 12.5px/1 var(--sans);
   }
-  .failed .message {
-    color: var(--text);
-  }
   @media (prefers-reduced-motion: reduce) {
     .pill,
-    .dot,
-    .dots span {
+    .bar,
+    .check {
       animation: none;
-    }
-    .bar {
       transition: none;
+    }
+    .orb::after,
+    .writing .wave::after {
+      animation: none;
     }
   }
 </style>
