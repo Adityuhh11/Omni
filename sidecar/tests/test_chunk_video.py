@@ -35,7 +35,7 @@ def test_any_failure_to_open_is_a_chunking_error(tmp_path, monkeypatch):
     def legacy_metadata(*args, **kwargs):
         raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
 
-    monkeypatch.setattr("omni_memory.chunking.video.av.open", legacy_metadata)
+    monkeypatch.setattr("av.open", legacy_metadata)
     with pytest.raises(ChunkingError, match="unreadable video"):
         Video(tmp_path / "camera.mp4")
 

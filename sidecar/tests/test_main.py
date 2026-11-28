@@ -14,6 +14,18 @@ def run_main(tmp_path, **env_overrides):
     )
 
 
+def test_starting_loads_no_media_library():
+    # PyAV and pdfium are the slowest imports; only indexing a video, a sound or a PDF needs them.
+    probe = (
+        "import sys, omni_memory.__main__, omni_memory.api.app; "
+        "print(sorted({'av', 'pypdfium2'} & set(sys.modules)))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", probe], capture_output=True, text=True, timeout=60, check=True
+    )
+    assert result.stdout.strip() == "[]"
+
+
 def test_it_refuses_to_start_without_a_token(tmp_path):
     result = run_main(tmp_path)
     assert result.returncode == 2

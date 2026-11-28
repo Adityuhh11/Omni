@@ -10,15 +10,17 @@ from __future__ import annotations
 
 from itertools import islice
 from types import TracebackType
-from typing import Self
-
-import pypdfium2 as pdfium
-import pypdfium2.raw as pdfium_c
-from PIL.Image import Image
+from typing import TYPE_CHECKING, Self
 
 from omni_memory.chunking.common import ChunkingError, locator_json, sha256_hex
 from omni_memory.config import Settings
 from omni_memory.types import Chunk, ChunkKind
+
+if TYPE_CHECKING:
+    from PIL.Image import Image
+
+# pdfium is imported in the methods that use it, not here: loading its library is the engine's
+# second slowest import (0.12 s warm, more from a cold disk), and most starts read no new PDF.
 
 # The `auto` rule for which pages are also embedded as pictures, measured on 16,713 real pages:
 # a page with less text than this is a scan, a slide or a figure...
@@ -32,6 +34,8 @@ class PdfPages:
     """An open PDF. Use as a context manager so the native handle is always released."""
 
     def __init__(self, data: bytes) -> None:
+        import pypdfium2 as pdfium
+
         try:
             self._pdf = pdfium.PdfDocument(data)
         except pdfium.PdfiumError as error:
@@ -57,6 +61,8 @@ class PdfPages:
 
     def text(self, index: int) -> str:
         """Extracted text of page `index` (0-based); empty for scanned pages."""
+        import pypdfium2 as pdfium
+
         if index not in self._texts:
             try:
                 page = self._pdf[index]
@@ -75,6 +81,9 @@ class PdfPages:
     def looks_visual(self, index: int) -> bool:
         """Whether page `index` (0-based) says more as a picture than as its text: it holds a
         picture, little text (a scan, a slide) or many drawn shapes (a table, a chart)."""
+        import pypdfium2 as pdfium
+        import pypdfium2.raw as pdfium_c
+
         if len(self.text(index).strip()) < _MIN_PLAIN_TEXT:
             return True
         try:
@@ -92,6 +101,8 @@ class PdfPages:
 
     def render(self, index: int, scale: float) -> Image:
         """Page `index` (0-based) as an RGB image."""
+        import pypdfium2 as pdfium
+
         try:
             page = self._pdf[index]
             try:

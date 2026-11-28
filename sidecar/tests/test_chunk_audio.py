@@ -105,7 +105,7 @@ def test_a_failure_to_open_is_a_chunking_error(tmp_path, monkeypatch):
     def refuse(*args, **kwargs):
         raise UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
 
-    monkeypatch.setattr("omni_memory.chunking.audio.av.open", refuse)
+    monkeypatch.setattr("av.open", refuse)
     with pytest.raises(ChunkingError, match="unreadable audio"):
         AudioTrack(tmp_path / "a.mp3")
 
