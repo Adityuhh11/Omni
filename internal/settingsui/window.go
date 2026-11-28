@@ -2,6 +2,7 @@ package settingsui
 
 import (
 	"fmt"
+	"log"
 	"sync"
 	"time"
 
@@ -282,8 +283,15 @@ func (w *Window) adopt(win *application.WebviewWindow) {
 // Reveal shows a passive window, or cloaks it: it stays where it is, out of sight and out of the mouse's way, and showing it
 // again does not take the keyboard.
 func (w *Window) Reveal(on bool) {
-	if win := w.current(); win != nil {
-		setCloaked(win.NativeWindow(), !on)
+	win := w.current()
+	if win == nil {
+		if on {
+			log.Printf("%s: nothing to show, the window is not open", w.spec.name)
+		}
+		return
+	}
+	if err := setCloaked(win.NativeWindow(), !on); err != nil {
+		log.Printf("%s: %v", w.spec.name, err)
 	}
 }
 

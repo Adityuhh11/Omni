@@ -37,7 +37,9 @@ type probe interface {
 // Guard hides what is listed while Focusing says a focus period runs.
 type Guard struct {
 	Focusing func() bool
-	Rules    func() config.Timer
+	// Running, if set, is closed while any timer counts down: the guard sleeps on it instead of reading the clock every second.
+	Running func() <-chan struct{}
+	Rules   func() config.Timer
 	// OnBlock is told what rule hid a window ("youtube.com"), after it was hidden.
 	OnBlock func(rule string)
 	Logf    func(format string, args ...any)
@@ -49,7 +51,7 @@ type Guard struct {
 // foreground window would react at once, if a second ever matters.
 const interval = time.Second
 
-// Run watches until ctx ends. Outside a focus period it does nothing but read the clock.
+// Run watches until ctx ends. Outside a focus period it does nothing: with no timer running it sleeps.
 func (g *Guard) Run(ctx context.Context) {
 	runtime.LockOSThread() // UI Automation is a COM object, bound to the thread that made it
 	defer runtime.UnlockOSThread()
@@ -66,6 +68,13 @@ func (g *Guard) Run(ctx context.Context) {
 	tick := time.NewTicker(interval)
 	defer tick.Stop()
 	for {
+		if g.Running != nil {
+			select {
+			case <-ctx.Done():
+				return
+			case <-g.Running():
+			}
+		}
 		select {
 		case <-ctx.Done():
 			return

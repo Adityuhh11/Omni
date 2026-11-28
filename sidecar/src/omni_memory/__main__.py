@@ -70,7 +70,7 @@ def main() -> int:
     app = create_app(settings, token, lambda: _load_embedder(settings))
     uvicorn.run(
         app, host="127.0.0.1", port=int(port_text), log_level="info", access_log=False
-    )  # the launcher polls /health twice a second
+    )  # the launcher polls /health twice a second until ready, then every 5 s
     return 0
 
 

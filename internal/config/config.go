@@ -285,6 +285,9 @@ type Search struct {
 	// Start says when the engine starts: with the launcher ("launch"), or when file search is first used and ends after it sat
 	// idle ("search"), for someone who keeps files out of the default search and wants the model's video memory back meanwhile.
 	Start string `toml:"start"`
+	// UnloadAfterMinutes is how long the engine stays up after the last file search when Start is "search": one of
+	// ChatUnloadMinutes, 0 meaning it stays until the launcher quits. Indexing in progress always keeps it.
+	UnloadAfterMinutes int `toml:"unload_after_minutes"`
 	// HoldIndexing keeps the folders from being indexed until the person presses "Start indexing": set when file search
 	// is first downloaded, so the choices below are made before any picture is embedded. A file without the key (every
 	// install made before it existed) indexes as it always did.
@@ -483,6 +486,9 @@ func (c Config) Validate() error {
 		if !slices.Contains(choice.allowed, choice.value) {
 			return fmt.Errorf("%s %q must be one of %s", choice.name, choice.value, strings.Join(choice.allowed, ", "))
 		}
+	}
+	if !slices.Contains(ChatUnloadMinutes, c.Search.UnloadAfterMinutes) {
+		return fmt.Errorf("search unload_after_minutes %d must be one of %v", c.Search.UnloadAfterMinutes, ChatUnloadMinutes)
 	}
 	for _, limit := range []struct {
 		name          string

@@ -155,10 +155,15 @@ func TestRunServesTheCacheAtOnceAndRebuildsOnlyWhenStale(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { c.Run(ctx); close(done) }()
-	time.Sleep(100 * time.Millisecond)
-	if _, ok := c.Index.Find("old"); !ok {
-		t.Fatal("the cached list must be served")
+	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+		if _, ok := c.Index.Find("old"); ok {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the cached list must be served")
+		}
 	}
+	time.Sleep(50 * time.Millisecond) // time for a wrong rebuild at start to show
 	select {
 	case <-rebuilt:
 		t.Fatal("a fresh cache must not be rebuilt at start")

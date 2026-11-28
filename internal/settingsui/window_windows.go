@@ -1,6 +1,8 @@
 package settingsui
 
 import (
+	"fmt"
+	"log"
 	"time"
 	"unsafe"
 
@@ -26,6 +28,7 @@ var (
 	procSetForegroundWindow   = user32.NewProc("SetForegroundWindow")
 	procGetWindowLongW        = user32.NewProc("GetWindowLongW")
 	procSetWindowLongW        = user32.NewProc("SetWindowLongW")
+	procSetWindowPos          = user32.NewProc("SetWindowPos")
 	procDwmSetWindowAttribute = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
 )
 
@@ -36,18 +39,33 @@ func makePassive(hwnd unsafe.Pointer) {
 	const gwlExStyle, noActivate = ^uintptr(19), 0x8000000 // GWL_EXSTYLE is -20
 	style, _, _ := procGetWindowLongW.Call(uintptr(hwnd), gwlExStyle)
 	procSetWindowLongW.Call(uintptr(hwnd), gwlExStyle, style|noActivate)
-	setCloaked(hwnd, true)
+	if err := setCloaked(hwnd, true); err != nil {
+		log.Printf("pill: %v", err)
+	}
 }
 
 // setCloaked hides the window from sight and input through DWM, as the search bar is hidden, or shows it again; neither
-// changes which window has the keyboard.
-func setCloaked(hwnd unsafe.Pointer, on bool) {
+// changes which window has the keyboard. Shown again, the window is also put back on top of the windows that stay on top,
+// without activating it: one that appeared since would otherwise cover it, and a window that only stops being cloaked
+// neither moves nor changes, so WebView2 may go on treating its page as hidden and leave it unpainted.
+func setCloaked(hwnd unsafe.Pointer, on bool) error {
 	const dwmwaCloak = 13
 	var value uint32
 	if on {
 		value = 1
 	}
-	procDwmSetWindowAttribute.Call(uintptr(hwnd), dwmwaCloak, uintptr(unsafe.Pointer(&value)), 4)
+	if hr, _, _ := procDwmSetWindowAttribute.Call(uintptr(hwnd), dwmwaCloak, uintptr(unsafe.Pointer(&value)), 4); int32(hr) < 0 {
+		return fmt.Errorf("cloak the window: %w", windows.Errno(hr))
+	}
+	if on {
+		return nil
+	}
+	const noSize, noMove, noActivate, showWindow = 0x1, 0x2, 0x10, 0x40
+	hwndTopmost := ^uintptr(0) // HWND_TOPMOST is -1
+	if ok, _, err := procSetWindowPos.Call(uintptr(hwnd), hwndTopmost, 0, 0, 0, 0, noSize|noMove|noActivate|showWindow); ok == 0 {
+		return fmt.Errorf("bring the window to the top: %w", err)
+	}
+	return nil
 }
 
 // keepForeground runs show and gives the keyboard back to the window that had it, if showing took it. Wails shows a window

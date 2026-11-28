@@ -4,6 +4,7 @@
   import { Dictation } from "../../../bindings/omni/internal/settingsui";
   import type { DictationView } from "../../../bindings/omni/internal/settingsui";
   import { wordsWrong } from "../dictation";
+  import { minutesLabel } from "./choices";
 
   let page = $state<DictationView | null>(null);
   let error = $state("");
@@ -52,7 +53,6 @@
   // Downloading the model dictation is set to use (turning it on); another model's download shows in its own row.
   const fetchingChosen = $derived(!!page?.Installing && page.InstallModel === page.Model);
   const megabytes = (bytes: number) => (bytes / (1024 * 1024)).toFixed(0);
-  const minutesLabel = (m: number) => (m === 0 ? "Never" : m === 1 ? "1 minute" : m < 60 ? `${m} minutes` : "1 hour");
   const daysLabel = (d: number) => (d === 0 ? "For good" : d === 365 ? "A year" : `${d} days`);
   const deviceText = (loaded: string) => (loaded.toLowerCase().startsWith("cpu") ? "the processor" : "the graphics card");
 
