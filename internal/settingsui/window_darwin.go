@@ -21,4 +21,4 @@ func keepForeground(show func()) { show() }
 // makePassive and setCloaked do nothing yet: the pill comes to the Mac with dictation's milestone.
 func makePassive(unsafe.Pointer) {}
 
-func setCloaked(unsafe.Pointer, bool) {}
+func setCloaked(unsafe.Pointer, bool) error { return nil }
