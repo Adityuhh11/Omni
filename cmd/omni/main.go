@@ -526,7 +526,7 @@ func run(afterUpdate bool) error {
 		Logf:     log.Printf,
 	}
 	var checker *update.Checker
-	checker = update.NewChecker(version, func() {
+	checker = update.NewChecker(version, func() bool { return store.Get().BetaUpdates }, func() {
 		release, _ := checker.Found()
 		icon.SetUpdate(release.Version)
 	})

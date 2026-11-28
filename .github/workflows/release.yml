@@ -4,6 +4,11 @@
 #
 #   git tag v0.6.0 <commit on main> && git push origin v0.6.0
 #
+# A beta (vX.Y.Z-beta.N) comes from dev instead, is marked as a pre-release with GitHub's generated notes, and is published
+# by the Mac job once every file is on it and checked, so the people who opted into betas get it without waiting.
+#
+#   git tag v1.7.0-beta.1 <commit on dev> && git push origin v1.7.0-beta.1
+#
 # Run by hand ("Run workflow") it builds and uploads the files as a workflow artifact and makes no release.
 name: Release
 
@@ -20,6 +25,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    outputs:
+      beta: ${{ steps.version.outputs.beta }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,17 +35,26 @@ jobs:
         id: version
         shell: pwsh
         run: |
+          $beta = 'false'
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             $v = $env:GITHUB_REF_NAME.TrimStart('v')
-            # A release comes from main (docs/RELEASING.md), and a release candidate or odd tag is a mistake to catch here.
+            # A release comes from main and a beta from dev (docs/RELEASING.md); an odd tag is a mistake to catch here.
             if ($v -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "the tag $env:GITHUB_REF_NAME is not vMAJOR.MINOR.PATCH" }
-            git fetch origin main
-            git merge-base --is-ancestor $env:GITHUB_SHA origin/main
-            if ($LASTEXITCODE -ne 0) { throw "the tag is not on main: merge dev into main first" }
+            if ($v -match '^\d+\.\d+\.\d+-beta\.\d+$') {
+              $beta = 'true'
+              git fetch origin dev
+              git merge-base --is-ancestor $env:GITHUB_SHA origin/dev
+              if ($LASTEXITCODE -ne 0) { throw "a beta tag must be on dev" }
+            } else {
+              git fetch origin main
+              git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+              if ($LASTEXITCODE -ne 0) { throw "the tag is not on main: merge dev into main first" }
+            }
           } else {
             $v = ''
           }
           "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "beta=$beta" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: go.mod
@@ -88,7 +104,12 @@ jobs:
         run: |
           $tag = $env:GITHUB_REF_NAME
           $notes = "Notes to write: what a person gets, and what does not work yet (docs/RELEASING.md). Built from $env:GITHUB_SHA by the Release workflow; the files carry a build-provenance attestation (``gh attestation verify <file> --repo $env:GITHUB_REPOSITORY``)."
-          gh release create $tag '${{ steps.files.outputs.zip }}' '${{ steps.files.outputs.setup }}' --draft --target $env:GITHUB_SHA --title "Omni $($tag.TrimStart('v'))" --notes $notes
+          if ('${{ steps.version.outputs.beta }}' -eq 'true') {
+            # A beta's notes are GitHub's list of what was merged since the last release; it is published by the Mac job.
+            gh release create $tag '${{ steps.files.outputs.zip }}' '${{ steps.files.outputs.setup }}' --draft --prerelease --target $env:GITHUB_SHA --title "Omni $($tag.TrimStart('v')) (beta)" --generate-notes
+          } else {
+            gh release create $tag '${{ steps.files.outputs.zip }}' '${{ steps.files.outputs.setup }}' --draft --target $env:GITHUB_SHA --title "Omni $($tag.TrimStart('v'))" --notes $notes
+          }
           # The one-click update installs only a file whose digest GitHub published, so check it is there and is ours.
           foreach ($file in '${{ steps.files.outputs.zip }}', '${{ steps.files.outputs.setup }}') {
             $name = Split-Path $file -Leaf
@@ -98,7 +119,8 @@ jobs:
             Write-Host "$name $local"
           }
 
-  # The Mac files, added to the draft the Windows job made (so this job waits for it, and for its check that the tag is on main).
+  # The Mac files, added to the draft the Windows job made (so this job waits for it, and for its check of the tag's branch).
+  # A beta is published here, once all its files are on it.
   macos:
     needs: windows
     runs-on: macos-latest
@@ -146,3 +168,8 @@ jobs:
             [ "$remote" = "$want" ] || { echo "$name has digest '$remote' on GitHub, not $want"; exit 1; }
             echo "$name $want"
           done
+      - name: Publish the beta
+        if: github.ref_type == 'tag' && needs.windows.outputs.beta == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --draft=false

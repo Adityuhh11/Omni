@@ -26,6 +26,12 @@ func (s *Service) SetCheckUpdates(on bool) string {
 	return reason(s.o.Store.Update(func(c *config.Config) { c.CheckUpdates = on }))
 }
 
+// SetBetaUpdates offers beta versions as well as releases, or stops offering them. Turning it on checks at once; turning
+// it off never goes back to an older version: a beta in use stays until the release that follows it.
+func (s *Service) SetBetaUpdates(on bool) string {
+	return reason(s.o.Store.Update(func(c *config.Config) { c.BetaUpdates = on }))
+}
+
 // UpdateView is what a check found: the newest release, whether it is newer than this build, or why
 // the check failed.
 type UpdateView struct {
