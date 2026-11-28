@@ -16,18 +16,23 @@ without the `v` is what `scripts/release.ps1 -Version` takes, what the program r
   `beta_updates`) are offered one; everyone else sees the latest release.
 - Test builds (`scripts/release.ps1` with no `-Version`) are named by date and commit and are not releases.
 
-## Cutting a beta
+## Betas
 
-A beta is what is on `dev`, for the people who opted in, before it is ready for `main`. It is numbered for the release it leads
-to: after `1.7.0`, the betas are `1.8.0-beta.1`, `1.8.0-beta.2` and so on, and then `1.8.0` comes from `main`.
+A beta is what is on `dev`, for the people who turned on **Get beta versions**, before it is ready for `main`. Nobody cuts one by
+hand: **every push to `dev`** (a merged pull request) makes the next beta. A push that changes only documentation or workflows
+(`*.md`, `docs/`, `.github/`) makes none.
 
-1. Tag the commit on `dev` and push the tag: `git tag v1.8.0-beta.1 <sha on dev>` and `git push origin v1.8.0-beta.1`. The
-   Release workflow checks the tag is on `dev`, builds both systems as for a release, and makes a pre-release titled
-   `Omni 1.8.0 (beta)` with GitHub's generated notes. The Mac job publishes it once every file is on it and its digest checked.
-2. Tell the testers. Someone on a release turns on **Get beta versions** on the About page and is offered the beta at once.
-3. Someone who turns betas off stays on the beta they have until the release it leads to (`1.8.0` is newer than any
-   `1.8.0-beta`). They are never moved back to an older version: an older Omni refuses a `config.toml` with settings it does not
-   know.
+- **Its number** is the minor after the latest release, and the beta after the highest of it so far: after `1.7.0` the betas are
+  `1.8.0-beta.1`, `1.8.0-beta.2` and so on. Once `1.8.0` is released from `main`, the next push to `dev` makes `1.9.0-beta.1`.
+- **The Release workflow** builds both systems as for a release, makes the tag on the commit it built, creates a pre-release
+  titled `Omni 1.8.0 (beta)` with GitHub's generated notes, and the Mac job publishes it once every file is on it and its digest
+  checked. Betas from `dev` run one at a time, so two quick merges cannot take the same number. A build that fails makes no beta.
+- **People on the beta channel** are offered it at their next daily check, or at once from Settings > About. They see one offer a
+  day at most, always the newest beta.
+- **Leaving the channel** keeps the beta they have until the release it leads to (`1.8.0` is newer than any `1.8.0-beta`). Nobody
+  is moved back to an older version: an older Omni refuses a `config.toml` with settings it does not know.
+- A beta can still be made by hand, without a merge: `git tag v1.8.0-beta.5 <sha on dev>` and `git push origin v1.8.0-beta.5`
+  (the workflow checks the tag is on `dev`). Pick a number above the highest one, or the next automatic beta will take it.
 
 ## Cutting a release
 
