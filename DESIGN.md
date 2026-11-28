@@ -158,14 +158,16 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   field with a round accent "+", the notes under Today, Yesterday, Earlier this week and so on (title, two lines of the text, when), the
   arrow keys and Enter to open one; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
 - **Dictation pill:** a 38 px capsule of the plate at the bottom middle of the screen, above the taskbar, with the cards' lit rim. Listening:
-  a waveform of 18 solid bars that scrolls with the microphone's loudness (its square root, so quiet speech still moves) and the time
-  spoken in mono; nothing else moves (an accent dot with a breathing halo and a sweeping light were tried on 2026-11-28 and read as
-  web decoration). Writing it down: the bars sink low and a soft ripple passes along them. Pasted: the capsule shrinks to a circle with
-  an accent check, then goes. A failure widens it to the message with a danger edge and dot. It never takes the keyboard; reduced motion
-  holds everything still.
-- **Dictation settings:** the model in use is a drop-down of the downloaded ones, with its licence as one link under the group; the
-  Models list below downloads, switches to (Use) and deletes each model, its download's progress in its own row. A download never
-  switches by itself, so several can be kept.
+  a mirrored waveform of 17 solid bars, the newest loudness in the middle moving out to both ends (its square root, so quiet speech still
+  moves), each bar tinted toward the accent as it gets louder, and the time spoken in mono; the capsule's edge glows in the accent with the
+  voice and is still in silence. Nothing moves on its own: an accent dot with a breathing halo and a sweeping light were tried on
+  2026-11-28 and read as web decoration. Writing it down: the bars sink low and a soft ripple passes out from the middle. Pasted: an accent
+  check and how many words went in, then it goes. A failure widens it to the message with a danger edge and dot. It never takes the
+  keyboard; reduced motion holds everything still.
+- **Dictation settings:** the models are cards, one per model: a radio ring (dashed while not downloaded, the accent filled in for the one in
+  use), the name with neutral chips (In use, Graphics card), what it is for, and its size and accuracy. Clicking a downloaded card uses it;
+  a model not downloaded has its Download button out; everything else (Use, Download, Licence, Delete with a second press) is in the
+  card's ⋯ menu, so nothing that removes or leaves is one stray click away. A download's progress is a thin accent line along the card.
 - **Dictation history:** a card like the notes' history: a title with an accent mic badge, a round search field, and each dictation as a
   tile of its own (the text whole, then a chip with the program, the site in mono, how long it was spoken and when); Copy and Delete
   appear on the tile under the pointer. Enter copies, Delete removes.
