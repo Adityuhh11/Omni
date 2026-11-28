@@ -49,10 +49,9 @@
 <div class="stage">
   <div class="pill {shape}" class:failed={phase === "failed"} class:writing={phase === "transcribing"} role="status" aria-live="polite">
     {#if shape === "wave"}
-      <span class="orb" aria-hidden="true"></span>
       <span class="wave" aria-label={phase === "listening" ? "Listening" : "Writing it down"}>
         {#each levels as level, i (i)}
-          <span class="bar" style:transform="scaleY({phase === "listening" ? 0.12 + level * 0.88 : 0.12})"></span>
+          <span class="bar" style:transform={phase === "listening" ? `scaleY(${0.12 + level * 0.88})` : undefined} style:animation-delay="{i * 45}ms"></span>
         {/each}
       </span>
       <span class="time" aria-hidden="true">{clock(elapsed)}</span>
@@ -82,15 +81,14 @@
     gap: 10px;
     height: 38px;
     box-sizing: border-box;
-    padding: 0 14px 0 13px;
+    padding: 0 14px 0 16px;
     overflow: hidden;
     border-radius: 19px;
     background: color-mix(in srgb, var(--plate) 92%, transparent);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
-      0 8px 24px rgba(0, 0, 0, 0.45),
-      0 0 0 1px rgba(0, 0, 0, 0.5);
+      0 6px 18px rgba(0, 0, 0, 0.4);
     color: var(--text);
     transition:
       width 260ms var(--ease),
@@ -98,7 +96,7 @@
       opacity 160ms ease;
   }
   .pill.wave {
-    width: 196px;
+    width: 178px;
     animation: rise 200ms var(--ease) backwards;
   }
   .pill.dot {
@@ -127,38 +125,6 @@
       transform: translateY(10px) scale(0.94);
     }
   }
-  /* The accent orb breathes while listening and holds still while the words are written down. */
-  .orb {
-    position: relative;
-    flex: none;
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--chrome);
-    box-shadow: 0 0 10px color-mix(in srgb, var(--chrome) 70%, transparent);
-  }
-  .orb::after {
-    content: "";
-    position: absolute;
-    inset: -5px;
-    border-radius: 50%;
-    border: 1.5px solid color-mix(in srgb, var(--chrome) 55%, transparent);
-    animation: halo 1.4s ease-out infinite;
-  }
-  .writing .orb::after {
-    animation: none;
-    opacity: 0;
-  }
-  @keyframes halo {
-    from {
-      transform: scale(0.6);
-      opacity: 1;
-    }
-    to {
-      transform: scale(1.5);
-      opacity: 0;
-    }
-  }
   .wave {
     position: relative;
     display: flex;
@@ -171,30 +137,24 @@
     width: 3px;
     height: 22px;
     border-radius: 2px;
-    background: linear-gradient(to bottom, var(--text), color-mix(in srgb, var(--text) 55%, transparent));
+    background: var(--text);
     transform-origin: center;
     transition: transform 110ms ease-out;
   }
-  /* Writing: the bars lie down into a line and a light runs along it. */
+  /* Writing it down: the bars sink low and a soft ripple passes along them, left to right. */
   .writing .bar {
-    transition: transform 220ms var(--ease);
-    background: color-mix(in srgb, var(--text) 45%, transparent);
+    transform: scaleY(0.14);
+    animation: ripple 1.1s ease-in-out infinite;
   }
-  .writing .wave::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 40%;
-    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--chrome) 85%, transparent), transparent);
-    mix-blend-mode: screen;
-    animation: sweep 0.9s ease-in-out infinite;
-  }
-  @keyframes sweep {
-    from {
-      transform: translateX(-100%);
+  @keyframes ripple {
+    0%,
+    100% {
+      transform: scaleY(0.14);
+      opacity: 0.45;
     }
-    to {
-      transform: translateX(250%);
+    30% {
+      transform: scaleY(0.38);
+      opacity: 1;
     }
   }
   .time {
@@ -238,8 +198,7 @@
       animation: none;
       transition: none;
     }
-    .orb::after,
-    .writing .wave::after {
+    .writing .bar {
       animation: none;
     }
   }

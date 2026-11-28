@@ -108,26 +108,37 @@ func (p *Dictation) TurnOff() string {
 	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Enabled = false }))
 }
 
-// Choose makes id the speech model, downloading it first if it is not here (dictation switches to it when that ends).
+// Choose makes id, a model that is downloaded, the one dictation uses; main loads it at once.
 func (p *Dictation) Choose(id string) string {
 	if _, err := asr.Find(id); err != nil {
 		return err.Error()
 	}
 	if !p.installed(id) {
-		return p.download(id, false)
+		return "Download that model first."
 	}
-	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Model = id })) // main loads it at once
+	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Model = id }))
 }
 
-// download fetches a model in the background; when it has finished it becomes the chosen model, and with turnOn dictation is
-// switched on too.
+// Download fetches a model in the background without switching to it, so several can be kept and switched between.
+func (p *Dictation) Download(id string) string {
+	if _, err := asr.Find(id); err != nil {
+		return err.Error()
+	}
+	return reason(p.o.Setup.Install(id, func(err error) {
+		if err != nil {
+			log.Printf("dictation: download %s: %v", id, err)
+		}
+	}))
+}
+
+// download fetches the chosen model and switches dictation on when it has finished (the install leaves it loaded and warm).
 func (p *Dictation) download(id string, turnOn bool) string {
 	return reason(p.o.Setup.Install(id, func(err error) {
 		if err != nil {
 			log.Printf("dictation: download %s: %v", id, err)
 			return
 		}
-		if err := p.o.Store.Update(func(c *config.Config) { // the install left the new model loaded and warm
+		if err := p.o.Store.Update(func(c *config.Config) {
 			c.Dictation.Model = id
 			c.Dictation.Enabled = c.Dictation.Enabled || turnOn
 		}); err != nil {
@@ -139,10 +150,15 @@ func (p *Dictation) download(id string, turnOn bool) string {
 // CancelInstall stops a running download; what was downloaded is kept for the next one.
 func (p *Dictation) CancelInstall() { p.o.Setup.Cancel() }
 
-// Remove deletes a model that is not the one in use.
+// Remove deletes a downloaded model. The one in use can go only while dictation is off, or another downloaded model takes its
+// place first.
 func (p *Dictation) Remove(id string) string {
-	if id == p.o.Store.Get().Dictation.Model {
-		return "That is the model dictation uses; choose another first."
+	cfg := p.o.Store.Get().Dictation
+	if id == cfg.Model {
+		if cfg.Enabled {
+			return "Dictation uses that model; choose another first, or turn dictation off."
+		}
+		p.o.Unload() // its file is mapped while it is loaded, and Windows will not delete it
 	}
 	return reason(p.o.Setup.Remove(id))
 }
