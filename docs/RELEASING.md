@@ -10,9 +10,24 @@ without the `v` is what `scripts/release.ps1 -Version` takes, what the program r
 - **1.0.0** is cut when the product is something a stranger could install and rely on: signed or otherwise trusted to run, and an
   update path that has crossed more than one release in practice. From then on MAJOR is for a break in what a person relies on
   (a config or data file that no longer loads, a changed hotkey default), MINOR for features, PATCH for fixes.
-- No calendar versions, no build numbers. A pre-release is `X.Y.Z-rc.1` and is marked as a pre-release on GitHub; the update
-  check treats it as older than `X.Y.Z` and the page offers only the latest non-pre-release.
+- No calendar versions, no build numbers. A pre-release is `X.Y.Z-beta.N` (or `X.Y.Z-rc.N`) and is marked as a pre-release on
+  GitHub; the update check treats it as older than `X.Y.Z` and orders pre-releases of one number as SemVer does (`beta.2` after
+  `beta.1`, `beta.10` after `beta.9`, `rc.1` after the betas). Only people who turned on **Get beta versions** (Settings, About;
+  `beta_updates`) are offered one; everyone else sees the latest release.
 - Test builds (`scripts/release.ps1` with no `-Version`) are named by date and commit and are not releases.
+
+## Cutting a beta
+
+A beta is what is on `dev`, for the people who opted in, before it is ready for `main`. It is numbered for the release it leads
+to: after `1.7.0`, the betas are `1.8.0-beta.1`, `1.8.0-beta.2` and so on, and then `1.8.0` comes from `main`.
+
+1. Tag the commit on `dev` and push the tag: `git tag v1.8.0-beta.1 <sha on dev>` and `git push origin v1.8.0-beta.1`. The
+   Release workflow checks the tag is on `dev`, builds both systems as for a release, and makes a pre-release titled
+   `Omni 1.8.0 (beta)` with GitHub's generated notes. The Mac job publishes it once every file is on it and its digest checked.
+2. Tell the testers. Someone on a release turns on **Get beta versions** on the About page and is offered the beta at once.
+3. Someone who turns betas off stays on the beta they have until the release it leads to (`1.8.0` is newer than any
+   `1.8.0-beta`). They are never moved back to an older version: an older Omni refuses a `config.toml` with settings it does not
+   know.
 
 ## Cutting a release
 

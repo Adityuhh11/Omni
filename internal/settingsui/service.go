@@ -156,6 +156,7 @@ type View struct {
 	Pace           string
 	Autostart      bool
 	CheckUpdates   bool
+	BetaUpdates    bool
 	// SelectionEffect is the arrow-key lift in the bar; Timer is the pomodoro's lengths.
 	SelectionEffect bool
 	Theme           string
@@ -176,7 +177,7 @@ func (s *Service) View() View {
 	return View{
 		Hotkey: c.Hotkey, DefaultHotkey: config.DefaultHotkey, Browser: c.Browser, SearchURL: c.SearchURL, Quicklinks: c.Quicklinks, Snippets: c.Snippets, Shortcuts: c.Shortcuts, ShortcutErrors: s.shortcutErrors(),
 		Roots: c.Roots, Off: c.Off, FileSearch: c.Search.Enabled, Pace: c.Search.Pace,
-		Autostart: s.o.Autostart(), CheckUpdates: c.CheckUpdates, SelectionEffect: c.UI.SelectionEffect, Theme: c.UI.Theme, Ring: c.UI.Ring, Accent: c.UI.Accent, Timer: c.Timer, UpdateFound: s.updateFound(), UpdateInstallable: s.updateInstallable(),
+		Autostart: s.o.Autostart(), CheckUpdates: c.CheckUpdates, BetaUpdates: c.BetaUpdates, SelectionEffect: c.UI.SelectionEffect, Theme: c.UI.Theme, Ring: c.UI.Ring, Accent: c.UI.Accent, Timer: c.Timer, UpdateFound: s.updateFound(), UpdateInstallable: s.updateInstallable(),
 		ConfigPath: s.o.Store.Path(), LogDir: s.o.LogDir, Version: s.o.Version,
 	}
 }
@@ -237,6 +238,11 @@ func (s *Service) SetTheme(name string) string {
 // SetRing shows or hides the metal ring around the bar and the chat's box.
 func (s *Service) SetRing(on bool) string {
 	return reason(s.o.Store.Update(func(c *config.Config) { c.UI.Ring = on }))
+}
+
+// SetLiquid turns the slow accent light in the Glass bar and its tiles on or off.
+func (s *Service) SetLiquid(on bool) string {
+	return reason(s.o.Store.Update(func(c *config.Config) { c.UI.Liquid = on }))
 }
 
 // SetAccent changes the colour of focus, the bar's icon and edge, filled buttons and the selection; anything that is neither one of

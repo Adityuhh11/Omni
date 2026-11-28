@@ -113,7 +113,7 @@ or checking for updates. The engine and the model listen on `127.0.0.1` only.
 | You choose **Another model** in Settings, Omni AI, and use it (off by default) | the address you typed: LM Studio or Ollama on this computer, or a service (OpenAI and others) | your questions and the conversation, and what the tools you switched on found for them. The API key, kept in the system credential store, goes as that service's `Authorization` header. The page says whether the address is on this computer |
 | You switch on **Let AI apps on this computer use these tools** in Settings, Omni AI (off by default) | the AI app you connect (Claude Desktop, Cursor, VS Code…) | what that app asks Omni's tools that read (your files, notes, clipboard history, activity, calendars) and are switched on; the app may send it to its own servers |
 | You add a calendar in Settings, Calendar | the address you added (Google, iCloud, Outlook…) | a request for the calendar, at once and every 15 minutes while Omni runs; the address is kept in the system credential store |
-| You press **Check for updates**, or turned on the daily check (off by default) | `api.github.com` | a request for the latest release number, nothing about you |
+| You press **Check for updates**, or turned on the daily check (off by default) | `api.github.com` | a request for the latest release number (with **Get beta versions** on, the list of recent releases), nothing about you |
 | You press **Update to X** | `github.com` | a download of that release, checked against its published SHA-256 |
 
 The engine and the Omni AI model server listen on `127.0.0.1` only, behind a random per-run token. Clipboard history is off by default and stored only on
