@@ -41,8 +41,11 @@ type Config struct {
 	Quicklinks []Quicklink `toml:"quicklink,omitempty"`
 	// CheckUpdates lets the launcher ask GitHub once a day whether a newer release exists. Off unless
 	// the user turns it on, because it is a request to a server the user did not name.
-	CheckUpdates bool   `toml:"check_updates,omitempty"`
-	Search       Search `toml:"search"`
+	CheckUpdates bool `toml:"check_updates,omitempty"`
+	// BetaUpdates offers beta versions (GitHub pre-releases, X.Y.Z-beta.N) as well as releases. Off unless the person turns
+	// it on; turning it off again moves them back to releases at the next release, never to an older version.
+	BetaUpdates bool   `toml:"beta_updates,omitempty"`
+	Search      Search `toml:"search"`
 	// UI holds the small choices about how the bar feels.
 	UI UI `toml:"ui"`
 	// QuickOpen is the row of apps under the empty bar, opened with the number keys.

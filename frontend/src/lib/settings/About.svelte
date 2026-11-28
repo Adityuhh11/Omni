@@ -15,6 +15,10 @@
   let installable = $state(view.UpdateInstallable);
   // svelte-ignore state_referenced_locally
   let daily = $state(view.CheckUpdates);
+  // svelte-ignore state_referenced_locally
+  let beta = $state(view.BetaUpdates);
+  // A build with a suffix (1.7.0-beta.2) is a beta; turning betas off keeps it until the release that follows.
+  const onBeta = $derived(view.Version.includes("-"));
   let checking = $state(false);
   let outcome = $state("");
   let progress = $state<UpdateProgress | null>(null);
@@ -65,6 +69,12 @@
     else if (daily) check();
   }
 
+  async function saveBeta() {
+    error = await Settings.SetBetaUpdates(beta);
+    if (error !== "") beta = !beta;
+    else check(); // what is newest changes with the channel: ask again at once
+  }
+
   async function copyDiagnostics() {
     await Clipboard.SetText(await Settings.Diagnostics());
     copied = true;
@@ -111,6 +121,17 @@
       <span class="sub">Asks api.github.com for the latest version number, nothing else</span>
     </span>
     <input type="checkbox" class="switch" bind:checked={daily} onchange={saveDaily} />
+  </label>
+  <label class="item">
+    <span class="text">
+      <span class="name">Get beta versions</span>
+      <span class="sub">
+        {#if beta}New features early, before they are finished. Tell us what breaks.
+        {:else if onBeta}You are on a beta. You move to the next release when it is out, never back to an older one.
+        {:else}Try new features early. You can turn this off at any time.{/if}
+      </span>
+    </span>
+    <input type="checkbox" class="switch" bind:checked={beta} onchange={saveBeta} />
   </label>
 </div>
 
