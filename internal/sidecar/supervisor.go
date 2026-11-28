@@ -78,6 +78,7 @@ const (
 	tailLines        = 20 // engine output kept for failure messages
 	healthTimeout    = 2 * time.Second
 	defaultPoll      = 500 * time.Millisecond
+	readyPollFactor  = 10 // a ready engine is polled every 5 s: a hang is noticed within 15 s
 	defaultStartup   = 3 * time.Minute
 	maxBackoff       = 30 * time.Second
 	missingVenvHint  = "turn file search off and on again in Settings to reinstall it"
@@ -223,6 +224,9 @@ func (s *Supervisor) spec() Spec {
 		"OMNI_SIDECAR_PORT="+strconv.Itoa(s.port),
 		"PYTHONUTF8=1",
 		"PYTHONUNBUFFERED=1",
+		// numpy's OpenBLAS commits a buffer per thread, one thread per core (370 MB on 12 cores); the one large product, the
+		// vector search, is bound by memory speed and measured as fast on 4 threads (7.8 ms) as on 12 (7.3 ms), at 117 MB.
+		"OPENBLAS_NUM_THREADS=4",
 	)
 	dir, python, extra := s.opts.Dir, s.opts.Python, s.opts.Env
 	if s.opts.Locate != nil {
@@ -283,6 +287,10 @@ func (s *Supervisor) runOnce(ctx context.Context, modelFailures *int) outcome {
 			return outcome{message: "the embedding model failed to load: " + *health.Error}
 		case health.Ready:
 			failedPolls, *modelFailures = 0, 0
+			if !ready {
+				// Ready, the poll only looks for a hang (a crash ends Wait at once), which can take seconds to notice.
+				ticker.Reset(s.opts.Poll * readyPollFactor)
+			}
 			ready = true
 			if health.Device != nil {
 				s.mu.Lock()

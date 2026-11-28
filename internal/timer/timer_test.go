@@ -56,6 +56,37 @@ func TestAPlainTimerCountsDownAndFinishesOnce(t *testing.T) {
 	}
 }
 
+func TestWhenRunningIsClosedExactlyWhileAPeriodCountsDown(t *testing.T) {
+	h := newHarness()
+	running := func() bool {
+		select {
+		case <-h.WhenRunning():
+			return true
+		default:
+			return false
+		}
+	}
+	steps := []struct {
+		name string
+		do   func()
+		want bool
+	}{
+		{"before any timer", func() {}, false},
+		{"started", func() { h.Start(time.Minute, "") }, true},
+		{"paused", h.Pause, false},
+		{"resumed", h.Resume, true},
+		{"finished", func() { h.pass(2 * time.Minute) }, false},
+		{"started again", func() { h.Start(time.Minute, "") }, true},
+		{"stopped", h.Stop, false},
+	}
+	for _, s := range steps {
+		s.do()
+		if got := running(); got != s.want {
+			t.Fatalf("%s: running = %v, want %v", s.name, got, s.want)
+		}
+	}
+}
+
 func TestOneFocusPeriodBlocksWhileItRunsAndNothingFollowsIt(t *testing.T) {
 	h := newHarness()
 	h.cfg.AutoNext = true

@@ -110,3 +110,27 @@ func TestAGuardThatCannotWatchStopsAndSaysSo(t *testing.T) {
 		t.Error("nothing was logged")
 	}
 }
+
+func TestTheGuardSleepsUntilATimerRuns(t *testing.T) {
+	looked := make(chan struct{}, 1)
+	running := make(chan struct{})
+	g := &Guard{
+		Focusing: func() bool { return true },
+		Running:  func() <-chan struct{} { return running },
+		Rules:    func() config.Timer { return config.Timer{Block: true} },
+		Logf:     func(string, ...any) {},
+		newProbe: func() (probe, error) { looked <- struct{}{}; return nil, errors.New("stop here") },
+	}
+	go g.Run(t.Context())
+	select {
+	case <-looked:
+		t.Fatal("the guard looked while no timer ran")
+	case <-time.After(2 * interval):
+	}
+	close(running)
+	select {
+	case <-looked:
+	case <-time.After(3 * interval):
+		t.Fatal("the guard did not look once a timer ran")
+	}
+}

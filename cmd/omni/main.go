@@ -260,6 +260,7 @@ func run(afterUpdate bool) error {
 	// switched on, which starts the engine (the store's subscriber below).
 	var engineSwitch *sidecar.Switch // set below; an install that ends before the app has started finds it nil
 	var demand *sidecar.OnDemand     // set below with the switch; nil until then
+	var surveys *survey.Manager      // set below, before the engine runs
 	// wake starts the engine for what the person just asked of file search, when it starts on demand (and does nothing otherwise).
 	wake := func() {
 		if demand != nil {
@@ -287,7 +288,12 @@ func run(afterUpdate bool) error {
 			l := setup.Layout()
 			return l.App(), l.Python(), l.Env()
 		},
-		Log: log.Writer(), OnChange: func(sidecar.Status) { refresh() },
+		Log: log.Writer(), OnChange: func(sidecar.Status) {
+			refresh()
+			if surveys != nil {
+				surveys.Wake() // the engine may now be able to count
+			}
+		},
 	})
 	if err != nil {
 		return err
@@ -297,7 +303,7 @@ func run(afterUpdate bool) error {
 		func() bool { return engine.Status().State == sidecar.StateReady && !store.Get().Search.HoldIndexing },
 		func(indexing.Status) { refresh() })
 	// Counting folders needs no model (POST /survey answers while it loads), so the guide's estimates need not wait for it.
-	surveys := survey.New(engine.Client(), func() bool {
+	surveys = survey.New(engine.Client(), func() bool {
 		state := engine.Status().State
 		return state == sidecar.StateReady || state == sidecar.StateWarming
 	})
@@ -532,6 +538,7 @@ func run(afterUpdate bool) error {
 	// During a focus period the window in front is hidden if it is a site or program the person listed, and the timer shows.
 	focusGuard := &focus.Guard{
 		Focusing: countdown.Focusing,
+		Running:  countdown.WhenRunning,
 		Rules:    func() config.Timer { return store.Get().Timer },
 		OnBlock:  func(string) { timerWindow.Open() },
 		Logf:     log.Printf,
