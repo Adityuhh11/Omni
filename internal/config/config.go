@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/url"
 	"omni/internal/atomicfile"
+	"omni/internal/holdkey"
 	"os"
 	"path/filepath"
 	"slices"
@@ -60,6 +61,8 @@ type Config struct {
 	Chat Chat `toml:"chat"`
 	// Calendar is the calendars shown read-only in the calendar window and the bar (internal/calendar).
 	Calendar Calendar `toml:"calendar"`
+	// Dictation is speaking text into whatever has the cursor (internal/dictation).
+	Dictation Dictation `toml:"dictation"`
 	// Snippets are texts kept to be pasted from the bar (internal/snippets).
 	Snippets []Snippet `toml:"snippet,omitempty"`
 	// Shortcuts are hotkeys that each run one row of the bar from anywhere: an app, a script, a settings page.
@@ -183,6 +186,30 @@ type Clipboard struct {
 	// Hotkey, if set, opens the bar already listing what was copied ("Ctrl+Shift+V"). Empty means there is none.
 	Hotkey string `toml:"hotkey,omitempty"`
 }
+
+// Dictation holds the settings of dictation.
+type Dictation struct {
+	// Enabled switches dictation on: its key is watched and the microphone set up. Off until the person turns it on.
+	Enabled bool `toml:"enabled"`
+	// Model is the speech model, by id: one of DictationModels.
+	Model string `toml:"model"`
+	// Device is where the model runs: "auto" (the graphics card if there is one) or "cpu".
+	Device string `toml:"device"`
+	// Key is the chord held to talk or tapped to talk hands-free ("Ctrl+Win", "RightAlt", "Ctrl+F9").
+	Key string `toml:"key"`
+	// UnloadAfterMinutes is how long the model stays in memory after the last dictation; 0 means it is never unloaded.
+	UnloadAfterMinutes int `toml:"unload_after_minutes"`
+	// KeepHistory saves what was dictated, where and when, to be searched later; off, nothing is kept.
+	KeepHistory bool `toml:"keep_history"`
+	// HistoryDays deletes dictations older than this; 0 keeps them for good.
+	HistoryDays int `toml:"history_days"`
+}
+
+// DictationModels are the speech models' ids (internal/asr's Models, which a test there keeps in step), the default first.
+var DictationModels = []string{"parakeet-light", "parakeet", "whisper-turbo"}
+
+// DictationDevices are where the speech model may run.
+var DictationDevices = []string{"auto", "cpu"}
 
 // Notes holds the settings of the notes window.
 type Notes struct {
@@ -433,6 +460,9 @@ func (c Config) Validate() error {
 	if err := c.validateHotkeys(); err != nil {
 		return err
 	}
+	if err := c.validateDictation(); err != nil {
+		return err
+	}
 	for _, program := range c.Clipboard.Ignore {
 		if strings.TrimSpace(program) == "" {
 			return fmt.Errorf("clipboard ignore: a program name must not be empty")
@@ -528,6 +558,23 @@ func (c Config) validateHotkeys() error {
 		}
 	}
 	return nil
+}
+
+// validateDictation checks the dictation settings.
+func (c Config) validateDictation() error {
+	d := c.Dictation
+	switch {
+	case !slices.Contains(DictationModels, d.Model):
+		return fmt.Errorf("dictation model %q must be one of %s", d.Model, strings.Join(DictationModels, ", "))
+	case !slices.Contains(DictationDevices, d.Device):
+		return fmt.Errorf("dictation device %q must be one of %s", d.Device, strings.Join(DictationDevices, ", "))
+	case !slices.Contains(ChatUnloadMinutes, d.UnloadAfterMinutes):
+		return fmt.Errorf("dictation unload_after_minutes %d must be one of %v", d.UnloadAfterMinutes, ChatUnloadMinutes)
+	case d.HistoryDays < 0 || d.HistoryDays > maxHistoryDays:
+		return fmt.Errorf("dictation history_days %d must be between 0 and %d", d.HistoryDays, maxHistoryDays)
+	}
+	_, err := holdkey.Parse(d.Key)
+	return err
 }
 
 // validateChat checks the Omni AI settings.

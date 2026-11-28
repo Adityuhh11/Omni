@@ -25,6 +25,10 @@ type windowSpec struct {
 	// overlay makes a small window with no frame and no taskbar button that sits at the right edge of the screen: the
 	// timer. The page draws its own rounded outline on the clear window and says which part drags it.
 	overlay bool
+	// passive is dictation's pill: an overlay at the bottom middle of the screen that never takes the keyboard, since what is
+	// dictated is pasted into the window that has it. It is made once and never hidden: it is cloaked while there is nothing to
+	// show (Reveal), which hides it from sight and from the mouse, and showing it again does not activate it.
+	passive bool
 	// warm keeps a spare window, built and hidden, once the window has been opened: the next opening shows a page that is already
 	// loaded (about 200 ms faster than building one). The spare costs a web view's memory for as long as the program runs.
 	warm bool
@@ -43,6 +47,10 @@ var (
 	// The map of the index: a card whose page is one canvas, larger than the calendar (more room, more map).
 	mapSpec   = windowSpec{name: "map", title: "Omni Map", route: "map", width: 1100, height: 760, minWidth: 640, minHeight: 440, card: true}
 	timerSpec = windowSpec{name: "timer", title: "Omni Timer", route: "timer", width: 264, height: 92, onTop: true, overlay: true}
+	// Dictation's history is a list to search, like the notes' history, a little wider for where each one went.
+	dictationHistorySpec = windowSpec{name: "dictation-history", title: "Omni Dictation history", route: "dictation-history", width: 560, height: 600, minWidth: 380, minHeight: 320, card: true}
+	// The pill is wide enough for a short message when a dictation fails, and tall enough for its shadow.
+	pillSpec = windowSpec{name: "pill", title: "Omni Dictation", route: "pill", width: 360, height: 72, onTop: true, overlay: true, passive: true}
 )
 
 // cardRadius is the corners of the card the page draws on a clear window (lib/Card.svelte, Timer.svelte); the blur behind it has the same.
@@ -50,6 +58,9 @@ const cardRadius = 26
 
 // overlayMargin is the gap between the timer and the right edge of the screen, and its top is a fifth of the way down.
 const overlayMargin = 16
+
+// pillMargin is the gap between the pill and the bottom of the work area (above the taskbar).
+const pillMargin = 40
 
 // Window opens one of the program's windows. It is built the first time it is asked for, so the hotkey path never
 // pays for it, and a second request brings the open one forward. The lock only guards which window is open: calls into Wails
@@ -119,6 +130,14 @@ func NewMapWindow(app *application.App) *Window { return &Window{app: app, spec:
 // NewTimerWindow returns the Window of the timer overlay.
 func NewTimerWindow(app *application.App) *Window { return &Window{app: app, spec: timerSpec} }
 
+// NewDictationHistoryWindow returns the Window of the dictation history.
+func NewDictationHistoryWindow(app *application.App) *Window {
+	return &Window{app: app, spec: dictationHistorySpec}
+}
+
+// NewPillWindow returns the Window of dictation's pill.
+func NewPillWindow(app *application.App) *Window { return &Window{app: app, spec: pillSpec} }
+
 func (w *Window) current() *application.WebviewWindow {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -149,7 +168,12 @@ func (w *Window) OpenAt(section string) {
 		win = w.create(section, false)
 	}
 	w.adopt(win)
-	win.Show()
+	if w.spec.passive {
+		keepForeground(func() { win.Show() })
+		makePassive(win.NativeWindow())
+	} else {
+		win.Show()
+	}
 	if !w.spec.overlay {
 		win.Focus() // the timer must not take the keyboard from whatever is being worked in
 	}
@@ -212,6 +236,10 @@ func (w *Window) create(section string, hidden bool) *application.WebviewWindow 
 			options.InitialPosition = application.WindowXY
 			options.X = screen.WorkArea.Width - w.spec.width - overlayMargin
 			options.Y = screen.WorkArea.Height / 5
+			if w.spec.passive { // ponytail: the primary screen; the screen in use if people dictate on another
+				options.X = (screen.WorkArea.Width - w.spec.width) / 2
+				options.Y = screen.WorkArea.Height - w.spec.height - pillMargin
+			}
 		}
 	}
 	platformWindow(&options, w.spec)
@@ -248,6 +276,14 @@ func (w *Window) adopt(win *application.WebviewWindow) {
 	w.mu.Unlock()
 	if on { // a spare built before the Glass theme was chosen, or one whose native window is already there
 		setGlass(win.NativeWindow(), true, cardRadius)
+	}
+}
+
+// Reveal shows a passive window, or cloaks it: it stays where it is, out of sight and out of the mouse's way, and showing it
+// again does not take the keyboard.
+func (w *Window) Reveal(on bool) {
+	if win := w.current(); win != nil {
+		setCloaked(win.NativeWindow(), !on)
 	}
 }
 
