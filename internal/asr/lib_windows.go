@@ -31,7 +31,7 @@ func openLib(dir string) (*lib, error) {
 }
 
 func load(dir string) (*lib, error) {
-	path := filepath.Join(dir, "transcribe.dll")
+	path := filepath.Join(dir, libName)
 	// The altered search path makes Windows look for ggml*.dll next to transcribe.dll, not next to omni.exe.
 	h, err := windows.LoadLibraryEx(path, 0, windows.LOAD_WITH_ALTERED_SEARCH_PATH)
 	if err != nil {

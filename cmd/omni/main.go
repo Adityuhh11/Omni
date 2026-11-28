@@ -23,6 +23,7 @@ import (
 	"omni"
 	"omni/internal/aitools"
 	"omni/internal/apps"
+	"omni/internal/asr"
 	"omni/internal/atlas"
 	"omni/internal/autostart"
 	"omni/internal/browsers"
@@ -72,6 +73,13 @@ func main() {
 	}
 	if len(os.Args) == 2 && os.Args[1] == "mcp" { // an AI app started us to reach the running Omni: stdout is the protocol, no log
 		if err := runMCPRelay(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) == 3 && os.Args[1] == asr.Command { // the launcher started us as its speech child: stdin and stdout are the protocol
+		if err := asr.Serve(os.Stdin, os.Stdout, os.Args[2]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
