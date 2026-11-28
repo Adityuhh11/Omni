@@ -13,11 +13,32 @@ type fakeRunner struct {
 func (f *fakeRunner) On()  { f.up = true; f.ons++ }
 func (f *fakeRunner) Off() { f.up = false; f.offs++ }
 
+func tenMinutes() time.Duration { return 10 * time.Minute }
+
+func TestOnDemandFollowsTheChosenIdleTimeAndZeroKeepsTheEngine(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	run := &fakeRunner{}
+	idle := time.Duration(0)
+	d := NewOnDemand(run, func() bool { return true }, func() bool { return run.up }, func() bool { return false }, func() time.Duration { return idle })
+	d.now = func() time.Time { return now }
+	d.Use()
+	now = now.Add(24 * time.Hour)
+	d.Check()
+	if !run.up {
+		t.Fatal("with 0 the engine must stay up")
+	}
+	idle = time.Minute // changed in Settings while it runs
+	d.Check()
+	if run.up {
+		t.Fatal("a shorter idle time chosen later must apply at the next check")
+	}
+}
+
 func TestOnDemandStartsOnUseAndStopsWhenIdle(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	run := &fakeRunner{}
 	active, busy := true, false
-	d := NewOnDemand(run, func() bool { return active }, func() bool { return run.up }, func() bool { return busy }, 10*time.Minute)
+	d := NewOnDemand(run, func() bool { return active }, func() bool { return run.up }, func() bool { return busy }, tenMinutes)
 	d.now = func() time.Time { return now }
 
 	if !d.Use() || run.ons != 1 {
@@ -55,7 +76,7 @@ func TestOnDemandStartsOnUseAndStopsWhenIdle(t *testing.T) {
 func TestOnDemandUseKeepsTheEngineAlive(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
 	run := &fakeRunner{}
-	d := NewOnDemand(run, func() bool { return true }, func() bool { return run.up }, func() bool { return false }, 10*time.Minute)
+	d := NewOnDemand(run, func() bool { return true }, func() bool { return run.up }, func() bool { return false }, tenMinutes)
 	d.now = func() time.Time { return now }
 	d.Use()
 	for range 5 { // a search every 8 minutes, for 40 minutes

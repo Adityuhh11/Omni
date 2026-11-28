@@ -44,6 +44,9 @@ type SearchView struct {
 	Pace string
 	// Start is when the engine starts: "launch" or "search" (config.StartModes).
 	Start string
+	// UnloadAfterMinutes is how long the engine started by a search stays up idle, one of UnloadChoices (0 is never).
+	UnloadAfterMinutes int
+	UnloadChoices      []int
 	// HoldIndexing says the folders wait for StartIndexing; Indexed is how many files the index holds, which decides
 	// whether a change of choice is a draft the page keeps until it is saved.
 	HoldIndexing bool
@@ -85,6 +88,7 @@ func (s *Service) Search() SearchView {
 		Done: st.Progress.Done, Total: st.Progress.Total, Message: st.Progress.Message, Error: st.Error,
 		EngineState: string(engine.State), EngineMessage: engine.Message, Device: engine.Device,
 		Hosts: enginesetup.Hosts, DownloadMB: int(enginesetup.DownloadBytes() >> 20), Pace: cfg.Search.Pace, Start: cfg.Search.Start,
+		UnloadAfterMinutes: cfg.Search.UnloadAfterMinutes, UnloadChoices: config.ChatUnloadMinutes,
 		PDFPages: cfg.Search.PDFPages, Photos: cfg.Search.Photos, Videos: cfg.Search.Videos, Audio: cfg.Search.Audio,
 		Exclude: cfg.Exclude, Data: s.dataFolder(cfg, st), HoldIndexing: cfg.Search.HoldIndexing, Indexed: s.indexed(), IndexDone: index.FilesDone, IndexTotal: index.FilesTotal,
 	}
@@ -262,6 +266,11 @@ func (s *Service) SetPauseOnBattery(on bool) string {
 // SetStart chooses when the engine starts: with the launcher, or when file search is first used.
 func (s *Service) SetStart(start string) string {
 	return reason(s.o.Store.Update(func(c *config.Config) { c.Search.Start = start }))
+}
+
+// SetUnload chooses how long an engine started by a search stays up idle; config validates the choice.
+func (s *Service) SetUnload(minutes int) string {
+	return reason(s.o.Store.Update(func(c *config.Config) { c.Search.UnloadAfterMinutes = minutes }))
 }
 
 // SetPace sets how hard indexing works: fast, balanced or gentle.

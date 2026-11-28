@@ -517,6 +517,27 @@ func TestChatSettingsRoundTripAndAreValidated(t *testing.T) {
 	}
 }
 
+func TestFileSearchUnloadTimeDefaultsToTenMinutesAndTakesOnlyTheOfferedChoices(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(path, []byte("[search]\nstart = 'search'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Search.UnloadAfterMinutes != 10 {
+		t.Errorf("a file without the key unloads after %d minutes, want 10", got.Search.UnloadAfterMinutes)
+	}
+	for minutes, ok := range map[int]bool{0: true, 30: true, 7: false, -1: false} {
+		c := Default()
+		c.Search.UnloadAfterMinutes = minutes
+		if err := c.Validate(); (err == nil) != ok {
+			t.Errorf("unload_after_minutes %d: accepted = %v, want %v", minutes, err == nil, ok)
+		}
+	}
+}
+
 func TestNoTwoHotkeysMayShareACombination(t *testing.T) {
 	for name, change := range map[string]func(*Config){
 		"notes and launcher":     func(c *Config) { c.Notes.Hotkey = "alt + shift + space" },

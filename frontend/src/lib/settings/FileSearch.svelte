@@ -5,7 +5,7 @@
   import type { SearchView, View } from "../../../bindings/omni/internal/settingsui";
   import type { View as MapView } from "../../../bindings/omni/internal/atlas";
   import { changes, effects, type Choices, type Kind } from "../indexingPlan";
-  import { CHOICES, SPEEDS, STARTS } from "./choices";
+  import { CHOICES, SPEEDS, STARTS, minutesLabel } from "./choices";
   import { choiceHints, paceHints, surveyLine } from "./hints";
   import IndexWindow from "./IndexWindow.svelte";
   import ChoiceGroup from "./ChoiceGroup.svelte";
@@ -341,6 +341,17 @@
         <span class="name" id="start-label">Start the search engine</span>
         <ChoiceGroup labelId="start-label" options={STARTS} value={search.Start} onpick={(id) => run(() => Settings.SetStart(id))} />
       </div>
+      {#if search.Start === "search"}
+        <div class="item">
+          <span class="text">
+            <label class="name" for="search-unload">Stop it after</label>
+            <span class="sub">Idle time before the engine stops and frees its video memory. Indexing keeps it running.</span>
+          </span>
+          <select id="search-unload" value={String(search.UnloadAfterMinutes)} onchange={(e) => run(() => Settings.SetUnload(Number(e.currentTarget.value)))}>
+            {#each search.UnloadChoices ?? [] as minutes}<option value={String(minutes)}>{minutesLabel(minutes)}</option>{/each}
+          </select>
+        </div>
+      {/if}
       <label class="item">
         <span class="text">
           <span class="name">Wait for power</span>

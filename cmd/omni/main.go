@@ -699,12 +699,12 @@ func run(afterUpdate bool) error {
 		return c.Search.Enabled && st.Installed && !st.NeedsUpdate && !st.Installing
 	}
 	// With "start when I search", the engine (and the video memory its model holds) waits for the first file search and ends after
-	// ten idle minutes; indexing in progress keeps it, and a restart finds the folders' changes by syncing on the way up.
+	// the idle minutes the person chose ([search] unload_after_minutes); indexing in progress keeps it, and a restart finds the folders' changes by syncing on the way up.
 	demand = sidecar.NewOnDemand(engineSwitch,
 		func() bool { c := store.Get(); return c.Search.Start == "search" && engineWanted(c) },
 		func() bool { return engine.Status().State != sidecar.StateOff },
 		func() bool { return indexer.Status().State == indexing.Indexing },
-		10*time.Minute)
+		func() time.Duration { return time.Duration(store.Get().Search.UnloadAfterMinutes) * time.Minute })
 	fileSearch.OnDemand(demand.Use)
 	go demand.Watch(ctx)
 
