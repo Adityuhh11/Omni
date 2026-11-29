@@ -3,6 +3,7 @@
   import { Events } from "@wailsio/runtime";
   import { wordCount } from "./lib/dictation";
   import { HALF, Wave } from "./lib/wave";
+  import { drawWave, H, W } from "./lib/waveDraw";
 
   // What internal/dictation's Service reports, as the "dictation:status" event carries it. The window is cloaked by Go
   // when there is nothing to show (cmd/omni/dictation.go), so this page only draws what the phase is.
@@ -31,13 +32,8 @@
 
   const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : "wave");
 
-  // The wave is drawn by hand, sixty times a second while it shows: a flat line of small bars that rise in the middle with the voice,
-  // and what the voice said moves out to both ends, fading, while the middle goes flat again.
-  const W = 264;
-  const H = 44;
-  const PITCH = 4.6;
-  const BAR = 3;
-  const REST = 2.6;
+  // The wave is drawn by hand, sixty times a second while it shows (lib/waveDraw.ts has the shape): a flat line that the voice lifts
+  // in the middle, and what the voice said moves out to both ends, fading, while the middle goes flat again.
   let canvas = $state<HTMLCanvasElement>();
 
   $effect(() => {
@@ -54,19 +50,13 @@
       if (performance.now() - heard > 250) wave.hear(0);
       wave.step(now);
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = accent;
-      const writing = phase === "transcribing";
+      const lifts: number[] = [];
       for (let i = -(HALF - 1); i < HALF; i++) {
         const k = Math.abs(i);
-        const fade = Math.max(0, 1 - (k / HALF) ** 2);
         // Writing it down: the line stays low and a slow ripple passes out from the middle.
-        const lift = writing ? 0.16 * fade * (0.5 + 0.5 * Math.sin(k * 0.45 - now / 170)) : wave.at(k) * (0.72 + 0.28 * Math.sin(k * 1.9 + now / 210));
-        const h = REST + (H - REST) * lift;
-        ctx.globalAlpha = 0.18 + 0.82 * fade ** 0.7;
-        ctx.beginPath();
-        ctx.roundRect(W / 2 + i * PITCH - BAR / 2, (H - h) / 2, BAR, h, BAR / 2);
-        ctx.fill();
+        lifts.push(phase === "transcribing" ? 0.12 * (0.5 + 0.5 * Math.sin(k * 0.9 - now / 170)) : wave.at(k) * (0.74 + 0.26 * Math.sin(k * 1.9 + now / 210)));
       }
+      drawWave(ctx, lifts, accent);
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
