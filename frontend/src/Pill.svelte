@@ -2,30 +2,27 @@
   import { onMount } from "svelte";
   import { Events } from "@wailsio/runtime";
   import { wordCount } from "./lib/dictation";
+  import { HALF, Wave } from "./lib/wave";
 
   // What internal/dictation's Service reports, as the "dictation:status" event carries it. The window is cloaked by Go
   // when there is nothing to show (cmd/omni/dictation.go), so this page only draws what the phase is.
   type Status = { Phase: "idle" | "listening" | "transcribing" | "done" | "failed"; Level: number; Text: string; Message: string };
 
-  // Half the waveform: the newest loudness is in the middle and older ones move out to both ends, mirrored.
-  const HALF = 13;
-  const quiet = () => Array<number>(HALF).fill(0);
-  // A bell over the bars: a voice rises sharply in the middle and dies out toward both ends, like a sound wave.
-  const bell = Array.from({ length: 2 * HALF - 1 }, (_, i) => Math.exp(-(((i - (HALF - 1)) / 6) ** 2)));
-
   let phase = $state<Status["Phase"]>("idle");
   let message = $state("");
-  let levels = $state<number[]>(quiet()); // newest first
   let words = $state(0);
 
+  const wave = new Wave();
+  let heard = 0; // when the microphone was last heard from, so a silence that sends nothing still lets the wave settle
+
   function show(st: Status) {
-    if (st.Phase === "listening" && st.Level > 0) {
+    if (st.Phase === "listening") {
       // Loudness is the packet's RMS scaled up; a square root spreads quiet speech over more of the wave's height.
-      levels = [Math.min(1, Math.sqrt(st.Level)), ...levels.slice(0, HALF - 1)];
-      return;
+      if (phase === "listening") wave.hear(Math.sqrt(st.Level));
+      heard = performance.now();
     }
-    if (st.Phase === "listening" && phase !== "listening") levels = quiet();
     if (st.Phase === "done") words = wordCount(st.Text);
+    if (st.Phase !== "listening" || phase !== "listening") wave.hear(0);
     phase = st.Phase;
     message = st.Message;
   }
@@ -33,31 +30,54 @@
   onMount(() => Events.On("dictation:status", (e) => show(e.data as Status)));
 
   const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : "wave");
-  // A bar's height: a steady row of small bumps (the wave at rest), which the voice lifts under the bell.
-  const bars = $derived([...levels.slice(1).reverse(), ...levels].map((level, i) => 0.14 + 0.4 * bell[i] + 0.46 * level * bell[i]));
+
+  // The wave is drawn by hand, sixty times a second while it shows: a flat line of small bars that rise in the middle with the voice,
+  // and what the voice said moves out to both ends, fading, while the middle goes flat again.
+  const W = 264;
+  const H = 44;
+  const PITCH = 4.6;
+  const BAR = 3;
+  const REST = 2.6;
+  let canvas = $state<HTMLCanvasElement>();
+
+  $effect(() => {
+    if (shape !== "wave" || !canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = W * ratio;
+    canvas.height = H * ratio;
+    ctx.scale(ratio, ratio);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--chrome").trim() || "#e6e8ec";
+    let frame = 0;
+    const draw = (now: number) => {
+      if (performance.now() - heard > 250) wave.hear(0);
+      wave.step(now);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = accent;
+      const writing = phase === "transcribing";
+      for (let i = -(HALF - 1); i < HALF; i++) {
+        const k = Math.abs(i);
+        const fade = Math.max(0, 1 - (k / HALF) ** 2);
+        // Writing it down: the line stays low and a slow ripple passes out from the middle.
+        const lift = writing ? 0.16 * fade * (0.5 + 0.5 * Math.sin(k * 0.45 - now / 170)) : wave.at(k) * (0.72 + 0.28 * Math.sin(k * 1.9 + now / 210));
+        const h = REST + (H - REST) * lift;
+        ctx.globalAlpha = 0.18 + 0.82 * fade ** 0.7;
+        ctx.beginPath();
+        ctx.roundRect(W / 2 + i * PITCH - BAR / 2, (H - h) / 2, BAR, h, BAR / 2);
+        ctx.fill();
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  });
 </script>
 
-<!-- The wave has no capsule and no shadow: bars that melt into one blobby line, black with a hairline of white so it also shows on a dark screen. -->
-<svg class="defs" width="0" height="0" aria-hidden="true">
-  <filter id="melt" x="-5%" y="-50%" width="110%" height="200%" color-interpolation-filters="sRGB">
-    <feGaussianBlur in="SourceGraphic" stdDeviation="2" />
-    <feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10" />
-  </filter>
-</svg>
-
 <div class="stage">
-  <div class="pill {shape}" class:failed={phase === "failed"} class:writing={phase === "transcribing"} role="status" aria-live="polite">
+  <div class="pill {shape}" class:failed={phase === "failed"} role="status" aria-live="polite">
     {#if shape === "wave"}
-      <span class="trace" aria-label={phase === "listening" ? "Listening" : "Writing it down"}>
-        <span class="line"></span>
-        {#each bars as level, i (i)}
-          <span
-            class="bar"
-            style:transform={phase === "listening" ? `scaleY(${level})` : undefined}
-            style:animation-delay="{Math.abs(i - (HALF - 1)) * 45}ms"
-          ></span>
-        {/each}
-      </span>
+      <canvas bind:this={canvas} style:width="{W}px" style:height="{H}px" aria-label={phase === "listening" ? "Listening" : "Writing it down"}></canvas>
     {:else if shape === "done"}
       <svg class="check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
       <span class="count">{words} {words === 1 ? "word" : "words"}</span>
@@ -69,9 +89,6 @@
 </div>
 
 <style>
-  .defs {
-    position: absolute;
-  }
   .stage {
     position: fixed;
     inset: 0;
@@ -104,7 +121,8 @@
       opacity 160ms ease;
   }
   .pill.wave {
-    width: 240px;
+    width: 264px;
+    height: 44px;
     padding: 0;
     overflow: visible;
     background: none;
@@ -134,46 +152,6 @@
     from {
       opacity: 0;
       transform: scale(0.94);
-    }
-  }
-  /* The bars and the thin line under them are blurred together and cut hard again (#melt), which is what joins them into one wave. */
-  .trace {
-    position: relative;
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: space-between;
-    height: 34px;
-    filter: url(#melt) drop-shadow(0 0 0.7px #fff) drop-shadow(0 0 0.7px #fff);
-  }
-  .line {
-    position: absolute;
-    left: 2%;
-    right: 2%;
-    height: 4px;
-    border-radius: 2px;
-    background: #0b0b10;
-  }
-  .bar {
-    width: 5px;
-    height: 34px;
-    border-radius: 2px;
-    background: #0b0b10;
-    transform-origin: center;
-    transition: transform 110ms ease-out;
-  }
-  /* Writing it down: the wave sinks low and a soft ripple passes along it, from the middle out. */
-  .writing .bar {
-    transform: scaleY(0.2);
-    animation: ripple 1.1s ease-in-out infinite;
-  }
-  @keyframes ripple {
-    0%,
-    100% {
-      transform: scaleY(0.2);
-    }
-    30% {
-      transform: scaleY(0.5);
     }
   }
   .count {
@@ -209,13 +187,9 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .pill,
-    .bar,
     .check {
       animation: none;
       transition: none;
-    }
-    .writing .bar {
-      animation: none;
     }
   }
 </style>

@@ -157,13 +157,13 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   held. Tables stay as written, in the mono face. **History** is a card of its own, opened from the note's History button: a round search
   field with a round accent "+", the notes under Today, Yesterday, Earlier this week and so on (title, two lines of the text, when), the
   arrow keys and Enter to open one; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
-- **Dictation pill:** no capsule and no shadow while you speak: a bare wave at the bottom middle of the screen, above the taskbar, drawn as 25
-  bars blurred together and cut hard again (an SVG filter), so they melt into one blobby black line with a hairline of white to show on a dark
-  screen. At rest it is a row of small bumps; the newest loudness (its square root, so quiet speech still moves) is in the middle moving out
-  to both ends under a bell, so the voice rises sharply in the middle and dies out toward both ends. Writing it down: the wave sinks low and a
-  soft ripple passes out from the middle. Pasted: a flat plate capsule (no shadow) with an accent check and how many words went in, then it
-  goes. A failure widens that capsule to the message with a danger edge and dot. It never takes the keyboard; reduced motion holds everything
-  still. An accent dot with a breathing halo, a sweeping light, and a capsule with a glowing edge were tried and dropped.
+- **Dictation pill:** no capsule and no shadow while you speak: a bare wave in the accent at the bottom middle of the screen, above the
+  taskbar, drawn on a canvas (`lib/wave.ts` has the motion). It starts as a flat line of small bars. The voice lifts the middle (up fast,
+  down a little slower), and what it said moves out to both ends, smaller and fainter with every step, so when you stop the middle goes flat
+  while the last of the wave travels out and dies, and it begins again when you speak (the loudness' square root, so quiet speech still
+  moves). Writing it down: the line stays low with a slow ripple passing out from the middle. Pasted: a flat plate capsule (no shadow) with
+  an accent check and how many words went in, then it goes. A failure widens that capsule to the message with a danger edge and dot. It never
+  takes the keyboard. An accent dot with a breathing halo, a sweeping light, a glowing capsule and a blurred blobby line were tried and dropped.
 - **Dictation settings:** the models are cards, one per model: a radio ring (dashed while not downloaded, the accent filled in for the one in
   use), the name with neutral chips (In use, Graphics card), what it is for, and its size and accuracy. Clicking a downloaded card uses it;
   a model not downloaded has its Download button out; everything else (Use, Download, Licence, Delete with a second press) is in the
