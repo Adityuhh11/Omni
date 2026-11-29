@@ -3,7 +3,7 @@
   import Icon from "../Icon.svelte";
 
   interface Props {
-    icon: "clip" | "chat" | "search";
+    icon: "clip" | "chat" | "search" | "mic";
     title: string;
     blurb: string;
     /** Whether it is switched on: its icon is lit in the accent. */

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, type ComponentProps } from "svelte";
-  import { OmniAI, Service as Settings } from "../../../bindings/omni/internal/settingsui";
-  import type { ClipboardView, OmniAIView, SearchView } from "../../../bindings/omni/internal/settingsui";
+  import { Dictation, OmniAI, Service as Settings } from "../../../bindings/omni/internal/settingsui";
+  import type { ClipboardView, DictationView, OmniAIView, SearchView } from "../../../bindings/omni/internal/settingsui";
   import Icon from "../Icon.svelte";
   import FileDetails from "./FileDetails.svelte";
   import Offer from "./Offer.svelte";
@@ -10,15 +10,18 @@
   interface Props {
     search: SearchView;
     ai: OmniAIView | null;
+    dictation: DictationView | null;
     /** Why the last attempt to start the file-search download was refused, or "". */
     fileError: string;
     /** Asks the guide to read Omni AI's state again after a change. */
     refreshAI: () => Promise<void>;
+    /** Asks the guide to read dictation's state again after a change. */
+    refreshDictation: () => Promise<void>;
     onenable: () => void;
     onchoose: () => void;
     onreset: () => void;
   }
-  let { search, ai, fileError, refreshAI, onenable, onchoose, onreset }: Props = $props();
+  let { search, ai, dictation, fileError, refreshAI, refreshDictation, onenable, onchoose, onreset }: Props = $props();
 
   // What works the moment Omni runs: named so nobody has to find it later.
   const READY: { icon: ComponentProps<typeof Icon>["name"]; name: string }[] = [
@@ -50,6 +53,14 @@
   async function runAI(action: () => Promise<string | void>) {
     aiError = (await action()) ?? "";
     await refreshAI();
+  }
+
+  // Dictation: the same, with the speech model it is set to use (Windows only; the offer is hidden where it is not supported).
+  let dictError = $state("");
+  const dictModel = $derived(dictation?.Models?.find((m) => m.ID === dictation?.Model));
+  async function runDictation(action: () => Promise<string | void>) {
+    dictError = (await action()) ?? "";
+    await refreshDictation();
   }
 
   // File search: the details and the cost come first, and nothing starts until the button in them is pressed.
@@ -108,7 +119,41 @@
     </Offer>
   {/if}
 
-  <Offer icon="search" title="File search" blurb="Find files by what is in them. About {gb(search.DownloadMB)} GB, once." on={filesStarted} showDetail={filesStarted || details}>
+  {#if dictation?.Supported}
+    <Offer
+      icon="mic"
+      title="Dictation"
+      blurb="Hold {dictation.Key.replaceAll('+', ' + ')} and speak; let go and the words are pasted into any program. Nothing you say leaves this computer."
+      on={dictation.Enabled || dictation.Installing}
+      showDetail={dictation.Installing || !!dictation.Error || dictError !== ""}
+    >
+      {#snippet control()}
+        {#if dictation.Installing}
+          <button type="button" class="btn quiet" onclick={() => runDictation(() => Dictation.CancelInstall())}>Cancel</button>
+        {:else if !dictModel?.Installed}
+          <button type="button" class="btn" onclick={() => runDictation(() => Dictation.TurnOn())}>Download {dictModel?.SizeMB ?? 0} MB</button>
+        {:else}
+          <input
+            type="checkbox"
+            class="switch"
+            aria-label="Dictation"
+            checked={dictation.Enabled}
+            onchange={(e) => runDictation(e.currentTarget.checked ? () => Dictation.TurnOn() : () => Dictation.TurnOff())}
+          />
+        {/if}
+      {/snippet}
+      {#snippet detail()}
+        {#if dictation.Installing}
+          <ProgressBar percent={percent(dictation.Done, dictation.Total)} label={dictation.Step} />
+          <p class="help">It switches on by itself when done; carry on meanwhile.</p>
+        {/if}
+        {#if dictation.Error}<p class="error">The download failed: {dictation.Error}</p>{/if}
+        {#if dictError}<p class="error">{dictError}</p>{/if}
+      {/snippet}
+    </Offer>
+  {/if}
+
+  <Offer icon="search" title="File search" blurb="Find files by what is in them, and see them all on a map. About {gb(search.DownloadMB)} GB, once." on={filesStarted} showDetail={filesStarted || details}>
     {#snippet control()}
       {#if search.Installing}
         <span class="state">Downloading</span>
