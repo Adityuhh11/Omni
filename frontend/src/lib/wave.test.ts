@@ -16,10 +16,10 @@ test("a wave that has heard nothing is a flat line", () => {
 test("a voice rises in the middle and is then sent out toward both ends, getting smaller", () => {
   const w = new Wave();
   w.hear(1);
-  run(w, 0, 600);
+  run(w, 0, 300);
   assert.ok(w.at(0) > 0.9, "loud in the middle while the voice is loud");
-  assert.ok(w.at(4) > 0 && w.at(4) < w.at(0), "smaller farther out");
-  assert.ok(w.at(HALF - 1) < w.at(4), "dying out at the end");
+  assert.ok(w.at(10) > 0 && w.at(10) < w.at(0), "smaller farther out");
+  assert.ok(w.at(HALF - 1) < w.at(10), "dying out at the end");
 });
 
 test("when the voice stops the middle goes flat and the wave goes on out, then dies", () => {
@@ -29,7 +29,7 @@ test("when the voice stops the middle goes flat and the wave goes on out, then d
   w.hear(0);
   run(w, 316, 900);
   assert.ok(w.at(0) < 0.05, "the middle is flat");
-  assert.ok(w.at(2) > w.at(0), "what was said is farther out");
+  assert.ok(w.at(8) > w.at(0), "what was said is farther out");
   run(w, 916, 2500);
   assert.ok(w.flat);
 });
