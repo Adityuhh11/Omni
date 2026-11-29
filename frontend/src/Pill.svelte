@@ -11,6 +11,8 @@
   // Half the waveform: the newest loudness is in the middle and older ones move out to both ends, mirrored.
   const HALF = 9;
   const quiet = () => Array<number>(HALF).fill(0);
+  // A bell over the bars: a voice rises sharply in the middle and dies out toward both ends, like a sound wave.
+  const bell = Array.from({ length: 2 * HALF - 1 }, (_, i) => Math.exp(-(((i - (HALF - 1)) / 5) ** 2)));
 
   let phase = $state<Status["Phase"]>("idle");
   let message = $state("");
@@ -48,7 +50,7 @@
   });
 
   const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : "wave");
-  const bars = $derived([...levels.slice(1).reverse(), ...levels]);
+  const bars = $derived([...levels.slice(1).reverse(), ...levels].map((level, i) => level * bell[i]));
   // How loud the voice is now, from the last few packets: the edge glows with it and is still in silence.
   const voice = $derived(phase === "listening" ? (levels[0] + levels[1] + levels[2]) / 3 : 0);
 </script>
@@ -84,7 +86,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding-bottom: 14px;
+    padding-bottom: 38px; /* the shadow's room: the window is cut off 38 px below the capsule (settingsui/window.go) */
     pointer-events: none;
   }
   .pill {
@@ -121,7 +123,7 @@
   }
   .pill.wide {
     width: auto;
-    max-width: calc(100vw - 28px);
+    max-width: calc(100vw - 40px); /* the shadow's room at the sides */
     padding: 0 16px 0 14px;
   }
   .pill.gone {

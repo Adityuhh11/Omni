@@ -159,7 +159,7 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   arrow keys and Enter to open one; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
 - **Dictation pill:** a 38 px capsule of the plate at the bottom middle of the screen, above the taskbar, with the cards' lit rim. Listening:
   a mirrored waveform of 17 solid bars, the newest loudness in the middle moving out to both ends (its square root, so quiet speech still
-  moves), each bar tinted toward the accent as it gets louder, and the time spoken in mono; the capsule's edge glows in the accent with the
+  moves) under a bell, so the voice rises sharply in the middle and dies out toward both ends, each bar tinted toward the accent as it gets louder, and the time spoken in mono; the capsule's edge glows in the accent with the
   voice and is still in silence. Nothing moves on its own: an accent dot with a breathing halo and a sweeping light were tried on
   2026-11-28 and read as web decoration. Writing it down: the bars sink low and a soft ripple passes out from the middle. Pasted: an accent
   check and how many words went in, then it goes. A failure widens it to the message with a danger edge and dot. It never takes the

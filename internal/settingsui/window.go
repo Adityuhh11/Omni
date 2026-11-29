@@ -50,8 +50,8 @@ var (
 	timerSpec = windowSpec{name: "timer", title: "Omni Timer", route: "timer", width: 264, height: 92, onTop: true, overlay: true}
 	// Dictation's history is a list to search, like the notes' history, a little wider for where each one went.
 	dictationHistorySpec = windowSpec{name: "dictation-history", title: "Omni Dictation history", route: "dictation-history", width: 560, height: 600, minWidth: 380, minHeight: 320, card: true}
-	// The pill is wide enough for a short message when a dictation fails, and tall enough for its shadow.
-	pillSpec = windowSpec{name: "pill", title: "Omni Dictation", route: "pill", width: 360, height: 72, onTop: true, overlay: true, passive: true}
+	// The pill is wide enough for a short message when a dictation fails, and tall enough for its shadow all round.
+	pillSpec = windowSpec{name: "pill", title: "Omni Dictation", route: "pill", width: 360, height: 104, onTop: true, overlay: true, passive: true}
 )
 
 // cardRadius is the corners of the card the page draws on a clear window (lib/Card.svelte, Timer.svelte); the blur behind it has the same.
@@ -60,8 +60,9 @@ const cardRadius = 26
 // overlayMargin is the gap between the timer and the right edge of the screen, and its top is a fifth of the way down.
 const overlayMargin = 16
 
-// pillMargin is the gap between the pill and the bottom of the work area (above the taskbar).
-const pillMargin = 40
+// pillMargin is the gap between the pill window and the bottom of the work area (above the taskbar). The pill sits 38 px above the
+// window's bottom edge (Pill.svelte), so its shadow fits in the window instead of being cut off at a straight line.
+const pillMargin = 16
 
 // Window opens one of the program's windows. It is built the first time it is asked for, so the hotkey path never
 // pays for it, and a second request brings the open one forward. The lock only guards which window is open: calls into Wails
