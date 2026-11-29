@@ -138,7 +138,7 @@
             {:else if step === "hotkey"}
               <Hotkey {view} />
             {:else if step === "look"}
-              <Look {view} />
+              <Look {view} onsaved={refresh} />
             {:else if step === "features"}
               <Features {search} {ai} {dictation} {fileError} {refreshAI} {refreshDictation}onenable={enable} onchoose={() => chooseFolder(Settings.ChooseDataFolder)} onreset={() => chooseFolder(Settings.UseDefaultDataFolder)} />
             {:else if step === "files"}

@@ -4,7 +4,8 @@
   import DemoBar from "./DemoBar.svelte";
   import { SCENES, type Scene } from "./demo";
 
-  let { view }: { view: View } = $props();
+  /** `onsaved` makes the guide read the settings again: this screen starts from them every time it is entered, so Back would show the old look. */
+  let { view, onsaved }: { view: View; onsaved: () => void } = $props();
 
   // svelte-ignore state_referenced_locally
   let theme = $state(view.Theme);
@@ -24,7 +25,7 @@
 </div>
 
 <div class="group">
-  <LookPicker bind:theme bind:accent />
+  <LookPicker bind:theme bind:accent {onsaved} />
 </div>
 
 <style>
