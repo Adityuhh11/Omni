@@ -157,13 +157,13 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   held. Tables stay as written, in the mono face. **History** is a card of its own, opened from the note's History button: a round search
   field with a round accent "+", the notes under Today, Yesterday, Earlier this week and so on (title, two lines of the text, when), the
   arrow keys and Enter to open one; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
-- **Dictation pill:** a 38 px capsule of the plate at the bottom middle of the screen, above the taskbar, with the cards' lit rim. Listening:
-  a mirrored waveform of 17 solid bars, the newest loudness in the middle moving out to both ends (its square root, so quiet speech still
-  moves), each bar tinted toward the accent as it gets louder, and the time spoken in mono; the capsule's edge glows in the accent with the
-  voice and is still in silence. Nothing moves on its own: an accent dot with a breathing halo and a sweeping light were tried on
-  2026-11-28 and read as web decoration. Writing it down: the bars sink low and a soft ripple passes out from the middle. Pasted: an accent
-  check and how many words went in, then it goes. A failure widens it to the message with a danger edge and dot. It never takes the
-  keyboard; reduced motion holds everything still.
+- **Dictation pill:** no capsule and no shadow while you speak: a bare wave in the accent at the bottom middle of the screen, above the
+  taskbar, drawn on a canvas (`lib/wave.ts` has the motion). It starts as a flat line of small bars. The voice lifts the middle (up fast,
+  down a little slower), and what it said moves out to both ends, smaller and fainter with every step, so when you stop the middle goes flat
+  while the last of the wave travels out and dies, and it begins again when you speak (the loudness' square root, so quiet speech still
+  moves). Writing it down: the line stays low with a slow ripple passing out from the middle. Pasted: a flat plate capsule (no shadow) with
+  an accent check and how many words went in, then it goes. A failure widens that capsule to the message with a danger edge and dot. It never
+  takes the keyboard. An accent dot with a breathing halo, a sweeping light, a glowing capsule and a blurred blobby line were tried and dropped.
 - **Dictation settings:** the models are cards, one per model: a radio ring (dashed while not downloaded, the accent filled in for the one in
   use), the name with neutral chips (In use, Graphics card), what it is for, and its size and accuracy. Clicking a downloaded card uses it;
   a model not downloaded has its Download button out; everything else (Use, Download, Licence, Delete with a second press) is in the

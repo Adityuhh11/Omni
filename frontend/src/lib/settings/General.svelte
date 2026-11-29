@@ -24,6 +24,15 @@
   let ring = $state(view.Ring);
   // svelte-ignore state_referenced_locally
   let accent = $state(view.Accent);
+  // Settings reads the view again whenever its window is shown (a window made ahead of time was loaded before the last change), so the
+  // look follows it; without this the picker keeps showing what was saved when the page first loaded.
+  $effect(() => {
+    theme = view.Theme;
+    accent = view.Accent;
+    ring = view.Ring;
+    lift = view.SelectionEffect;
+    Settings.Look().then((look) => ((barBorder = look.BarBorder), (liquid = look.Liquid)));
+  });
   let barBorder = $state(true);
   let liquid = $state(true);
   let quick = $state<QuickOpen | null>(null);
@@ -51,7 +60,6 @@
   const QUERY = "{q}";
 
   onMount(async () => {
-    Settings.Look().then((look) => ((barBorder = look.BarBorder), (liquid = look.Liquid)));
     Settings.QuickOpen().then((q) => (quick = q));
     Settings.QuickOpenApps().then((list) => (appChoices = list ?? []));
     browsers = (await Settings.Browsers()) ?? [];

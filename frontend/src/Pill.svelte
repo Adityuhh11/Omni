@@ -1,72 +1,83 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { Events } from "@wailsio/runtime";
-  import { clock } from "./lib/format";
   import { wordCount } from "./lib/dictation";
+  import { HALF, Wave } from "./lib/wave";
 
   // What internal/dictation's Service reports, as the "dictation:status" event carries it. The window is cloaked by Go
   // when there is nothing to show (cmd/omni/dictation.go), so this page only draws what the phase is.
   type Status = { Phase: "idle" | "listening" | "transcribing" | "done" | "failed"; Level: number; Text: string; Message: string };
 
-  // Half the waveform: the newest loudness is in the middle and older ones move out to both ends, mirrored.
-  const HALF = 9;
-  const quiet = () => Array<number>(HALF).fill(0);
-
   let phase = $state<Status["Phase"]>("idle");
   let message = $state("");
-  let levels = $state<number[]>(quiet()); // newest first
   let words = $state(0);
-  let started = 0;
-  let elapsed = $state(0);
-  let tick: ReturnType<typeof setInterval> | undefined;
+
+  const wave = new Wave();
+  let heard = 0; // when the microphone was last heard from, so a silence that sends nothing still lets the wave settle
 
   function show(st: Status) {
-    if (st.Phase === "listening" && st.Level > 0) {
-      // Loudness is the packet's RMS scaled up; a square root spreads quiet speech over more of the bar's height.
-      levels = [Math.min(1, Math.sqrt(st.Level)), ...levels.slice(0, HALF - 1)];
-      return;
+    if (st.Phase === "listening") {
+      // Loudness is the packet's RMS scaled up; a square root spreads quiet speech over more of the wave's height.
+      if (phase === "listening") wave.hear(Math.sqrt(st.Level));
+      heard = performance.now();
     }
-    if (st.Phase === "listening" && phase !== "listening") {
-      levels = quiet();
-      started = Date.now();
-      elapsed = 0;
-      clearInterval(tick);
-      tick = setInterval(() => (elapsed = (Date.now() - started) / 1000), 250);
-    }
-    if (st.Phase !== "listening") clearInterval(tick);
     if (st.Phase === "done") words = wordCount(st.Text);
+    if (st.Phase !== "listening" || phase !== "listening") wave.hear(0);
     phase = st.Phase;
     message = st.Message;
   }
 
-  onMount(() => {
-    const off = Events.On("dictation:status", (e) => show(e.data as Status));
-    return () => {
-      off();
-      clearInterval(tick);
-    };
-  });
+  onMount(() => Events.On("dictation:status", (e) => show(e.data as Status)));
 
   const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : "wave");
-  const bars = $derived([...levels.slice(1).reverse(), ...levels]);
-  // How loud the voice is now, from the last few packets: the edge glows with it and is still in silence.
-  const voice = $derived(phase === "listening" ? (levels[0] + levels[1] + levels[2]) / 3 : 0);
+
+  // The wave is drawn by hand, sixty times a second while it shows: a flat line of small bars that rise in the middle with the voice,
+  // and what the voice said moves out to both ends, fading, while the middle goes flat again.
+  const W = 264;
+  const H = 44;
+  const PITCH = 4.6;
+  const BAR = 3;
+  const REST = 2.6;
+  let canvas = $state<HTMLCanvasElement>();
+
+  $effect(() => {
+    if (shape !== "wave" || !canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = W * ratio;
+    canvas.height = H * ratio;
+    ctx.scale(ratio, ratio);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue("--chrome").trim() || "#e6e8ec";
+    let frame = 0;
+    const draw = (now: number) => {
+      if (performance.now() - heard > 250) wave.hear(0);
+      wave.step(now);
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = accent;
+      const writing = phase === "transcribing";
+      for (let i = -(HALF - 1); i < HALF; i++) {
+        const k = Math.abs(i);
+        const fade = Math.max(0, 1 - (k / HALF) ** 2);
+        // Writing it down: the line stays low and a slow ripple passes out from the middle.
+        const lift = writing ? 0.16 * fade * (0.5 + 0.5 * Math.sin(k * 0.45 - now / 170)) : wave.at(k) * (0.72 + 0.28 * Math.sin(k * 1.9 + now / 210));
+        const h = REST + (H - REST) * lift;
+        ctx.globalAlpha = 0.18 + 0.82 * fade ** 0.7;
+        ctx.beginPath();
+        ctx.roundRect(W / 2 + i * PITCH - BAR / 2, (H - h) / 2, BAR, h, BAR / 2);
+        ctx.fill();
+      }
+      frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  });
 </script>
 
 <div class="stage">
-  <div class="pill {shape}" class:failed={phase === "failed"} class:writing={phase === "transcribing"} style:--voice={voice} role="status" aria-live="polite">
+  <div class="pill {shape}" class:failed={phase === "failed"} role="status" aria-live="polite">
     {#if shape === "wave"}
-      <span class="wave" aria-label={phase === "listening" ? "Listening" : "Writing it down"}>
-        {#each bars as level, i (i)}
-          <span
-            class="bar"
-            style:transform={phase === "listening" ? `scaleY(${0.1 + level * 0.9})` : undefined}
-            style:--tint="{Math.round(level * 75)}%"
-            style:animation-delay="{Math.abs(i - (HALF - 1)) * 60}ms"
-          ></span>
-        {/each}
-      </span>
-      <span class="time" aria-hidden="true">{clock(elapsed)}</span>
+      <canvas bind:this={canvas} style:width="{W}px" style:height="{H}px" aria-label={phase === "listening" ? "Listening" : "Writing it down"}></canvas>
     {:else if shape === "done"}
       <svg class="check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
       <span class="count">{words} {words === 1 ? "word" : "words"}</span>
@@ -87,10 +98,12 @@
     padding-bottom: 14px;
     pointer-events: none;
   }
+  /* A result is words, so it keeps a flat plate to be read on; the wave is bare. */
   .pill {
     position: relative;
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 10px;
     height: 38px;
     box-sizing: border-box;
@@ -100,18 +113,20 @@
     background: color-mix(in srgb, var(--plate) 92%, transparent);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
-      0 6px 18px rgba(0, 0, 0, 0.4),
-      0 0 calc(4px + var(--voice, 0) * 22px) color-mix(in srgb, var(--chrome) calc(var(--voice, 0) * 55%), transparent);
+      inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
     color: var(--text);
     transition:
       width 260ms var(--ease),
       padding 260ms var(--ease),
-      opacity 160ms ease,
-      box-shadow 160ms linear;
+      opacity 160ms ease;
   }
   .pill.wave {
-    width: 178px;
+    width: 264px;
+    height: 44px;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
     animation: rise 200ms var(--ease) backwards;
   }
   .pill.done {
@@ -131,56 +146,13 @@
   .pill.failed {
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
-      inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent),
-      0 8px 24px rgba(0, 0, 0, 0.45);
+      inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent);
   }
   @keyframes rise {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.94);
+      transform: scale(0.94);
     }
-  }
-  .wave {
-    position: relative;
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: space-between;
-    height: 22px;
-  }
-  .bar {
-    width: 3px;
-    height: 22px;
-    border-radius: 2px;
-    background: color-mix(in srgb, var(--chrome) var(--tint, 0%), var(--text));
-    transform-origin: center;
-    transition:
-      transform 110ms ease-out,
-      background-color 160ms linear;
-  }
-  /* Writing it down: the bars sink low and a soft ripple passes along them, left to right. */
-  .writing .bar {
-    transform: scaleY(0.14);
-    animation: ripple 1.1s ease-in-out infinite;
-  }
-  @keyframes ripple {
-    0%,
-    100% {
-      transform: scaleY(0.14);
-      opacity: 0.45;
-    }
-    30% {
-      transform: scaleY(0.38);
-      opacity: 1;
-    }
-  }
-  .time {
-    flex: none;
-    min-width: 30px;
-    color: var(--text-3);
-    font: 500 11px/1 var(--mono);
-    font-variant-numeric: tabular-nums;
-    text-align: right;
   }
   .count {
     color: var(--text-2);
@@ -215,13 +187,9 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .pill,
-    .bar,
     .check {
       animation: none;
       transition: none;
-    }
-    .writing .bar {
-      animation: none;
     }
   }
 </style>

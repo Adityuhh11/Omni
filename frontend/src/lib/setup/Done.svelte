@@ -114,6 +114,7 @@
   </div>
 {/if}
 {#if error}<p class="error">{error}</p>{/if}
+{#if files}<p class="help again">Once your files are indexed, Settings, File search can open a map of them: every dot is a piece of a file, and alike ones sit together.</p>{/if}
 
 <p class="help again">Open this guide again from the Omni icon, or in Settings, About.</p>
 

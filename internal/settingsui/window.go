@@ -50,7 +50,7 @@ var (
 	timerSpec = windowSpec{name: "timer", title: "Omni Timer", route: "timer", width: 264, height: 92, onTop: true, overlay: true}
 	// Dictation's history is a list to search, like the notes' history, a little wider for where each one went.
 	dictationHistorySpec = windowSpec{name: "dictation-history", title: "Omni Dictation history", route: "dictation-history", width: 560, height: 600, minWidth: 380, minHeight: 320, card: true}
-	// The pill is wide enough for a short message when a dictation fails, and tall enough for its shadow.
+	// The pill is wide enough for a short message when a dictation fails.
 	pillSpec = windowSpec{name: "pill", title: "Omni Dictation", route: "pill", width: 360, height: 72, onTop: true, overlay: true, passive: true}
 )
 

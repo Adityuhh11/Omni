@@ -81,3 +81,19 @@ func TestTheModelInUseIsDeletedOnlyWhileDictationIsOff(t *testing.T) {
 		t.Errorf("unloaded %d times, want once before its file went", *unloads)
 	}
 }
+
+func TestTurningOnWithAModelUsesThatModel(t *testing.T) {
+	p, store, _ := dictationPage(t)
+	if msg := p.TurnOnWith("nope"); msg == "" {
+		t.Error("turned on with a model that does not exist")
+	}
+	if store.Get().Dictation.Enabled {
+		t.Fatal("a refused request switched dictation on")
+	}
+	if msg := p.TurnOnWith("parakeet"); msg != "" {
+		t.Fatalf("turning on with a downloaded model: %s", msg)
+	}
+	if got := store.Get().Dictation; !got.Enabled || got.Model != "parakeet" {
+		t.Errorf("enabled %v, model %q; want on with parakeet", got.Enabled, got.Model)
+	}
+}
