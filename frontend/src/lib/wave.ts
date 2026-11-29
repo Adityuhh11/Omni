@@ -1,9 +1,9 @@
 /** The dictation pill's wave: how loud the voice was, sent out from the middle toward both ends. */
 
 /** Bars from the middle to one end. */
-export const HALF = 9;
+export const HALF = 13;
 /** How fast the wave travels, in bars a second: the middle to an end in about three quarters of a second. */
-const SPEED = 12;
+const SPEED = 17;
 // How quickly the middle follows the voice: up fast, down a little slower, so the wave breathes instead of flickering.
 const ATTACK = 45;
 const RELEASE = 150;
@@ -49,4 +49,19 @@ export class Wave {
   get flat(): boolean {
     return this.target === 0 && this.trail.every((s) => s.v < 0.004);
   }
+}
+
+// What the bars stand at with no voice: a low row of small bumps, fading toward the ends.
+const REST = 0.15;
+
+/** How high each bar stands (0 to 1), from the left end to the right: the resting bumps, lifted by the voice. */
+export function lifts(w: Wave, now: number, writing = false): number[] {
+  const out: number[] = [];
+  for (let i = -(HALF - 1); i < HALF; i++) {
+    const k = Math.abs(i);
+    const fade = Math.max(0, 1 - (k / HALF) ** 2);
+    // Writing it down: the bumps stay low and a slow ripple passes out from the middle.
+    out.push(writing ? fade * (0.12 + 0.1 * Math.sin(k * 0.9 - now / 170)) : REST * fade + w.at(k) * (0.74 + 0.26 * Math.sin(k * 1.9 + now / 210)));
+  }
+  return out;
 }

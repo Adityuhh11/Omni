@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { Events } from "@wailsio/runtime";
   import { wordCount } from "./lib/dictation";
-  import { HALF, Wave } from "./lib/wave";
+  import { lifts, Wave } from "./lib/wave";
   import { drawWave, H, W } from "./lib/waveDraw";
 
   // What internal/dictation's Service reports, as the "dictation:status" event carries it. The window is cloaked by Go
@@ -32,7 +32,7 @@
 
   const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : "wave");
 
-  // The wave is drawn by hand, sixty times a second while it shows (lib/waveDraw.ts has the shape): a flat line that the voice lifts
+  // The wave is drawn by hand, sixty times a second while it shows (lib/waveDraw.ts has the shape): a low row of bumps that the voice lifts
   // in the middle, and what the voice said moves out to both ends, fading, while the middle goes flat again.
   let canvas = $state<HTMLCanvasElement>();
 
@@ -50,13 +50,7 @@
       if (performance.now() - heard > 250) wave.hear(0);
       wave.step(now);
       ctx.clearRect(0, 0, W, H);
-      const lifts: number[] = [];
-      for (let i = -(HALF - 1); i < HALF; i++) {
-        const k = Math.abs(i);
-        // Writing it down: the line stays low and a slow ripple passes out from the middle.
-        lifts.push(phase === "transcribing" ? 0.12 * (0.5 + 0.5 * Math.sin(k * 0.9 - now / 170)) : wave.at(k) * (0.74 + 0.26 * Math.sin(k * 1.9 + now / 210)));
-      }
-      drawWave(ctx, lifts, accent);
+      drawWave(ctx, lifts(wave, now, phase === "transcribing"), accent);
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
