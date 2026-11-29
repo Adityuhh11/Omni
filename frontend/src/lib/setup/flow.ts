@@ -1,7 +1,7 @@
 /** The screens of the setup guide, in order. The folders screen is only visited when file search is on. */
-export type Step = "welcome" | "hotkey" | "look" | "features" | "files" | "done";
+export type Step = "welcome" | "hotkey" | "look" | "models" | "features" | "files" | "done";
 
-const BASE: Step[] = ["welcome", "hotkey", "look", "features"];
+const BASE: Step[] = ["welcome", "hotkey", "look", "models", "features"];
 
 /** The screens to walk through, given whether file search is on. */
 export function stepsFor(files: boolean): Step[] {

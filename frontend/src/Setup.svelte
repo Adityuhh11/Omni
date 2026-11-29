@@ -14,6 +14,7 @@
   import FilesStep from "./lib/setup/FilesStep.svelte";
   import Hotkey from "./lib/setup/Hotkey.svelte";
   import Look from "./lib/setup/Look.svelte";
+  import Models from "./lib/setup/Models.svelte";
   import Welcome from "./lib/setup/Welcome.svelte";
 
   let step = $state<Step>("welcome");
@@ -139,8 +140,10 @@
               <Hotkey {view} />
             {:else if step === "look"}
               <Look {view} onsaved={refresh} />
+            {:else if step === "models"}
+              <Models {ai} {dictation} {refreshAI} {refreshDictation} />
             {:else if step === "features"}
-              <Features {search} {ai} {dictation} {fileError} {refreshAI} {refreshDictation}onenable={enable} onchoose={() => chooseFolder(Settings.ChooseDataFolder)} onreset={() => chooseFolder(Settings.UseDefaultDataFolder)} />
+              <Features {search} {fileError} onenable={enable} onchoose={() => chooseFolder(Settings.ChooseDataFolder)} onreset={() => chooseFolder(Settings.UseDefaultDataFolder)} />
             {:else if step === "files"}
               <FilesStep {search} {refresh} {refreshSearch} />
             {:else}

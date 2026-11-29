@@ -103,8 +103,8 @@
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent),
-      0 6px 18px rgba(0, 0, 0, 0.4),
-      0 0 calc(4px + var(--voice, 0) * 22px) color-mix(in srgb, var(--chrome) calc(var(--voice, 0) * 55%), transparent);
+      0 3px 10px rgba(0, 0, 0, 0.26),
+      0 0 calc(var(--voice, 0) * 14px) color-mix(in srgb, var(--chrome) calc(var(--voice, 0) * 45%), transparent);
     color: var(--text);
     transition:
       width 260ms var(--ease),
@@ -134,7 +134,7 @@
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent),
-      0 8px 24px rgba(0, 0, 0, 0.45);
+      0 3px 10px rgba(0, 0, 0, 0.26);
   }
   @keyframes rise {
     from {

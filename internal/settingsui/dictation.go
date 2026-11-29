@@ -103,6 +103,17 @@ func (p *Dictation) TurnOn() string {
 	return p.download(id, true)
 }
 
+// TurnOnWith is TurnOn for the model the person picked in the setup guide, where nothing has been downloaded yet.
+func (p *Dictation) TurnOnWith(id string) string {
+	if _, err := asr.Find(id); err != nil {
+		return err.Error()
+	}
+	if msg := reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Model = id })); msg != "" {
+		return msg
+	}
+	return p.TurnOn()
+}
+
 // TurnOff switches dictation off: the key is no longer watched, the microphone is released and the model leaves memory.
 func (p *Dictation) TurnOff() string {
 	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Enabled = false }))

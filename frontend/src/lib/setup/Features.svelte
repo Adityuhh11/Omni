@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, type ComponentProps } from "svelte";
-  import { Dictation, OmniAI, Service as Settings } from "../../../bindings/omni/internal/settingsui";
-  import type { ClipboardView, DictationView, OmniAIView, SearchView } from "../../../bindings/omni/internal/settingsui";
+  import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
+  import type { ClipboardView, SearchView } from "../../../bindings/omni/internal/settingsui";
   import Icon from "../Icon.svelte";
   import FileDetails from "./FileDetails.svelte";
   import Offer from "./Offer.svelte";
@@ -9,19 +9,13 @@
 
   interface Props {
     search: SearchView;
-    ai: OmniAIView | null;
-    dictation: DictationView | null;
     /** Why the last attempt to start the file-search download was refused, or "". */
     fileError: string;
-    /** Asks the guide to read Omni AI's state again after a change. */
-    refreshAI: () => Promise<void>;
-    /** Asks the guide to read dictation's state again after a change. */
-    refreshDictation: () => Promise<void>;
     onenable: () => void;
     onchoose: () => void;
     onreset: () => void;
   }
-  let { search, ai, dictation, fileError, refreshAI, refreshDictation, onenable, onchoose, onreset }: Props = $props();
+  let { search, fileError, onenable, onchoose, onreset }: Props = $props();
 
   // What works the moment Omni runs: named so nobody has to find it later.
   const READY: { icon: ComponentProps<typeof Icon>["name"]; name: string }[] = [
@@ -45,22 +39,6 @@
     if (!clip) return;
     clipError = await Settings.SaveClipboard(clipOn, clip.Ignore ?? [], clip.Hotkey);
     if (clipError !== "") clipOn = !clipOn;
-  }
-
-  // Omni AI: a download the person starts, then a switch.
-  let aiError = $state("");
-  const needsDownload = $derived(!!ai && !ai.Custom.On && (!ai.Installed || ai.NeedsUpdate));
-  async function runAI(action: () => Promise<string | void>) {
-    aiError = (await action()) ?? "";
-    await refreshAI();
-  }
-
-  // Dictation: the same, with the speech model it is set to use (Windows only; the offer is hidden where it is not supported).
-  let dictError = $state("");
-  const dictModel = $derived(dictation?.Models?.find((m) => m.ID === dictation?.Model));
-  async function runDictation(action: () => Promise<string | void>) {
-    dictError = (await action()) ?? "";
-    await refreshDictation();
   }
 
   // File search: the details and the cost come first, and nothing starts until the button in them is pressed.
@@ -90,68 +68,6 @@
       {#if clipError}<p class="error">{clipError}</p>{/if}
     {/snippet}
   </Offer>
-
-  {#if ai}
-    <Offer icon="chat" title="Omni AI" blurb="Chat with a model that runs on this computer (ask:)." on={ai.Enabled || ai.Installing} showDetail={ai.Installing || !!ai.Error || aiError !== ""}>
-      {#snippet control()}
-        {#if ai.Installing}
-          <button type="button" class="btn quiet" onclick={() => runAI(() => OmniAI.CancelInstall())}>Cancel</button>
-        {:else if needsDownload}
-          <button type="button" class="btn" onclick={() => runAI(() => OmniAI.TurnOn())}>Download {gb(ai.DownloadMB)} GB</button>
-        {:else}
-          <input
-            type="checkbox"
-            class="switch"
-            aria-label="Omni AI"
-            checked={ai.Enabled}
-            onchange={(e) => runAI(e.currentTarget.checked ? () => OmniAI.TurnOn() : () => OmniAI.TurnOff())}
-          />
-        {/if}
-      {/snippet}
-      {#snippet detail()}
-        {#if ai.Installing}
-          <ProgressBar percent={percent(ai.Done, ai.Total)} label="Downloading Omni AI" />
-          <p class="help">Step {ai.Step} of {ai.Steps}. It switches on by itself when done; carry on meanwhile.</p>
-        {/if}
-        {#if ai.Error}<p class="error">The download failed: {ai.Error}</p>{/if}
-        {#if aiError}<p class="error">{aiError}</p>{/if}
-      {/snippet}
-    </Offer>
-  {/if}
-
-  {#if dictation?.Supported}
-    <Offer
-      icon="mic"
-      title="Dictation"
-      blurb="Hold {dictation.Key.replaceAll('+', ' + ')} and speak; let go and the words are pasted into any program. Nothing you say leaves this computer."
-      on={dictation.Enabled || dictation.Installing}
-      showDetail={dictation.Installing || !!dictation.Error || dictError !== ""}
-    >
-      {#snippet control()}
-        {#if dictation.Installing}
-          <button type="button" class="btn quiet" onclick={() => runDictation(() => Dictation.CancelInstall())}>Cancel</button>
-        {:else if !dictModel?.Installed}
-          <button type="button" class="btn" onclick={() => runDictation(() => Dictation.TurnOn())}>Download {dictModel?.SizeMB ?? 0} MB</button>
-        {:else}
-          <input
-            type="checkbox"
-            class="switch"
-            aria-label="Dictation"
-            checked={dictation.Enabled}
-            onchange={(e) => runDictation(e.currentTarget.checked ? () => Dictation.TurnOn() : () => Dictation.TurnOff())}
-          />
-        {/if}
-      {/snippet}
-      {#snippet detail()}
-        {#if dictation.Installing}
-          <ProgressBar percent={percent(dictation.Done, dictation.Total)} label={dictation.Step} />
-          <p class="help">It switches on by itself when done; carry on meanwhile.</p>
-        {/if}
-        {#if dictation.Error}<p class="error">The download failed: {dictation.Error}</p>{/if}
-        {#if dictError}<p class="error">{dictError}</p>{/if}
-      {/snippet}
-    </Offer>
-  {/if}
 
   <Offer icon="search" title="File search" blurb="Find files by what is in them, and see them all on a map. About {gb(search.DownloadMB)} GB, once." on={filesStarted} showDetail={filesStarted || details}>
     {#snippet control()}
