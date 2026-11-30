@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -298,10 +299,18 @@ func run(afterUpdate bool) error {
 	if err != nil {
 		return err
 	}
+	var wasStopped atomic.Bool // indexing was paused, on battery or outside its hours at the last report
 	indexer = indexing.New(engine.Client(), cfg.Roots,
 		// A first download waits for "Start indexing" so the choices come before any picture is embedded.
 		func() bool { return engine.Status().State == sidecar.StateReady && !store.Get().Search.HoldIndexing },
-		func(indexing.Status) { refresh() })
+		func(indexing.Status) {
+			refresh()
+			st := indexer.Status() // with the pause, which the manager's own reports leave out
+			// A stopped job does not keep an on-demand engine, so going on again needs it: the sync waits for it.
+			if wasStopped.Swap(indexingStopped(st)) && !indexingStopped(st) && st.State == indexing.Waiting {
+				wake()
+			}
+		})
 	// Counting folders needs no model (POST /survey answers while it loads), so the guide's estimates need not wait for it.
 	surveys = survey.New(engine.Client(), func() bool {
 		state := engine.Status().State
@@ -703,7 +712,9 @@ func run(afterUpdate bool) error {
 	demand = sidecar.NewOnDemand(engineSwitch,
 		func() bool { c := store.Get(); return c.Search.Start == "search" && engineWanted(c) },
 		func() bool { return engine.Status().State != sidecar.StateOff },
-		func() bool { return indexer.Status().State == indexing.Indexing },
+		func() bool { return engine.Status().State == sidecar.StateFailed },
+		// A paused job waits (it can be all day, outside the hours chosen) without holding the model; it is redone when it goes on.
+		func() bool { st := indexer.Status(); return st.State == indexing.Indexing && !indexingStopped(st) },
 		func() time.Duration { return time.Duration(store.Get().Search.UnloadAfterMinutes) * time.Minute })
 	fileSearch.OnDemand(demand.Use)
 	go demand.Watch(ctx)
@@ -904,6 +915,11 @@ func run(afterUpdate bool) error {
 func indexWindow(text string) *config.Window {
 	w, _ := config.ParseWindow(text)
 	return w
+}
+
+// indexingStopped says indexing waits for the person, the charger or its hours.
+func indexingStopped(st indexing.Status) bool {
+	return st.Paused || st.WaitingForPower || st.WaitingForWindow != ""
 }
 
 // indexOptions are the indexing choices of the settings in the engine's terms.
