@@ -41,12 +41,14 @@ func (w *Switch) On() {
 	}()
 }
 
-// Off stops the engine and waits for its process to end, then reports StateOff.
+// Off stops the engine and waits for its process to end, then reports StateOff. It holds the switch meanwhile, so an On
+// arriving now starts the next run only after this one is over: two would share the port and the index, and this Off's
+// StateOff would land on the new run.
 func (w *Switch) Off() {
 	w.mu.Lock()
+	defer w.mu.Unlock()
 	cancel, done := w.cancel, w.done
 	w.cancel, w.done = nil, nil
-	w.mu.Unlock()
 	if cancel != nil {
 		cancel()
 		<-done
