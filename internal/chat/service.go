@@ -320,8 +320,7 @@ func (s *Service) Current() View {
 
 // New starts an empty conversation. An answer under way is stopped first.
 func (s *Service) New() View {
-	s.stopAndWait()
-	s.mu.Lock()
+	s.lockIdle()
 	defer s.mu.Unlock()
 	s.conv, s.unsaved = Conversation{}, false
 	return s.viewLocked()
@@ -336,8 +335,7 @@ func (s *Service) Open(id string) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	s.stopAndWait()
-	s.mu.Lock()
+	s.lockIdle()
 	defer s.mu.Unlock()
 	s.conv, s.unsaved = conv, false
 	return s.viewLocked(), nil
@@ -439,6 +437,19 @@ func (s *Service) Stop() {
 	s.mu.Unlock()
 	if cancel != nil {
 		cancel()
+	}
+}
+
+// lockIdle stops the answer and takes the lock with none running: a question sent while it waited (the bar and the window
+// at once) is stopped too, so its answer cannot land in a conversation that replaces its own.
+func (s *Service) lockIdle() {
+	for {
+		s.stopAndWait()
+		s.mu.Lock()
+		if !s.busy {
+			return
+		}
+		s.mu.Unlock()
 	}
 }
 

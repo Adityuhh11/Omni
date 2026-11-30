@@ -57,6 +57,8 @@ type events struct {
 	done  chan Done
 	// onConfirm answers a confirmation the service asks for; nil leaves it waiting.
 	onConfirm func(Confirm)
+	// onDone, if set, runs at each Done event, inside the answer's goroutine.
+	onDone func()
 }
 
 func (e *events) emit(name string, data any) {
@@ -66,6 +68,9 @@ func (e *events) emit(name string, data any) {
 	e.mu.Unlock()
 	if d, ok := data.(Done); ok && name == EventDone {
 		e.done <- d
+		if e.onDone != nil {
+			e.onDone()
+		}
 	}
 	if c, ok := data.(Confirm); ok && e.onConfirm != nil {
 		e.onConfirm(c)
@@ -487,4 +492,26 @@ func TestNewStopsTheAnswerUnderWayAndStartsEmpty(t *testing.T) {
 		t.Fatalf("New left %+v", view)
 	}
 	r.await(t) // the stopped answer still ends with a Done event
+}
+
+// A question sent while New waits for the stopped answer (the bar's Ask and the window at once) must not leave an answer
+// running into the conversation New puts in place.
+func TestNewAlsoStopsAnAnswerStartedWhileItWaited(t *testing.T) {
+	r := newRig(t)
+	r.llama.hold = make(chan struct{})
+	if _, err := r.svc.Send("first"); err != nil {
+		t.Fatal(err)
+	}
+	var once sync.Once
+	r.ev.onDone = func() { // the first answer has ended but New has not taken the conversation yet
+		once.Do(func() {
+			if _, err := r.svc.Send("second"); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	view := r.svc.New()
+	if view.Busy || len(view.Messages) != 0 {
+		t.Fatalf("New returned busy=%v with %d messages: an answer runs into the new conversation", view.Busy, len(view.Messages))
+	}
 }
