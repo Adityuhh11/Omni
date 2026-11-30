@@ -120,7 +120,7 @@ func (m *Mic) Start(onLevel func(float32)) (*Recording, error) {
 	return r, nil
 }
 
-// Close releases the microphone. It must not be called during a recording.
+// Close releases the microphone. A recording under way ends with it: what it heard is still what its Stop returns.
 func (m *Mic) Close() {
 	close(m.closed)
 	<-m.done
@@ -156,7 +156,7 @@ func (m *Mic) run(opened chan<- error) {
 	for {
 		select {
 		case s := <-m.starts:
-			s.r.done <- d.record(s)
+			s.r.done <- d.record(s, m.closed)
 		case <-m.closed:
 			return
 		}
@@ -208,7 +208,7 @@ func (d *device) close() {
 // errInvalidated is AUDCLNT_E_DEVICE_INVALIDATED: the microphone was unplugged, or another became the default.
 const errInvalidated = windows.Errno(0x88890004)
 
-func (d *device) record(s start) error {
+func (d *device) record(s start, closed <-chan struct{}) error {
 	err := call(d.client, clientStart, "start the microphone")
 	if errors.Is(err, errInvalidated) { // set up the device that is the default now, once
 		d.close()
@@ -228,6 +228,8 @@ func (d *device) record(s start) error {
 	for {
 		select {
 		case <-s.r.stop:
+			return s.r.drain(d.capture, s.onLevel)
+		case <-closed: // switched off mid-recording: nothing would ever call Stop before Close
 			return s.r.drain(d.capture, s.onLevel)
 		default:
 		}

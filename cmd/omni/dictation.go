@@ -220,16 +220,18 @@ func (d *dictationRuntime) hook(key string) error {
 
 func (d *dictationRuntime) off() {
 	d.mu.Lock()
-	if d.stopHook != nil {
-		d.stopHook()
-		d.stopHook = nil
-	}
-	if d.mic != nil {
-		d.mic.close()
-		d.mic = nil
-	}
-	d.problem = ""
+	stopHook, mic := d.stopHook, d.mic
+	d.stopHook, d.mic, d.problem = nil, nil, ""
 	d.mu.Unlock()
+	if stopHook != nil {
+		stopHook()
+	}
+	// A hands-free dictation ends only with the key, which is no longer watched: end it here, outside d.mu, which a
+	// dictation starting at this moment holds the service's lock to wait for.
+	d.Svc.Handle(holdkey.Cancel)
+	if mic != nil {
+		mic.close()
+	}
 	d.Engine.Stop()
 	d.pill.Close()
 }
