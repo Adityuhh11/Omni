@@ -7,6 +7,7 @@ To contribute, read [`CONTRIBUTING.md`](../CONTRIBUTING.md), then `ARCHITECTURE.
 |---|---|
 | `GUIDE.md` | For users: every command and key, file search, `config.toml`, where Omni keeps its files, updating, and how it works. |
 | `ARCHITECTURE.md` | How the system fits together: modules, data flow, on-disk formats, invariants, and which code is for Windows and which for a Mac. |
+| `STATE_MACHINES.md` | Every state machine in the code (named or implied): states, invariants and transitions. |
 | `api.md` | The HTTP contract the Go launcher codes against: process contract, routes, status codes. |
 | `ROADMAP.md` | What comes next, and what is not planned. |
 | `RELEASING.md` | How versions are numbered and how a release is cut. |

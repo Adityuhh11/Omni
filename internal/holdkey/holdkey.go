@@ -56,6 +56,11 @@ type Machine struct {
 	state     state
 	pressedAt time.Time
 	engaged   bool // the machine acted during this press of the chord
+
+	// IsDown, when set, says whether a key is down as the system sees it, not counting the key being fed (the hook's
+	// GetAsyncKeyState). The hook sees nothing while the secure desktop has the keyboard (Win+L, Ctrl+Alt+Del, an elevation
+	// prompt), so a release made there never arrives, and a key counted as held for ever keeps the chord from starting.
+	IsDown func(Key) bool
 }
 
 // New returns a machine for the chord, every slot of which must be held at once.
@@ -71,6 +76,7 @@ func (m *Machine) Key(k Key, down bool, now time.Time) Result {
 	if !down {
 		return m.up(k, now)
 	}
+	m.forgetReleased()
 	if m.held[k] { // auto-repeat
 		return Result{Swallow: m.swallowed[k]}
 	}
@@ -131,6 +137,27 @@ func (m *Machine) up(k Key, now time.Time) Result {
 		m.engaged = false
 	}
 	return r
+}
+
+// forgetReleased drops the keys counted as held that the system says are up: their release happened out of the hook's sight.
+// The key being pressed counts too, as the system has not seen it yet: held and up is a fresh press, held and down a repeat.
+func (m *Machine) forgetReleased() {
+	if m.IsDown == nil {
+		return
+	}
+	for k := range m.held {
+		if !m.IsDown(k) {
+			delete(m.held, k)
+			delete(m.swallowed, k)
+		}
+	}
+	if !m.anyChordHeld() {
+		m.engaged = false
+		if m.state == waitRelease {
+			m.state = idle
+		}
+		// A hold whose release went unseen is still recording: the next press and release of the chord stop it, as a hold.
+	}
 }
 
 func (m *Machine) inChord(k Key) bool {

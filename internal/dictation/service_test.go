@@ -175,3 +175,20 @@ func TestTwoQuickDictationsArePastedInTheOrderTheyWereSpoken(t *testing.T) {
 		t.Errorf("pasted %q", r.pasted)
 	}
 }
+
+// Handle runs on the loop that empties the key's events; if it waits, the hook drops events, a Stop among them, and a
+// recording runs on. However far behind the model is, the end of a dictation is queued at once.
+func TestTheEndOfADictationNeverWaitsForTheModel(t *testing.T) {
+	release := make(chan struct{})
+	r := newRig(t, func([]float32) (string, error) { <-release; return "hi", nil })
+	defer close(release)
+	for i := range 10 { // one in the model and more than the old queue of 8 waiting
+		r.Handle(holdkey.Start)
+		time.Sleep(minSpeech + 10*time.Millisecond)
+		t0 := time.Now()
+		r.Handle(holdkey.Stop)
+		if took := time.Since(t0); took > 200*time.Millisecond {
+			t.Fatalf("dictation %d: Stop waited %v for the model", i+1, took)
+		}
+	}
+}

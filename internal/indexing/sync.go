@@ -36,6 +36,13 @@ func (m *Manager) cycle(ctx context.Context, only map[string]bool) bool {
 	if ctx.Err() != nil {
 		return true
 	}
+	if errors.Is(err, errEngineGone) {
+		// Stopped on purpose (on demand, while a paused job waited) or crashed: not a failure of the folders. The next cycle
+		// waits for the engine and redoes the job, which keeps every file it had finished.
+		m.set(Status{State: Waiting})
+		m.Rescan()
+		return true
+	}
 	if err != nil {
 		log.Printf("indexing: %v", err)
 		problems = append(problems, sidecar.Explain(err))
@@ -46,6 +53,9 @@ func (m *Manager) cycle(ctx context.Context, only map[string]bool) bool {
 	}
 	return true
 }
+
+// errEngineGone is a sync cut short because the engine stopped under it.
+var errEngineGone = errors.New("the engine stopped during the sync")
 
 // wasDeleted reports whether root is gone while the folder that held it is still there: the user
 // deleted it. A root whose parent is missing too (an unplugged drive) is not a deletion, so its
@@ -96,6 +106,10 @@ func (m *Manager) syncAll(ctx context.Context, only map[string]bool) (problems [
 			continue
 		}
 		if err := m.syncRoot(ctx, root, exclude, options); err != nil {
+			if !m.ready() {
+				m.setFolder(FolderStatus{Root: root, State: Waiting})
+				return nil, errEngineGone
+			}
 			log.Printf("indexing %s: %v", root, err)
 			explained := sidecar.Explain(err)
 			problems = append(problems, filepath.Base(root)+": "+explained)

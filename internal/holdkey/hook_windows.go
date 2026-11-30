@@ -17,6 +17,7 @@ var (
 	procGetMessage          = user32.NewProc("GetMessageW")
 	procPostThreadMessage   = user32.NewProc("PostThreadMessageW")
 	procSendInput           = user32.NewProc("SendInput")
+	procGetAsyncKeyState    = user32.NewProc("GetAsyncKeyState")
 )
 
 const (
@@ -68,6 +69,12 @@ var callback = windows.NewCallback(func(code int, wParam, lParam uintptr) uintpt
 	return next(code, wParam, lParam)
 })
 
+// isDown asks the system whether a key is down. Inside the hook it answers as of before the key being reported.
+func isDown(k Key) bool {
+	r, _, _ := procGetAsyncKeyState.Call(uintptr(k))
+	return r&0x8000 != 0
+}
+
 func next(code int, wParam, lParam uintptr) uintptr {
 	r, _, _ := procCallNextHookEx.Call(0, uintptr(code), wParam, lParam)
 	return r
@@ -82,7 +89,9 @@ func Hook(chord []Slot, events chan<- Event) (stop func(), err error) {
 		runtime.LockOSThread() // the hook belongs to this thread, and its messages arrive only here
 		defer runtime.UnlockOSThread()
 		thread = windows.GetCurrentThreadId()
-		hooked.m, hooked.events = New(chord), events
+		m := New(chord)
+		m.IsDown = isDown
+		hooked.m, hooked.events = m, events
 		h, _, err := procSetWindowsHookEx.Call(whKeyboardLL, callback, 0, 0)
 		if h == 0 {
 			started <- fmt.Errorf("install keyboard hook: %w", err)

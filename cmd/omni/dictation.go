@@ -42,6 +42,8 @@ type dictationRuntime struct {
 	pill    *settingsui.Window
 	events  chan holdkey.Event
 
+	applyMu sync.Mutex // one Apply at a time: the settings start each in its own goroutine
+
 	revealMu sync.Mutex
 	hidePill *time.Timer
 	shown    int // counts reveals, so a hide timer that fires late leaves a newer dictation's pill alone
@@ -166,6 +168,8 @@ func (d *dictationRuntime) backend() asr.Backend {
 // Apply brings dictation in line with the settings. Setting the microphone up takes up to a second, so it is called from a
 // goroutine.
 func (d *dictationRuntime) Apply(old, c config.Dictation) {
+	d.applyMu.Lock()
+	defer d.applyMu.Unlock()
 	if old.Device != c.Device {
 		d.Engine.Stop() // loaded again below, on the device now chosen; a new model replaces the old one in the same child
 	}
@@ -184,7 +188,6 @@ func (d *dictationRuntime) Apply(old, c config.Dictation) {
 		}()
 	}
 	d.mu.Lock()
-	defer d.mu.Unlock()
 	d.problem = ""
 	if d.mic == nil {
 		if d.mic, err = openMic(); err != nil {
@@ -192,20 +195,31 @@ func (d *dictationRuntime) Apply(old, c config.Dictation) {
 			log.Printf("dictation: %s", d.problem)
 		}
 	}
-	if d.stopHook == nil || d.key != c.Key {
-		if d.stopHook != nil {
-			d.stopHook()
-			d.stopHook = nil
-		}
-		if err := d.hook(c.Key); err != nil {
-			d.problem = err.Error()
-			log.Printf("dictation: %v", err)
-		}
+	d.mu.Unlock()
+	if err := d.watch(c.Key); err != nil {
+		d.mu.Lock()
+		d.problem = err.Error()
+		d.mu.Unlock()
+		log.Printf("dictation: %v", err)
 	}
 	go d.pill.Open()
 }
 
-func (d *dictationRuntime) hook(key string) error {
+// watch hooks key unless it is the key watched already. A dictation under way ends first: the new key's machine starts idle
+// and would never stop it. The caller holds applyMu.
+func (d *dictationRuntime) watch(key string) error {
+	d.mu.Lock()
+	old := d.stopHook
+	if old != nil && d.key == key {
+		d.mu.Unlock()
+		return nil
+	}
+	d.stopHook = nil
+	d.mu.Unlock()
+	if old != nil {
+		old()
+		d.Svc.Handle(holdkey.Cancel) // outside d.mu, which a dictation starting at this moment waits for
+	}
 	chord, err := holdkey.Parse(key)
 	if err != nil {
 		return err
@@ -214,22 +228,26 @@ func (d *dictationRuntime) hook(key string) error {
 	if err != nil {
 		return fmt.Errorf("the key %s cannot be watched: %w", key, err)
 	}
+	d.mu.Lock()
 	d.stopHook, d.key = stop, key
+	d.mu.Unlock()
 	return nil
 }
 
 func (d *dictationRuntime) off() {
 	d.mu.Lock()
-	if d.stopHook != nil {
-		d.stopHook()
-		d.stopHook = nil
-	}
-	if d.mic != nil {
-		d.mic.close()
-		d.mic = nil
-	}
-	d.problem = ""
+	stopHook, mic := d.stopHook, d.mic
+	d.stopHook, d.mic, d.problem = nil, nil, ""
 	d.mu.Unlock()
+	if stopHook != nil {
+		stopHook()
+	}
+	// A hands-free dictation ends only with the key, which is no longer watched: end it here, outside d.mu, which a
+	// dictation starting at this moment holds the service's lock to wait for.
+	d.Svc.Handle(holdkey.Cancel)
+	if mic != nil {
+		mic.close()
+	}
 	d.Engine.Stop()
 	d.pill.Close()
 }

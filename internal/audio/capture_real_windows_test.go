@@ -40,3 +40,26 @@ func TestTheRealMicrophoneRecordsAtSixteenKilohertz(t *testing.T) {
 		}
 	}
 }
+
+// Closing the microphone ends a recording still under way instead of waiting for a Stop that may never come.
+func TestClosingTheRealMicrophoneEndsARecordingUnderWay(t *testing.T) {
+	m, err := Open()
+	if err != nil {
+		t.Skipf("no microphone to record: %v", err)
+	}
+	r, err := m.Start(nil)
+	if err != nil {
+		m.Close()
+		t.Fatal(err)
+	}
+	closed := make(chan struct{})
+	go func() { m.Close(); close(closed) }()
+	select {
+	case <-closed:
+	case <-time.After(2 * time.Second):
+		t.Fatal("Close waited for the recording to be stopped")
+	}
+	if _, err := r.Stop(); err != nil {
+		t.Logf("the recording ended with: %v", err)
+	}
+}

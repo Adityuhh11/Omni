@@ -78,3 +78,24 @@ func TestTheRealModelTranscribesThroughTheChild(t *testing.T) {
 		t.Error("no device reported for the loaded model")
 	}
 }
+
+// An idle timer that fires while a call holds the engine waits for it, and by then the call has armed a new one: the old
+// timer must not end the child that was just used.
+func TestAnIdleTimerThatFiredDuringACallDoesNotStopTheChildAfterIt(t *testing.T) {
+	idle := 30 * time.Millisecond
+	e := &Engine{Exe: os.Args[0], LibDir: func() string { return t.TempDir() }, Idle: func() time.Duration { return idle }}
+	defer e.Stop()
+	e.Load("missing.gguf", CPU)
+	e.mu.Lock() // a transcription under way
+	time.Sleep(100 * time.Millisecond)
+	idle = time.Hour
+	e.armIdle() // what the call does as it ends
+	e.mu.Unlock()
+	time.Sleep(100 * time.Millisecond)
+	e.mu.Lock()
+	alive := e.c != nil
+	e.mu.Unlock()
+	if !alive {
+		t.Fatal("the timer that fired during the call stopped the child right after it")
+	}
+}
