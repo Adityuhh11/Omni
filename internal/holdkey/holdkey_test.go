@@ -103,3 +103,77 @@ func TestAnEmptyChordNeverStarts(t *testing.T) {
 		t.Error(fmt.Sprint("got ", got))
 	}
 }
+
+// The hook sees nothing while the secure desktop has the keyboard (Win+L, Ctrl+Alt+Del, an elevation prompt), so the releases
+// made there never arrive. Keys the system says are up are forgotten at the next press, or the chord would never start again.
+func TestKeysReleasedWhereTheHookCannotSeeAreForgotten(t *testing.T) {
+	const keyL Key = 0x4C
+	for _, tc := range []struct {
+		name   string
+		before []step // ends on the lock screen: nothing is down any more, but no release was seen
+		want   Event
+	}{
+		{"Win+L, then the chord after unlocking", []step{dn(LWin, 0), dn(keyL, 10*time.Millisecond)}, Start},
+		{"locked during a hold of the chord itself", []step{dn(LCtrl, 0), dn(LWin, 0), dn(keyL, 0)}, Start},
+	} {
+		m := New(ctrlWin)
+		physical := map[Key]bool{}
+		m.IsDown = func(k Key) bool { return physical[k] }
+		now := time.Unix(0, 0)
+		for _, s := range tc.before {
+			physical[s.k] = true
+			m.Key(s.k, true, now)
+		}
+		clear(physical) // every key was let go on the lock screen
+		now = now.Add(time.Minute)
+		var got Event
+		for _, k := range []Key{LCtrl, LWin} {
+			if r := m.Key(k, true, now); r.Event != None {
+				got = r.Event
+			}
+			physical[k] = true
+		}
+		if got != tc.want {
+			t.Errorf("%s: the chord after unlocking gave %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}
+
+// An auto-repeat is a key the system already reports down; it must not count as a fresh press.
+func TestAutoRepeatIsNotForgotten(t *testing.T) {
+	m := New(ctrlWin)
+	m.IsDown = func(k Key) bool { return k == LCtrl || k == LWin }
+	now := time.Unix(0, 0)
+	m.Key(LCtrl, true, now)
+	if r := m.Key(LWin, true, now); r.Event != Start {
+		t.Fatalf("chord gave %v", r.Event)
+	}
+	if r := m.Key(LWin, true, now.Add(500*time.Millisecond)); r.Event != None {
+		t.Fatalf("an auto-repeat gave %v", r.Event)
+	}
+}
+
+// A hold whose release went unseen is still recording; pressing and letting go of the chord after unlocking stops it.
+func TestAHoldWhoseReleaseWentUnseenIsStoppedByTheNextHold(t *testing.T) {
+	m := New(ctrlWin)
+	physical := map[Key]bool{LCtrl: true, LWin: true}
+	m.IsDown = func(k Key) bool { return physical[k] }
+	now := time.Unix(0, 0)
+	m.Key(LCtrl, true, now)
+	if r := m.Key(LWin, true, now); r.Event != Start {
+		t.Fatalf("chord gave %v", r.Event)
+	}
+	clear(physical) // let go behind an elevation prompt
+	now = now.Add(time.Minute)
+	var events []Event
+	for _, s := range []step{dn(LCtrl, 0), dn(LWin, 0), up(LWin, time.Second), up(LCtrl, 0)} {
+		now = now.Add(s.after)
+		if r := m.Key(s.k, s.down, now); r.Event != None {
+			events = append(events, r.Event)
+		}
+		physical[s.k] = s.down
+	}
+	if fmt.Sprint(events) != fmt.Sprint([]Event{Stop}) {
+		t.Fatalf("events %v, want one stop", events)
+	}
+}
