@@ -23,6 +23,7 @@ type Engine struct {
 	model  string
 	device string
 	timer  *time.Timer
+	gen    int // changes whenever the idle timer is set, so one that fired while a call held mu leaves the child alone
 }
 
 type child struct {
@@ -154,8 +155,16 @@ func (e *Engine) armIdle() {
 	if e.Idle == nil {
 		return
 	}
+	e.gen++
 	if idle := e.Idle(); idle > 0 {
-		e.timer = time.AfterFunc(idle, e.Stop)
+		mine := e.gen
+		e.timer = time.AfterFunc(idle, func() {
+			e.mu.Lock()
+			defer e.mu.Unlock()
+			if e.gen == mine {
+				e.stop()
+			}
+		})
 	}
 }
 
