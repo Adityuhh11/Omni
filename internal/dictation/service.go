@@ -58,7 +58,8 @@ type Service struct {
 	stop    func() ([]float32, error)
 	started time.Time
 	where   chan focus.Where
-	jobs    chan job
+	queue   []job // dictations waiting for the model, oldest first; never full, so Handle never waits
+	working bool  // the worker is running
 }
 
 type job struct {
@@ -116,10 +117,6 @@ func (s *Service) finish(cancel bool) {
 		s.mu.Unlock()
 		return
 	}
-	if s.jobs == nil {
-		s.jobs = make(chan job, 8)
-		go s.work()
-	}
 	s.mu.Unlock()
 
 	released := time.Now()
@@ -137,12 +134,32 @@ func (s *Service) finish(cancel bool) {
 			s.logf("dictation: recording ended early: %v", err)
 		}
 		s.status(Status{Phase: Transcribing})
-		s.jobs <- job{pcm: pcm, where: where, released: released}
+		s.enqueue(job{pcm: pcm, where: where, released: released})
+	}
+}
+
+// enqueue hands a dictation to the one worker, starting it if it is not running, so they are pasted in the order spoken.
+func (s *Service) enqueue(j job) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.queue = append(s.queue, j)
+	if !s.working {
+		s.working = true
+		go s.work()
 	}
 }
 
 func (s *Service) work() {
-	for j := range s.jobs {
+	for {
+		s.mu.Lock()
+		if len(s.queue) == 0 {
+			s.working = false
+			s.mu.Unlock()
+			return
+		}
+		j := s.queue[0]
+		s.queue = s.queue[1:]
+		s.mu.Unlock()
 		s.run(j)
 	}
 }

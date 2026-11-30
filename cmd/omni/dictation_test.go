@@ -62,3 +62,25 @@ func TestSwitchingDictationOffEndsADictationUnderWay(t *testing.T) {
 		t.Fatal("dictation still thinks the old recording runs, so the next one never starts")
 	}
 }
+
+// A new key's machine starts idle, so a dictation under way when the key changes would never be stopped by it: it ends.
+func TestChangingTheKeyEndsADictationUnderWay(t *testing.T) {
+	mic := &fakeMic{}
+	unhooked := false
+	d := &dictationRuntime{pill: &settingsui.Window{}, Engine: &asr.Engine{}, mic: mic, key: "Ctrl+Win", stopHook: func() { unhooked = true }}
+	d.Svc = &dictation.Service{
+		Record: func(onLevel func(float32)) (func() ([]float32, error), error) { return d.mic.record(onLevel) },
+		Warm:   func() error { return nil },
+		Look:   func() (focus.Where, error) { return focus.Where{}, nil },
+	}
+	d.Svc.Handle(holdkey.Start)
+
+	_ = d.watch("not a key") // fails to parse, so no real hook is installed by the test
+
+	if !unhooked {
+		t.Fatal("the old key is still watched")
+	}
+	if mic.recording {
+		t.Fatal("the dictation under way was left recording")
+	}
+}
