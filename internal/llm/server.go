@@ -188,7 +188,7 @@ func (s *Server) run(ctx context.Context, l *load) {
 	s.cancel = nil
 	var st Status
 	switch {
-	case err == nil && ctx.Err() != nil: // unloaded while it was starting
+	case ctx.Err() != nil: // unloaded while it was starting; the launch may have ended with ctx's error or just before it
 		err = ctx.Err()
 		st = s.set(Unloaded, "")
 	case err != nil:

@@ -347,3 +347,27 @@ func TestEveryChangeIsPublished(t *testing.T) {
 		t.Fatalf("states published = %v", states)
 	}
 }
+
+// Omni AI switched off (or the model unloaded) while the model starts: the model is unloaded, not failed, and nothing says
+// "context canceled" to the person.
+func TestUnloadDuringAStartLeavesTheModelUnloadedNotFailed(t *testing.T) {
+	srv, fake, _, seen := rig(t, 10)
+	fake.slow = 300 * time.Millisecond // the health check is still waiting when Unload comes
+	asked := make(chan error, 1)
+	go func() { _, err := srv.Ensure(context.Background()); asked <- err }()
+	for srv.Status().State != Loading || fake.count() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	srv.Unload()
+	if err := <-asked; err == nil {
+		t.Fatal("an ask whose start was cancelled was answered")
+	}
+	if st := srv.Status(); st.State != Unloaded || st.Message != "" {
+		t.Fatalf("status = %+v, want unloaded", st)
+	}
+	for _, st := range *seen {
+		if st.State == Failed {
+			t.Fatalf("published %+v for a start that was only cancelled", st)
+		}
+	}
+}
