@@ -3,6 +3,8 @@ package calendar
 import (
 	"context"
 	"time"
+
+	"omni/internal/problem"
 )
 
 // Service is the calendar as its window uses it; its exported methods become TypeScript functions.
@@ -36,7 +38,7 @@ func (s *Service) Join(address string) string {
 		return "that is not a meeting link"
 	}
 	if err := s.open(address); err != nil {
-		return err.Error()
+		return problem.Report("calendar", "open the meeting link", err)
 	}
 	return ""
 }

@@ -56,6 +56,15 @@ func TestReportLogsTheRawErrorAndShowsNone(t *testing.T) {
 	}
 }
 
+func TestSayKeepsAnErrorWrittenForThePerson(t *testing.T) {
+	if got := Say(errors.New("http://x did not accept the key (401)")); got != "http://x did not accept the key (401)" {
+		t.Errorf("Say = %q", got)
+	}
+	if got := Say(errors.New("reach http://x: dial tcp: lookup x: no such host")); !strings.Contains(got, "internet") {
+		t.Errorf("Say = %q", got)
+	}
+}
+
 // A code nobody documented is one a developer finds in the log and cannot look up.
 func TestEveryCodeIsInTheDocs(t *testing.T) {
 	doc, err := os.ReadFile("../../docs/ERRORS.md")

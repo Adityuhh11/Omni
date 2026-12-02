@@ -11,6 +11,7 @@ import (
 	"omni/internal/asr"
 	"omni/internal/focus"
 	"omni/internal/holdkey"
+	"omni/internal/problem"
 )
 
 // Phase is where a dictation is, for the pill.
@@ -88,8 +89,7 @@ func (s *Service) start() {
 	}
 	stop, err := s.Record(func(level float32) { s.status(Status{Phase: Listening, Level: level}) })
 	if err != nil {
-		s.logf("dictation: microphone: %v", err)
-		s.status(Status{Phase: Failed, Message: "The microphone could not be started: " + err.Error()})
+		s.failed("microphone", "The microphone could not be started. Check that one is connected and that the system lets Omni use it.", err)
 		return
 	}
 	s.stop, s.started = stop, time.Now()
@@ -123,8 +123,7 @@ func (s *Service) finish(cancel bool) {
 	pcm, err := stop()
 	switch {
 	case err != nil && len(pcm) == 0:
-		s.logf("dictation: recording: %v", err)
-		s.status(Status{Phase: Failed, Message: "The recording failed: " + err.Error()})
+		s.failed("recording", "The recording failed.", err)
 	case cancel:
 		s.status(Status{Phase: Idle})
 	case time.Since(started) < minSpeech:
@@ -170,8 +169,7 @@ func (s *Service) run(j job) {
 	text, device, err := s.Transcribe(j.pcm)
 	took := time.Since(t0)
 	if err != nil {
-		s.logf("dictation: transcribe: %v", err)
-		s.status(Status{Phase: Failed, Message: "The speech model failed: " + err.Error()})
+		s.failed("transcribe", "The speech model failed.", err)
 		return
 	}
 	text = strings.TrimSpace(text)
@@ -211,4 +209,15 @@ func (s *Service) logf(format string, args ...any) {
 	if s.Logf != nil {
 		s.Logf(format, args...)
 	}
+}
+
+// failed tells the pill what went wrong in a sentence: the cause when it is a known one, otherwise what was being done. The raw error
+// goes to the log behind its code (docs/ERRORS.md).
+func (s *Service) failed(what, fallback string, err error) {
+	code, say := problem.Explain(err)
+	s.logf("[%s] dictation: %s: %v", code, what, err)
+	if say == "" {
+		say = fallback
+	}
+	s.status(Status{Phase: Failed, Message: say})
 }

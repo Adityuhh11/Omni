@@ -45,7 +45,7 @@ var causes = []cause{
 	{"file.locked", func(err error) bool { return has(err, "being used by another process") },
 		"Another program is using that file. Close it and try again."},
 	{"file.denied", func(err error) bool { return errors.Is(err, os.ErrPermission) || has(err, "access is denied") },
-		"Omni is not allowed to use that file or folder. Check its permissions, or pick another."},
+		"Omni was not allowed access to that. Check the permissions of the file, folder or device."},
 	{"file.missing", func(err error) bool {
 		return errors.Is(err, os.ErrNotExist) || has(err, "cannot find the path", "cannot find the file", "no longer exists")
 	}, "A file or folder was moved or deleted while Omni was using it."},
@@ -74,12 +74,26 @@ func Explain(err error) (code, say string) {
 // tried in words that finish "Could not ...": it is the whole message when no cause is known, so it never shows error text.
 // An error written for the person (a refused hotkey, a bad address) is not reported: show it as it is.
 func Report(component, action string, err error) string {
-	code, say := Explain(err)
-	log.Printf("[%s] %s: %s: %v", code, component, action, err)
-	if say == "" {
-		say = "Could not " + action + ". Try again."
+	Log(component, action, err)
+	if _, say := Explain(err); say != "" {
+		return say
 	}
-	return say
+	return "Could not " + action + ". Try again."
+}
+
+// Log writes a failure to the log behind its code, for a caller that shows its own words (or none).
+func Log(component, action string, err error) {
+	code, _ := Explain(err)
+	log.Printf("[%s] %s: %s: %v", code, component, action, err)
+}
+
+// Say is the sentence for a failure whose text may already be written for the person (a server that "did not accept the key" next to
+// a network error): the cause's sentence when one matches, otherwise the error's own words. It does not log; the caller does.
+func Say(err error) string {
+	if _, say := Explain(err); say != "" {
+		return say
+	}
+	return err.Error()
 }
 
 // has reports whether err's text holds any of the words, ignoring case: the system words errors in text, not in types.

@@ -7,6 +7,7 @@ package survey
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"slices"
 	"strings"
@@ -161,7 +162,8 @@ func (m *Manager) Run(ctx context.Context) {
 				m.store(root, exclude, Result{State: Unavailable})
 			case err != nil:
 				failedAt[root] = time.Now()
-				m.store(root, exclude, Result{State: Failed, Message: err.Error()})
+				log.Printf("survey %s: %v", root, err)
+				m.store(root, exclude, Result{State: Failed, Message: sidecar.Explain(err)})
 			default:
 				m.store(root, exclude, Result{State: Done, Survey: survey})
 			}

@@ -7,6 +7,7 @@ import (
 	"omni/internal/chat"
 	"omni/internal/config"
 	"omni/internal/llm"
+	"omni/internal/problem"
 	"omni/internal/scripts"
 	"omni/internal/settings"
 )
@@ -248,7 +249,7 @@ func (p *OmniAI) SetHotkey(accelerator string) string {
 // ClearHistory deletes every saved conversation.
 func (p *OmniAI) ClearHistory() string {
 	if err := p.o.ClearHistory(); err != nil {
-		return err.Error()
+		return problem.Report("settingsui", "delete the conversations", err)
 	}
 	return ""
 }
@@ -259,7 +260,7 @@ func (p *OmniAI) OpenHistoryFolder() string {
 		return "the chats folder could not be opened (see the log)"
 	}
 	if err := p.o.OpenFolder(p.o.History.Dir()); err != nil {
-		return err.Error()
+		return problem.Report("settingsui", "open the chats folder", err)
 	}
 	return ""
 }

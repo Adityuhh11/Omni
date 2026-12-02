@@ -2,12 +2,14 @@ package settingsui
 
 import (
 	"context"
+	"log"
 	"net/url"
 	"strings"
 	"time"
 
 	"omni/internal/config"
 	"omni/internal/llm"
+	"omni/internal/problem"
 )
 
 // Using a model somebody else runs (LM Studio, Ollama, a cloud service) instead of the bundled one
@@ -68,7 +70,7 @@ func (p *OmniAI) SetCustomKey(key string) string {
 		return "this computer has no credential store Omni can use"
 	}
 	if err := p.o.SetCustomKey(strings.TrimSpace(key)); err != nil {
-		return err.Error()
+		return problem.Report("settingsui", "keep the key in the credential store", err)
 	}
 	return ""
 }
@@ -91,7 +93,8 @@ func (p *OmniAI) TestCustom(address, key string) CustomTest {
 	defer cancel()
 	models, err := list(ctx, llm.CustomEndpoint(address, "", key))
 	if err != nil {
-		return CustomTest{Error: err.Error()}
+		log.Printf("custom model: test %s: %v", address, err)
+		return CustomTest{Error: problem.Say(err)} // the server's own refusals are sentences already: "did not accept the key (401)"
 	}
 	return CustomTest{Models: models}
 }

@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"omni/internal/enginesetup"
+	"omni/internal/problem"
 )
 
 // Progress is an install as the page shows it.
@@ -59,7 +60,8 @@ func (s *Setup) Install(id string, onDone func(error)) error {
 		s.mu.Lock()
 		s.progress = Progress{}
 		if err != nil && !errors.Is(err, context.Canceled) {
-			s.progress.Error = err.Error()
+			problem.Log("asr", "install the speech model", err)
+			s.progress.Error = problem.Say(err)
 		}
 		s.mu.Unlock()
 		if onDone != nil {

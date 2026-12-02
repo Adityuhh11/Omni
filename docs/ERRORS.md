@@ -22,6 +22,8 @@ return problem.Report("calendar", "add the calendar", err) // logs the raw error
   planned for still reads as a sentence and never leaks `dial tcp ...`.
 - An error written for the person (a refused hotkey, "give the calendar a name") is **not** reported: return it as it is.
   `Report` is for failures of the system around Omni.
+- `problem.Log` writes the line without choosing the words; `problem.Say(err)` is for an error that may already be a sentence for the person
+  (a server that "did not accept the key"): the cause's sentence if one matches, otherwise the error's own words.
 - A package whose errors need a more specific sentence than the catalog's (`sidecar.Explain`, `chat.Explain`) matches its own
   errors first and falls back to `problem.Explain`.
 
@@ -39,7 +41,7 @@ what the system words in text), and the sentence. Add the code to the table belo
 | `gpu.memory` | the graphics card ran out of memory or was lost | The graphics card ran out of memory or stopped. Close games or other programs that use it and try again. |
 | `disk.full` | a write found no space | The disk is full. Free some space and try again. |
 | `file.locked` | another process holds the file | Another program is using that file. Close it and try again. |
-| `file.denied` | permission refused | Omni is not allowed to use that file or folder. Check its permissions, or pick another. |
+| `file.denied` | permission refused | Omni was not allowed access to that. Check the permissions of the file, folder or device. |
 | `file.missing` | a file or folder is gone | A file or folder was moved or deleted while Omni was using it. |
 | `unexpected` | nothing above matches | "Could not <action>. Try again." |
 

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"omni/internal/problem"
 	"omni/internal/scripts"
 )
 
@@ -51,7 +52,7 @@ func (p *OmniAI) LoadScript() ScriptFile {
 	}
 	path, err := p.o.PickScript()
 	if err != nil {
-		return ScriptFile{Error: err.Error()}
+		return ScriptFile{Error: problem.Report("settingsui", "choose the file", err)}
 	}
 	if path == "" {
 		return ScriptFile{}
@@ -61,7 +62,7 @@ func (p *OmniAI) LoadScript() ScriptFile {
 	}
 	text, err := os.ReadFile(path)
 	if err != nil {
-		return ScriptFile{Error: fmt.Sprintf("read the file: %v", err)}
+		return ScriptFile{Error: problem.Report("settingsui", "read the file", err)}
 	}
 	file := ScriptFile{Name: strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)), Text: string(text)}
 	for _, l := range scripts.Languages {

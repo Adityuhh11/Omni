@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"omni/internal/config"
+	"omni/internal/problem"
 )
 
 // The folders the setup guide offers to search and leave out. The File search page keeps its own one-at-a-time
@@ -105,7 +106,7 @@ func (s *Service) SetRoots(roots []string) string {
 func (s *Service) LeaveOut(root string) string {
 	folder, err := s.o.PickFolder()
 	if err != nil {
-		return fmt.Sprintf("the folder picker failed: %v", err)
+		return problem.Report("settingsui", "open the folder picker", err)
 	}
 	if folder == "" {
 		return ""

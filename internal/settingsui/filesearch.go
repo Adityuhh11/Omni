@@ -9,6 +9,7 @@ import (
 	"omni/internal/config"
 	"omni/internal/enginesetup"
 	"omni/internal/indexing"
+	"omni/internal/problem"
 )
 
 // The File search page: installing the engine, the folders it indexes, and how hard it works.
@@ -192,7 +193,7 @@ func (s *Service) RemoveEverything() string {
 func (s *Service) AddFolder() string {
 	folder, err := s.o.PickFolder()
 	if err != nil {
-		return fmt.Sprintf("the folder picker failed: %v", err)
+		return problem.Report("settingsui", "open the folder picker", err)
 	}
 	if folder == "" {
 		return ""

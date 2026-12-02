@@ -12,6 +12,7 @@ import (
 
 	"omni/internal/calendar"
 	"omni/internal/config"
+	"omni/internal/problem"
 	"omni/internal/settings"
 )
 
@@ -68,10 +69,10 @@ func (c *Calendar) Add(name, address string) string {
 	}
 	id, err := newID()
 	if err != nil {
-		return err.Error()
+		return problem.Report("settingsui", "add the calendar", err)
 	}
 	if err := c.o.SetAddress(id, address); err != nil {
-		return fmt.Sprintf("keep the address in the credential store: %v", err)
+		return problem.Report("settingsui", "keep the address in the credential store", err)
 	}
 	if err := c.o.Store.Update(func(cfg *config.Config) {
 		cfg.Calendar.Feeds = append(cfg.Calendar.Feeds, config.CalendarFeed{ID: id, Name: name})
@@ -91,7 +92,7 @@ func (c *Calendar) Remove(id string) string {
 		return reason(err)
 	}
 	if err := c.o.DeleteAddress(id); err != nil {
-		return fmt.Sprintf("remove the address from the credential store: %v", err)
+		return problem.Report("settingsui", "remove the address from the credential store", err)
 	}
 	c.o.Calendar.Forget()
 	return ""

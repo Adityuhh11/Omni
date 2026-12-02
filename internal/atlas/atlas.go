@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"path/filepath"
 	"sync"
 	"time"
@@ -85,7 +86,7 @@ func (s *Service) State() View {
 	defer cancel()
 	st, err := s.o.Engine.MapStatus(ctx)
 	if err != nil {
-		return View{State: "failed", Message: "The engine did not answer: " + err.Error()}
+		return View{State: "failed", Message: sidecar.Explain(err)} // polled while the map is open: the engine logs its own failures
 	}
 	if problem != "" && st.State != "building" && st.State != "ready" {
 		return View{State: "failed", Message: problem}
@@ -124,7 +125,8 @@ func (s *Service) build() {
 		_, err = s.o.Engine.BuildMap(ctx)
 	}
 	if err != nil {
-		finish("The map could not be built: " + err.Error())
+		log.Printf("atlas: build the map: %v", err)
+		finish(sidecar.Explain(err))
 		return
 	}
 	finish("")

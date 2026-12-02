@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+
+	"omni/internal/problem"
 )
 
 // Explain says in plain words what an error from the engine means for the person and what they can do. The raw error
@@ -27,5 +29,9 @@ func Explain(err error) string {
 	case strings.Contains(text, "cannot find the path"), strings.Contains(text, "cannot find the file"), strings.Contains(text, "no longer exists"):
 		return "A folder or file was moved or deleted while Omni was using it."
 	}
-	return "Something went wrong. The details are in the log (Settings, About)."
+	// What any part of Omni can meet (no internet, a full disk, a file that is locked) reads the same everywhere.
+	if _, say := problem.Explain(err); say != "" {
+		return say
+	}
+	return "Something went wrong with the search engine. Try again."
 }
