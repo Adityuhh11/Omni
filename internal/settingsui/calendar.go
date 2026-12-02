@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -27,6 +28,8 @@ type CalendarOptions struct {
 	DeleteAddress func(id string) error
 	// Open shows the calendar window.
 	Open func()
+	// SaveFile asks where to save a file, suggesting name; "" when the person cancels.
+	SaveFile func(name string) (string, error)
 }
 
 // Calendar is bound to the calendar page of the settings window. Methods that change something return the reason they were
@@ -100,6 +103,28 @@ func (c *Calendar) Remove(id string) string {
 
 // Refresh fetches every calendar now.
 func (c *Calendar) Refresh() { c.o.Calendar.Sync(context.Background()) }
+
+// OwnEvents is how many events Omni's own calendar holds.
+func (c *Calendar) OwnEvents() int { return c.o.Calendar.OwnCount() }
+
+// Export saves Omni's own calendar as an .ics file where the person chooses, to import into Google Calendar or another. It
+// returns the reason it failed, or "" (also when the person cancels).
+func (c *Calendar) Export() string {
+	path, err := c.o.SaveFile("Omni calendar.ics")
+	if err != nil {
+		return problem.Report("settingsui", "choose where to save the calendar", err)
+	}
+	if path == "" {
+		return ""
+	}
+	if !strings.HasSuffix(strings.ToLower(path), ".ics") {
+		path += ".ics"
+	}
+	if err := os.WriteFile(path, c.o.Calendar.Export(), 0o644); err != nil {
+		return problem.Report("settingsui", "save the calendar", err)
+	}
+	return ""
+}
 
 // OpenCalendar shows the calendar window.
 func (c *Calendar) OpenCalendar() { c.o.Open() }

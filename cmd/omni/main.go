@@ -612,6 +612,9 @@ func run(afterUpdate bool) error {
 			SetAddress:    func(id, address string) error { return secrets.Set(calendarAddress(id), address) },
 			DeleteAddress: func(id string) error { return secrets.Delete(calendarAddress(id)) },
 			Open:          calendarWindow.Open,
+			SaveFile: func(name string) (string, error) {
+				return app.Dialog.SaveFile().SetFilename(name).AddFilter("Calendar", "*.ics").PromptForSingleSelection()
+			},
 		})),
 		application.NewService(chatSvc),
 		application.NewService(settingsui.NewOmniAI(settingsui.OmniAIOptions{

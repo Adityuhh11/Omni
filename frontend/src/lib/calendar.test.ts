@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { colorOf, covers, meetingName, notesMarkdown, placeDay, weekDays, weekStart, type Span } from "./calendar.ts";
+import { colorOf, covers, fieldsOf, meetingName, moveStart, notesMarkdown, placeDay, spanOf, weekDays, weekStart, type Span } from "./calendar.ts";
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 10, d, h, m); // November 2026; the 2nd is a Monday
 const ev = (id: string, start: Date, end: Date, allDay = false): Span => ({ id, start, end, allDay });
@@ -60,4 +60,28 @@ test("notes written as HTML become markdown, plain notes stay as they are", () =
     notesMarkdown('<b>Agenda</b><br>Read <a href="https://a.com/x?y=1&amp;z=2">the doc</a> &amp; <a href="https://b.com">https://b.com</a><ul><li>one</li><li>two</li></ul><script>x</script>'),
     "**Agenda**\nRead [the doc](https://a.com/x?y=1&z=2) & https://b.com\n- one\n- two\n\nx",
   );
+});
+
+test("the editor's fields name the event they came from, an all-day event by its last day", () => {
+  const timed = fieldsOf({ title: "Call", location: "", notes: "", start: at(3, 9, 30), end: at(3, 10, 15), allDay: false });
+  assert.deepEqual([timed.startDate, timed.startTime, timed.endDate, timed.endTime], ["2026-11-03", "09:30", "2026-11-03", "10:15"]);
+  assert.deepEqual(spanOf(timed), { start: at(3, 9, 30), end: at(3, 10, 15) });
+  const trip = fieldsOf({ title: "Trip", location: "", notes: "", start: at(5, 0), end: at(8, 0), allDay: true });
+  assert.equal(trip.endDate, "2026-11-07");
+  assert.deepEqual(spanOf(trip), { start: at(5, 0), end: at(8, 0) });
+});
+
+test("an event that ends before it starts, or has no day, is refused", () => {
+  const f = fieldsOf({ title: "x", location: "", notes: "", start: at(3, 9), end: at(3, 10), allDay: false });
+  assert.equal(typeof spanOf({ ...f, endTime: "08:00" }), "string");
+  assert.equal(typeof spanOf({ ...f, startDate: "" }), "string");
+  assert.deepEqual(spanOf({ ...f, allDay: true }), { start: at(3, 0), end: at(4, 0) }, "one all-day day is a whole day");
+});
+
+test("moving the start keeps the event's length", () => {
+  const f = fieldsOf({ title: "x", location: "", notes: "", start: at(3, 23), end: at(4, 0, 30), allDay: false });
+  const moved = moveStart(f, "2026-11-10", "08:00");
+  assert.deepEqual(spanOf(moved), { start: at(10, 8), end: at(10, 9, 30) });
+  const trip = fieldsOf({ title: "Trip", location: "", notes: "", start: at(5, 0), end: at(8, 0), allDay: true });
+  assert.equal(moveStart(trip, "2026-11-20", trip.startTime).endDate, "2026-11-22");
 });
