@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { OmniAI } from "../../../bindings/omni/internal/settingsui";
@@ -194,6 +195,7 @@
     {/if}
     {#if page.Error}<p class="item error">The last attempt failed: {page.Error}</p>{/if}
     {#if error}<p class="item error">{error}</p>{/if}
+    <Fades bind:text={error} />
   </div>
   <p class="group-note">Type <span class="mono">ask</span> in the bar.</p>
 

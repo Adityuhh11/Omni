@@ -1,12 +1,12 @@
 package settingsui
 
 import (
-	"fmt"
 	"log"
 
 	"omni/internal/asr"
 	"omni/internal/config"
 	"omni/internal/holdkey"
+	"omni/internal/problem"
 	"omni/internal/settings"
 )
 
@@ -200,7 +200,7 @@ func (p *Dictation) SetHistory(keep bool, days int) string {
 // ClearHistory deletes every kept dictation.
 func (p *Dictation) ClearHistory() string {
 	if err := p.o.ClearHistory(); err != nil {
-		return fmt.Sprintf("The history could not be cleared: %v", err)
+		return problem.Report("settingsui", "clear the dictation history", err)
 	}
 	return ""
 }

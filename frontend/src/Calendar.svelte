@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "./lib/Fades.svelte";
   import { onMount, tick } from "svelte";
   import { Browser, Window } from "@wailsio/runtime";
   import { Service as Calendars } from "../bindings/omni/internal/calendar";
@@ -164,6 +165,7 @@
         <p class="problem">{failed.map((c) => `${c.Name}: ${c.Error}`).join(" · ")}</p>
       {/if}
       {#if problem}<p class="problem">{problem}</p>{/if}
+      <Fades bind:text={problem} />
 
       <div class="days" role="row">
         <span class="gutter"></span>

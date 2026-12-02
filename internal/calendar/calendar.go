@@ -20,6 +20,7 @@ import (
 
 	"omni/internal/atomicfile"
 	"omni/internal/config"
+	"omni/internal/problem"
 )
 
 // Every is how often the feeds are fetched. Google itself refreshes a secret address only every few hours.
@@ -102,10 +103,12 @@ func (c *Calendar) Sync(ctx context.Context) {
 			c.mu.Lock()
 			before := c.status[f.ID].Error
 			c.mu.Unlock()
-			if err.Error() != before { // a feed that stays down is logged once, not every quarter hour
-				c.Logf("calendar %q: %v", f.Name, err)
+			say := problem.Say(err) // what the window shows: "There is no internet connection..." instead of "dial tcp: lookup ..."
+			if say != before {      // a feed that stays down is logged once, not every quarter hour
+				code, _ := problem.Explain(err)
+				c.Logf("[%s] calendar %q: %v", code, f.Name, err)
 			}
-			c.keep(f, nil, time.Time{}, err.Error())
+			c.keep(f, nil, time.Time{}, say)
 			continue
 		}
 		if err := atomicfile.Write(c.copyOf(f.ID), data); err != nil {

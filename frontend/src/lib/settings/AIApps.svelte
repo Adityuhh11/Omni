@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Clipboard } from "@wailsio/runtime";
   import { MCP } from "../../../bindings/omni/internal/settingsui";
@@ -47,6 +48,7 @@
     </label>
   </div>
   {#if error}<p class="error">{error}</p>{/if}
+  <Fades bind:text={error} />
 
   <h3 class="group-title">What they may read</h3>
   <div class="group">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import type { SearchView } from "../../../bindings/omni/internal/settingsui";
   import ChoiceGroup from "../settings/ChoiceGroup.svelte";
@@ -66,6 +67,7 @@
     />
   </div>
   {#if error}<p class="error">{error}</p>{/if}
+  <Fades bind:text={error} />
 {/if}
 
 <style>

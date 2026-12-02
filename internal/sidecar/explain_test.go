@@ -16,13 +16,14 @@ func TestExplainTurnsEngineErrorsIntoAdvice(t *testing.T) {
 		{"a stale engine", &APIError{Status: 422, Detail: `[{"type":"extra_forbidden"}]`}, "another version"},
 		{"a route the engine lacks", fmt.Errorf("survey: %w", &APIError{Status: 404, Detail: "Not Found"}), "another version"},
 		{"the graphics card", errors.New(`llama-server answered 500: "decode() failed: vk::Queue::submit: ErrorDeviceLost"`), "graphics card"},
-		{"a job the restarted engine forgot", &APIError{Status: 404, Detail: "no such job"}, "details are in the log"},
-		{"a query that is too long", &APIError{Status: 422, Detail: `[{"type":"string_too_long"}]`}, "details are in the log"},
+		{"a job the restarted engine forgot", &APIError{Status: 404, Detail: "no such job"}, "Something went wrong with the search engine"},
+		{"a query that is too long", &APIError{Status: 422, Detail: `[{"type":"string_too_long"}]`}, "Something went wrong with the search engine"},
+		{"a full disk", errors.New("write index: There is not enough space on the disk."), "disk is full"},
 		{"a search that took too long", errors.New("POST /search/files: context deadline exceeded"), "took too long"},
 		{"still loading", &APIError{Status: 503, Detail: "loading"}, "still starting"},
 		{"a dead engine", errors.New("POST /sources: read tcp: wsarecv: An existing connection was forcibly closed"), "stopped answering"},
 		{"a folder that went", errors.New(`[WinError 3] The system cannot find the path specified: 'C:\x'`), "moved or deleted"},
-		{"anything else", errors.New("boom"), "details are in the log"},
+		{"anything else", errors.New("boom"), "Something went wrong with the search engine"},
 	}
 	for _, tt := range tests {
 		if got := Explain(tt.err); !strings.Contains(got, tt.want) {

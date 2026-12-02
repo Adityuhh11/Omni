@@ -5,6 +5,7 @@ import (
 
 	"omni/internal/clipboard"
 	"omni/internal/config"
+	"omni/internal/problem"
 )
 
 // ClipboardView is the Clipboard page: whether the history is on, how much it holds, and the programs it leaves out.
@@ -57,7 +58,7 @@ func (s *Service) SaveClipboard(enabled bool, ignore []string, hotkey string) st
 // ClearClipboard forgets everything the history holds.
 func (s *Service) ClearClipboard() string {
 	if err := s.o.Clipboard.Clear(); err != nil {
-		return err.Error()
+		return problem.Report("settingsui", "clear the clipboard history", err)
 	}
 	return ""
 }

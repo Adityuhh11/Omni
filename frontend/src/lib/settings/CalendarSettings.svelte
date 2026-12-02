@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { Calendar } from "../../../bindings/omni/internal/settingsui";
@@ -158,6 +159,7 @@
   {/if}
 </form>
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 <p class="group-note">Read only: Omni shows your calendars and changes nothing. Anyone with an address can read that calendar, so it never goes in a file.</p>
 {#if isMac}
   <p class="group-note">Calendars in the Mac's Calendar app are not read by themselves yet: add each one here by its address.</p>

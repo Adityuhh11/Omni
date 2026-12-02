@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"omni/internal/problem"
 )
 
 // Pins are the files an install downloads.
@@ -475,7 +477,8 @@ func (m *Manager) Start() error {
 		m.mu.Lock()
 		m.running = false
 		if err != nil && !errors.Is(err, context.Canceled) {
-			m.lastErr = err.Error()
+			problem.Log("enginesetup", "install the search engine", err)
+			m.lastErr = problem.Say(err)
 		}
 		m.mu.Unlock()
 		cancel()

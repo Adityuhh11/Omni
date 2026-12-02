@@ -144,7 +144,7 @@ func TestAMicrophoneThatWillNotStartIsReported(t *testing.T) {
 	r := newRig(t, func([]float32) (string, error) { return "x", nil })
 	r.Record = func(func(float32)) (func() ([]float32, error), error) { return nil, errors.New("no microphone") }
 	r.Handle(holdkey.Start)
-	if st := <-r.final; st.Phase != Failed || !strings.Contains(st.Message, "no microphone") {
+	if st := <-r.final; st.Phase != Failed || !strings.Contains(st.Message, "microphone could not be started") {
 		t.Errorf("final status %+v", st)
 	}
 	r.Handle(holdkey.Stop) // nothing to stop: must not hang or panic

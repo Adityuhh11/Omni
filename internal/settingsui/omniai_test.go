@@ -169,7 +169,7 @@ func TestHistorySettingsAndClearing(t *testing.T) {
 	if msg := r.page.ClearHistory(); msg != "" || r.cleared != 1 {
 		t.Fatalf("ClearHistory: %q, cleared %d", msg, r.cleared)
 	}
-	if msg := r.page.OpenHistoryFolder(); msg != "no explorer" {
+	if msg := r.page.OpenHistoryFolder(); msg != "Could not open the chats folder. Try again." {
 		t.Fatalf("OpenHistoryFolder = %q", msg)
 	}
 	if msg := r.page.SetThinking(true); msg != "" || !r.store.Get().Chat.Thinking {

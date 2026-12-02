@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { Dictation, OmniAI } from "../../../bindings/omni/internal/settingsui";
   import type { DictationView, OmniAIView } from "../../../bindings/omni/internal/settingsui";
   import { wordsWrong } from "../dictation";
@@ -80,6 +81,7 @@
     {/if}
     {#if dictation.Error}<p class="error">The download failed: {dictation.Error}</p>{/if}
     {#if dictError}<p class="error">{dictError}</p>{/if}
+    <Fades bind:text={dictError} />
   </div>
 {/if}
 
@@ -109,6 +111,7 @@
         {/if}
         {#if ai.Error}<p class="error">The download failed: {ai.Error}</p>{/if}
         {#if aiError}<p class="error">{aiError}</p>{/if}
+        <Fades bind:text={aiError} />
       {/snippet}
     </Offer>
   </div>

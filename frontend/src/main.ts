@@ -1,6 +1,7 @@
 import "./theme.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
+import Notices from "./lib/Notices.svelte";
 import { catchUnexpected } from "./lib/oops";
 import { followLook } from "./lib/theme";
 
@@ -17,6 +18,7 @@ setLineWidth();
 window.addEventListener("resize", setLineWidth);
 
 const target = document.getElementById("app")!;
+mount(Notices, { target: document.body }); // the notes of a failure (lib/notice.ts), in every window
 if (location.hash.startsWith("#setup")) {
   import("./Setup.svelte").then(({ default: Setup }) => mount(Setup, { target }));
 } else if (location.hash.startsWith("#notes-history")) {

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"omni/internal/config"
+	"omni/internal/problem"
 	"omni/internal/update"
 )
 
@@ -48,7 +49,7 @@ func (s *Service) CheckUpdate() UpdateView {
 	defer cancel()
 	rel, newer, err := s.o.Updates.Check(ctx)
 	if err != nil {
-		return UpdateView{Error: err.Error()}
+		return UpdateView{Error: problem.Report("update", "check for updates", err)}
 	}
 	return UpdateView{Latest: rel.Version, Available: newer, Installable: newer && rel.Asset.URL != ""}
 }
