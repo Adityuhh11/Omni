@@ -5,22 +5,23 @@ import (
 	"strings"
 )
 
-// settingsPage is a row that opens the Settings window on one of its pages. The section ids are the page's own
+// settingsPage is a row that opens the Settings window on one of its pages. Its title says Omni, so it is not taken for the
+// system's own Settings app, which the bar lists beside it. The section ids are the page's own
 // (frontend/src/Settings.svelte).
 type settingsPage struct {
 	id, title, section string
 }
 
 var settingsPages = []settingsPage{
-	{"cmd:settings:general", "Settings", "general"},
-	{"cmd:settings:quicklinks", "Settings: Quicklinks", "quicklinks"},
-	{"cmd:settings:snippets", "Settings: Snippets", "snippets"},
-	{"cmd:settings:search", "Settings: File search", "search"},
-	{"cmd:settings:clipboard", "Settings: Clipboard", "clipboard"},
-	{"cmd:settings:timer", "Settings: Focus & timer", "timer"},
-	{"cmd:settings:calendar", "Settings: Calendar", "calendar"},
-	{"cmd:settings:omni-ai", "Settings: Omni AI", "omni-ai"},
-	{"cmd:settings:about", "Settings: About", "about"},
+	{"cmd:settings:general", "Omni Settings", "general"},
+	{"cmd:settings:quicklinks", "Omni Settings: Quicklinks", "quicklinks"},
+	{"cmd:settings:snippets", "Omni Settings: Snippets", "snippets"},
+	{"cmd:settings:search", "Omni Settings: File search", "search"},
+	{"cmd:settings:clipboard", "Omni Settings: Clipboard", "clipboard"},
+	{"cmd:settings:timer", "Omni Settings: Focus & timer", "timer"},
+	{"cmd:settings:calendar", "Omni Settings: Calendar", "calendar"},
+	{"cmd:settings:omni-ai", "Omni Settings: Omni AI", "omni-ai"},
+	{"cmd:settings:about", "Omni Settings: About", "about"},
 }
 
 // settingsMinLength is the shortest text that offers the settings rows: `se` is the start of too many things.
@@ -44,8 +45,8 @@ func words(text string) string {
 	return strings.Join(strings.Fields(strings.ToLower(strings.ReplaceAll(text, ":", " "))), " ")
 }
 
-// settingsItems are the Settings rows whose title starts with the text. Only the start counts, unlike the
-// other commands: typing `clip` or `snip` must keep finding the Clipboard and Snippets modes, not their settings.
+// settingsItems are the Settings rows whose title starts with the text, with or without its "Omni". Only the start counts,
+// unlike the other commands: typing `clip` or `snip` must keep finding the Clipboard and Snippets modes, not their settings.
 func settingsItems(text string) []Item {
 	typed := words(text)
 	if len(typed) < settingsMinLength {
@@ -53,7 +54,8 @@ func settingsItems(text string) []Item {
 	}
 	var items []Item
 	for _, p := range settingsPages {
-		if strings.HasPrefix(words(p.title), typed) {
+		title := words(p.title)
+		if strings.HasPrefix(title, typed) || strings.HasPrefix(strings.TrimPrefix(title, "omni "), typed) {
 			items = append(items, p.item())
 		}
 	}
