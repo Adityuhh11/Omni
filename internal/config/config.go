@@ -203,6 +203,10 @@ type Dictation struct {
 	KeepHistory bool `toml:"keep_history"`
 	// HistoryDays deletes dictations older than this; 0 keeps them for good.
 	HistoryDays int `toml:"history_days"`
+	// API serves the speech model to programs on this computer at 127.0.0.1:APIPort, in the shape of OpenAI's transcription
+	// API (internal/speechapi), behind a key kept in the credential store. Off until the person turns it on.
+	API     bool `toml:"api"`
+	APIPort int  `toml:"api_port"`
 }
 
 // DictationModels are the speech models' ids (internal/asr's Models, which a test there keeps in step), the default first.
@@ -606,6 +610,8 @@ func (c Config) validateDictation() error {
 		return fmt.Errorf("dictation unload_after_minutes %d must be one of %v", d.UnloadAfterMinutes, ChatUnloadMinutes)
 	case d.HistoryDays < 0 || d.HistoryDays > maxHistoryDays:
 		return fmt.Errorf("dictation history_days %d must be between 0 and %d", d.HistoryDays, maxHistoryDays)
+	case d.APIPort < 1024 || d.APIPort > 65535:
+		return fmt.Errorf("dictation api_port %d must be between 1024 and 65535", d.APIPort)
 	}
 	_, err := holdkey.Parse(d.Key)
 	return err

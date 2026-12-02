@@ -2,6 +2,7 @@ package settingsui
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"sync"
 
@@ -32,6 +33,11 @@ type DictationOptions struct {
 	// Capture records the next chord pressed anywhere, "" when cancel closes or the person pressed Esc (holdkey.Capture,
 	// with dictation's own hook off meanwhile).
 	Capture func(cancel <-chan struct{}) (string, error)
+	// APIKey is the local transcription endpoint's key, NewAPIKey replaces it, and APIProblem is why the endpoint is not
+	// serving although switched on, or "".
+	APIKey     func() (string, error)
+	NewAPIKey  func() (string, error)
+	APIProblem func() string
 }
 
 // Dictation is bound to the Dictation page. Methods that change something return the reason they were refused, or "".
@@ -73,6 +79,9 @@ type DictationView struct {
 	Error              string
 	Loaded, Problem    string
 	Hosts              []string
+	// API is whether the local transcription endpoint is on, at APIAddress; APIProblem is why it is not serving, or "".
+	API                    bool
+	APIAddress, APIProblem string
 }
 
 // View returns the page; the window asks again every second while it is open.
@@ -85,6 +94,7 @@ func (p *Dictation) View() DictationView {
 		KeepHistory: cfg.KeepHistory, HistoryDays: cfg.HistoryDays, HistoryChoices: historyDayChoices, Count: p.o.Count(),
 		Installing: st.Installing, InstallModel: st.Model, Step: st.Step, Done: st.Done, Total: st.Total, Error: st.Error,
 		Loaded: p.o.Loaded(), Problem: p.o.Problem(), Hosts: asr.Hosts,
+		API: cfg.API, APIAddress: fmt.Sprintf("http://127.0.0.1:%d/v1", cfg.APIPort), APIProblem: p.o.APIProblem(),
 	}
 	for _, c := range asr.Models {
 		v.Models = append(v.Models, DictationModel{
@@ -252,6 +262,32 @@ func (p *Dictation) ClearHistory() string {
 		return problem.Report("settingsui", "clear the dictation history", err)
 	}
 	return ""
+}
+
+// SetAPI switches the local transcription endpoint on or off; main starts or stops it.
+func (p *Dictation) SetAPI(on bool) string {
+	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.API = on }))
+}
+
+// APIKey is the endpoint's key, for the page to show and copy, or why it could not be read.
+type APIKey struct{ Key, Error string }
+
+// Key returns the endpoint's key.
+func (p *Dictation) Key() APIKey {
+	key, err := p.o.APIKey()
+	if err != nil {
+		return APIKey{Error: problem.Report("settingsui", "read the transcription key", err)}
+	}
+	return APIKey{Key: key}
+}
+
+// NewKey replaces the endpoint's key: programs that had the old one are refused from now on.
+func (p *Dictation) NewKey() APIKey {
+	key, err := p.o.NewAPIKey()
+	if err != nil {
+		return APIKey{Error: problem.Report("settingsui", "make a new transcription key", err)}
+	}
+	return APIKey{Key: key}
 }
 
 // OpenHistory shows the dictation history window.

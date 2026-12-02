@@ -51,6 +51,7 @@ import (
 	"omni/internal/secrets"
 	"omni/internal/settings"
 	"omni/internal/settingsui"
+	"omni/internal/speechapi"
 	"omni/internal/sidecar"
 	"omni/internal/snippets"
 	"omni/internal/soundoffer"
@@ -371,6 +372,7 @@ func run(afterUpdate bool) error {
 	mapWindow := settingsui.NewMapWindow(app)
 	dictationHistoryWindow := settingsui.NewDictationHistoryWindow(app)
 	speech := newDictation(store, dataDir, self, settingsui.NewPillWindow(app), func(event string, data any) { app.Event.Emit(event, data) })
+	transcription := &speechAPI{srv: &speechapi.Server{Transcribe: speech.Transcribe, Model: func() string { return store.Get().Dictation.Model }, Logf: log.Printf}}
 	indexMap := atlas.New(atlas.Options{
 		Engine: engine.Client(),
 		Running: func() bool {
@@ -656,6 +658,8 @@ func run(afterUpdate bool) error {
 			Store: store, Setup: speech.Setup, Loaded: speech.Engine.Device, Unload: speech.Engine.Stop,
 			Count: speech.Count, ClearHistory: speech.ClearHistory, OpenHistory: dictationHistoryWindow.Open,
 			Problem: speech.Problem, Supported: dictationSupported, Capture: speech.Capture,
+			APIKey: transcription.Key, APIProblem: transcription.Problem,
+			NewAPIKey: func() (string, error) { return transcription.NewKey(store.Get().Dictation) },
 		})),
 		application.NewService(&dictation.HistoryService{History: speech.History}),
 		application.NewService(settingsui.NewMCP(settingsui.MCPOptions{Store: store, Tools: localTools.Tools, Self: self, Apps: mcpconnect.Apps, Connect: mcpconnect.Connect, Disconnect: mcpconnect.Disconnect})),
@@ -807,6 +811,9 @@ func run(afterUpdate bool) error {
 		if old.Dictation != updated.Dictation {
 			go speech.Apply(old.Dictation, updated.Dictation) // setting the microphone up takes up to a second
 		}
+		if old.Dictation.API != updated.Dictation.API || old.Dictation.APIPort != updated.Dictation.APIPort {
+			go transcription.Apply(updated.Dictation) // the credential store can be slow
+		}
 		if old.Search.DataDir != updated.Search.DataDir { // the folder chosen for the downloads holds the chat model as well
 			if layout, err := llm.Locate(updated.Search.DataDir); err != nil {
 				log.Print(err)
@@ -865,6 +872,9 @@ func run(afterUpdate bool) error {
 		icon.SetChat(cfg.Chat.Enabled)
 		go chatSvc.Housekeeping()
 		go speech.Apply(config.Dictation{Model: cfg.Dictation.Model, Device: cfg.Dictation.Device}, cfg.Dictation)
+		if cfg.Dictation.API {
+			go transcription.Apply(cfg.Dictation)
+		}
 		go speech.Prune()
 		if len(cfg.Shortcuts) > 0 {
 			go shortcuts.Apply(settingsui.ShortcutBindings(cfg.Shortcuts)) // like the others: registering asks the main thread, which is running this handler
