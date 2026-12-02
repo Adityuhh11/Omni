@@ -539,6 +539,9 @@ func (c Config) Validate() error {
 }
 
 // validateHotkeys refuses one combination for two jobs: the second job to claim it is named, so the message says which to change.
+// Dictation's key counts too: it keeps its keys from the program in front, so a hotkey with the same keys would never fire.
+// A dictation key that only begins a hotkey (Ctrl+Shift and Ctrl+Shift+V) is fine: it is cancelled at the next key, which
+// goes through, and the pill waits long enough not to show.
 func (c Config) validateHotkeys() error {
 	jobs := []struct{ name, owner, keys string }{
 		{"launcher", "the launcher's own", c.Hotkey},
@@ -555,15 +558,40 @@ func (c Config) validateHotkeys() error {
 		}
 		jobs = append(jobs, struct{ name, owner, keys string }{"shortcut", "another shortcut's", s.Keys})
 	}
-	squeeze := func(keys string) string { return strings.ToLower(strings.ReplaceAll(keys, " ", "")) }
+	jobs = append(jobs, struct{ name, owner, keys string }{"dictation", "dictation's", c.Dictation.Key})
 	for i, job := range jobs {
 		for _, earlier := range jobs[:i] {
-			if job.keys != "" && squeeze(job.keys) == squeeze(earlier.keys) {
+			if job.keys != "" && sameKeys(job.keys, earlier.keys) {
 				return fmt.Errorf("the %s hotkey %q is %s hotkey", job.name, job.keys, earlier.owner)
 			}
 		}
 	}
 	return nil
+}
+
+// sameKeys says whether two combinations hold the same keys, whatever their order, case and spelling ("Super" is Win), and
+// whichever side of a modifier one of them names (RightCtrl+D is pressed as Ctrl+D).
+func sameKeys(a, b string) bool {
+	set := func(keys string) string {
+		var parts []string
+		for _, p := range strings.Split(strings.ReplaceAll(strings.ToLower(keys), " ", ""), "+") {
+			if side := strings.TrimPrefix(strings.TrimPrefix(p, "left"), "right"); slices.Contains([]string{"ctrl", "shift", "alt", "win"}, side) {
+				p = side // not the arrow keys Left and Right
+			}
+			switch p {
+			case "control":
+				p = "ctrl"
+			case "super", "cmd", "meta", "windows":
+				p = "win"
+			case "option":
+				p = "alt"
+			}
+			parts = append(parts, p)
+		}
+		slices.Sort(parts)
+		return strings.Join(parts, "+")
+	}
+	return set(a) == set(b)
 }
 
 // validateDictation checks the dictation settings.

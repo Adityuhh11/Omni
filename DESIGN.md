@@ -169,7 +169,7 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
 - **Dictation settings:** the models are cards, one per model: a radio ring (dashed while not downloaded, the accent filled in for the one in
   use), the name with neutral chips (In use, Graphics card), what it is for, and its size and accuracy. Clicking a downloaded card uses it;
   a model not downloaded has its Download button out; everything else (Use, Download, Licence, Delete with a second press) is in the
-  card's ⋯ menu, so nothing that removes or leaves is one stray click away. A download's progress is a thin accent line along the card.
+  card's ⋯ menu, so nothing that removes or leaves is one stray click away. A download's progress is a thin accent line along the card. The key is a hotkey field like the others' (caps and Change, Reset to Ctrl+Win): clicking it listens through the keyboard hook, so one key held alone (Right Ctrl) or Win counts, and the person holds the keys and lets go; quiet buttons beside it offer Right Ctrl, Right Alt and F8.
 - **Dictation history:** a card like the notes' history: a title with an accent mic badge, a round search field, and each dictation as a
   tile of its own (the text whole, then a chip with the program, the site in mono, how long it was spoken and when); Copy and Delete
   appear on the tile under the pointer. Enter copies, Delete removes.

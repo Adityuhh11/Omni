@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	"omni/internal/audio"
 	"omni/internal/clipboard"
 	"omni/internal/holdkey"
@@ -31,6 +33,10 @@ func (w winMic) close() { w.m.Close() }
 
 func hookKey(chord []holdkey.Slot, events chan<- holdkey.Event) (func(), error) {
 	return holdkey.Hook(chord, events)
+}
+
+func captureKey(cancel <-chan struct{}, wait time.Duration) (string, error) {
+	return holdkey.Capture(cancel, wait)
 }
 
 func pasteText(text string) error { return clipboard.PasteThrough(text) }

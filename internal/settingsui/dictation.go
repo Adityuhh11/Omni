@@ -1,7 +1,9 @@
 package settingsui
 
 import (
+	"errors"
 	"log"
+	"sync"
 
 	"omni/internal/asr"
 	"omni/internal/config"
@@ -27,10 +29,18 @@ type DictationOptions struct {
 	Problem func() string
 	// Supported is false where dictation does not run yet (a Mac, until its milestone).
 	Supported bool
+	// Capture records the next chord pressed anywhere, "" when cancel closes or the person pressed Esc (holdkey.Capture,
+	// with dictation's own hook off meanwhile).
+	Capture func(cancel <-chan struct{}) (string, error)
 }
 
 // Dictation is bound to the Dictation page. Methods that change something return the reason they were refused, or "".
-type Dictation struct{ o DictationOptions }
+type Dictation struct {
+	o DictationOptions
+
+	mu     sync.Mutex
+	cancel chan struct{} // closes the recording CaptureKey is waiting on
+}
 
 // NewDictation returns the page's service.
 func NewDictation(o DictationOptions) *Dictation { return &Dictation{o: o} }
@@ -185,6 +195,45 @@ func (p *Dictation) SetKey(chord string) string {
 		chord = holdkey.DefaultChord
 	}
 	return reason(p.o.Store.Update(func(c *config.Config) { c.Dictation.Key = chord }))
+}
+
+// RecordedKey is what RecordKey heard: the chord, "" when the person pressed Esc or the recording was cancelled, or why it
+// cannot be dictation's key.
+type RecordedKey struct{ Chord, Error string }
+
+// RecordKey listens for the next chord pressed anywhere, for the page to save with SetKey: the person holds the keys and lets
+// go. Esc, CancelCapture or ten seconds end it with no chord.
+func (p *Dictation) RecordKey() RecordedKey {
+	cancel := make(chan struct{})
+	p.mu.Lock()
+	if p.cancel != nil {
+		close(p.cancel)
+	}
+	p.cancel = cancel
+	p.mu.Unlock()
+	chord, err := p.o.Capture(cancel)
+	p.mu.Lock()
+	if p.cancel == cancel {
+		p.cancel = nil
+	}
+	p.mu.Unlock()
+	switch {
+	case errors.Is(err, holdkey.ErrNoName):
+		return RecordedKey{Error: err.Error()}
+	case err != nil:
+		return RecordedKey{Error: problem.Report("settingsui", "listen for the new key", err)}
+	}
+	return RecordedKey{Chord: chord}
+}
+
+// CancelCapture ends the recording RecordKey is waiting on, keeping the old key.
+func (p *Dictation) CancelCapture() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.cancel != nil {
+		close(p.cancel)
+		p.cancel = nil
+	}
 }
 
 // SetUnload sets how long the model stays in memory after the last dictation (0 is for good).

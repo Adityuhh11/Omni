@@ -243,6 +243,35 @@ func (d *dictationRuntime) watch(key string) error {
 	return nil
 }
 
+// captureFor is the longest the settings listen for a new key: every key pressed meanwhile is kept from the programs, so a
+// recording nobody finishes must give the keyboard back.
+const captureFor = 10 * time.Second
+
+// Capture records a new key for the settings. Dictation's own hook is off meanwhile, so pressing the old key starts no
+// dictation, and is put back after, on the key in use (saving a new one moves it there).
+func (d *dictationRuntime) Capture(cancel <-chan struct{}) (string, error) {
+	d.applyMu.Lock()
+	defer d.applyMu.Unlock()
+	d.mu.Lock()
+	stop, key := d.stopHook, d.key
+	d.stopHook = nil
+	d.mu.Unlock()
+	if stop != nil {
+		stop()
+		d.Svc.Handle(holdkey.Cancel) // outside d.mu, as in watch
+	}
+	chord, err := captureKey(cancel, captureFor)
+	if stop != nil {
+		if err := d.watch(key); err != nil {
+			d.mu.Lock()
+			d.problem = err.Error()
+			d.mu.Unlock()
+			log.Printf("dictation: %v", err)
+		}
+	}
+	return chord, err
+}
+
 func (d *dictationRuntime) off() {
 	d.mu.Lock()
 	stopHook, mic := d.stopHook, d.mic

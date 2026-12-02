@@ -642,7 +642,7 @@ func run(afterUpdate bool) error {
 		application.NewService(settingsui.NewDictation(settingsui.DictationOptions{
 			Store: store, Setup: speech.Setup, Loaded: speech.Engine.Device, Unload: speech.Engine.Stop,
 			Count: speech.Count, ClearHistory: speech.ClearHistory, OpenHistory: dictationHistoryWindow.Open,
-			Problem: speech.Problem, Supported: dictationSupported,
+			Problem: speech.Problem, Supported: dictationSupported, Capture: speech.Capture,
 		})),
 		application.NewService(&dictation.HistoryService{History: speech.History}),
 		application.NewService(settingsui.NewMCP(settingsui.MCPOptions{Store: store, Tools: localTools.Tools, Self: self, Apps: mcpconnect.Apps, Connect: mcpconnect.Connect, Disconnect: mcpconnect.Disconnect})),

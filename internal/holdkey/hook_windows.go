@@ -37,12 +37,9 @@ type kbdHook struct {
 	Extra                 uintptr
 }
 
-// hooked is the machine and the channel of the hook that is running. Only the hook's own thread touches it: the system
-// calls the callback on the thread that installed the hook, inside its GetMessage.
-var hooked struct {
-	m      *Machine
-	events chan<- Event
-}
+// hooked is what the running hook feeds each key to: dictation's machine, or the settings' recorder. Only the hook's own thread
+// touches it: the system calls the callback on the thread that installed the hook, inside its GetMessage.
+var hooked func(k Key, down bool) Result
 
 // callback is made once: Go can make only a limited number of callbacks in a process's life.
 var callback = windows.NewCallback(func(code int, wParam, lParam uintptr) uintptr {
@@ -53,13 +50,7 @@ var callback = windows.NewCallback(func(code int, wParam, lParam uintptr) uintpt
 	if k.Flags&llkhfInjected != 0 {            // our own Ctrl+V and masks, and other programs' typing
 		return next(code, wParam, lParam)
 	}
-	r := hooked.m.Key(Key(k.VK), wParam == wmKeyDown || wParam == wmSysKeyDown, time.Now())
-	if r.Event != None {
-		select {
-		case hooked.events <- r.Event:
-		default: // dictation is behind; dropping one event beats Windows dropping the hook
-		}
-	}
+	r := hooked(Key(k.VK), wParam == wmKeyDown || wParam == wmSysKeyDown)
 	if r.Mask && mask(uint16(k.VK)) {
 		return 1 // the release was sent again, after the mask
 	}
@@ -83,15 +74,59 @@ func next(code int, wParam, lParam uintptr) uintptr {
 // Hook watches every key press in the system for the chord and sends what dictation must do to events, never waiting on
 // it. stop removes the hook. One hook at a time: stop the old one before hooking a new chord.
 func Hook(chord []Slot, events chan<- Event) (stop func(), err error) {
+	m := New(chord)
+	m.IsDown = isDown
+	return install(func(k Key, down bool) Result {
+		r := m.Key(k, down, time.Now())
+		if r.Event != None {
+			select {
+			case events <- r.Event:
+			default: // dictation is behind; dropping one event beats Windows dropping the hook
+			}
+		}
+		return r
+	})
+}
+
+// Capture records the next chord pressed anywhere for the settings (Recorder): the keys pressed meanwhile reach no program, so
+// Win opens no Start menu. It ends with "" on Esc, when cancel closes, or after wait, so a forgotten recording never keeps the
+// keyboard. Dictation's own hook must be stopped first.
+func Capture(cancel <-chan struct{}, wait time.Duration) (string, error) {
+	var r Recorder
+	done := make(chan struct{})
+	stop, err := install(func(k Key, down bool) Result {
+		swallow, end := r.Key(k, down)
+		if end {
+			select {
+			case <-done:
+			default:
+				close(done)
+			}
+		}
+		return Result{Swallow: swallow}
+	})
+	if err != nil {
+		return "", err
+	}
+	defer stop()
+	select {
+	case <-done: // the recorder writes nothing once done, and closing done published what it wrote
+		return r.Chord()
+	case <-cancel:
+	case <-time.After(wait):
+	}
+	return "", nil
+}
+
+// install runs a keyboard hook that feeds every key to feed on a thread of its own, until stop.
+func install(feed func(Key, bool) Result) (stop func(), err error) {
 	started := make(chan error, 1)
 	var thread uint32
 	go func() {
 		runtime.LockOSThread() // the hook belongs to this thread, and its messages arrive only here
 		defer runtime.UnlockOSThread()
 		thread = windows.GetCurrentThreadId()
-		m := New(chord)
-		m.IsDown = isDown
-		hooked.m, hooked.events = m, events
+		hooked = feed
 		h, _, err := procSetWindowsHookEx.Call(whKeyboardLL, callback, 0, 0)
 		if h == 0 {
 			started <- fmt.Errorf("install keyboard hook: %w", err)
