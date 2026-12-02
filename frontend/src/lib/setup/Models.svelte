@@ -83,6 +83,10 @@
     {#if dictError}<p class="error">{dictError}</p>{/if}
     <Fades bind:text={dictError} />
   </div>
+  <p class="help build">
+    Build on it: a script with an <span class="mono">@omni.dictation</span> line gets what you say before it is pasted, so “todo, buy milk” can
+    become a to-do. Other programs and AI apps can use the speech model too. Settings, Dictation, Build on it.
+  </p>
 {/if}
 
 {#if ai}
@@ -224,5 +228,12 @@
   }
   .more {
     margin-top: 16px;
+  }
+  .build {
+    margin-top: 8px;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-size: 0.95em;
   }
 </style>

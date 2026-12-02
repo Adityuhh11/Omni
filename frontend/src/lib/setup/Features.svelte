@@ -24,6 +24,7 @@
     { icon: "web", name: "Web" },
     { icon: "note", name: "Notes" },
     { icon: "timer", name: "Timer" },
+    { icon: "calendar", name: "Calendar" },
     { icon: "calc", name: "Calculator" },
     { icon: "snippet", name: "Snippets" },
   ];
@@ -94,7 +95,10 @@
   </Offer>
 </div>
 
-<p class="help more">More in Settings (<kbd>Ctrl+,</kbd>): calendars, quicklinks, snippets, a hotkey for any app.</p>
+<p class="help more">
+  Make events in Omni's calendar (<kbd>cal</kbd> in the bar) and export them to Google Calendar. More in Settings (<kbd>Ctrl+,</kbd>): your Google,
+  iCloud or Outlook calendars, quicklinks, snippets, a hotkey for any app.
+</p>
 
 <style>
   /* What works already, as small chips: it is a list to glance at, not to read. */
