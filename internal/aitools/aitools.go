@@ -1,5 +1,5 @@
 // Package aitools turns what Omni already keeps (the file index, the clipboard history, the notes, what was opened from the
-// bar, the calendars) and the person's scripts into tools Omni AI may use. Every group is off until the
+// bar, the calendars, the dictation history and speech model) and the person's scripts into tools Omni AI may use. Every group is off until the
 // person switches it on; the chat package offers and runs them.
 package aitools
 
@@ -9,6 +9,7 @@ import (
 
 	"omni/internal/chat"
 	"omni/internal/clipboard"
+	"omni/internal/dictation"
 	"omni/internal/notes"
 	"omni/internal/scripts"
 	"omni/internal/search"
@@ -55,6 +56,10 @@ type Deps struct {
 	Calendar Calendar
 	// Browser is browsers.Search; nil leaves the browser tool out.
 	Browser Browser
+	// DictationHistory is the dictation history, or nil when none is kept; Transcribe turns 16 kHz mono audio into text with the
+	// speech model. Both nil leave the dictation tools out.
+	DictationHistory func() *dictation.History
+	Transcribe       func(ctx context.Context, pcm []float32) (string, error)
 	// Launches lists what was opened from the bar after since, newest first, by name.
 	Launches func(since time.Time) []Launch
 	// RunScript runs a script (scripts.Run); tests replace it.
@@ -89,6 +94,7 @@ func (d Deps) Tools() []chat.Local {
 	if d.Calendar != nil {
 		out = append(out, d.calendarTool())
 	}
+	out = append(out, d.dictationTools()...)
 	if d.Scripts != nil {
 		out = append(out, d.scriptTools()...)
 	}

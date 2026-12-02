@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -288,6 +289,22 @@ func (d *dictationRuntime) off() {
 	}
 	d.Engine.Stop()
 	d.pill.Close()
+}
+
+var errNoSpeechModel = errors.New("no speech model is set up: set one up in Omni's settings, under Dictation")
+
+// Transcribe turns a recording (16 kHz mono) into text with the dictation model, for the AI tool and the local transcription
+// endpoint. Dictation need not be on, only its model set up; with dictation off the model is let go of again afterwards.
+func (d *dictationRuntime) Transcribe(ctx context.Context, pcm []float32) (string, error) {
+	c := d.store.Get().Dictation
+	choice, err := asr.Find(c.Model)
+	if err != nil || !d.Setup.Layout.Installed(choice) {
+		return "", errNoSpeechModel
+	}
+	if !c.Enabled {
+		defer d.Engine.Stop()
+	}
+	return d.Engine.TranscribeLong(ctx, d.Setup.Layout.ModelFile(choice), d.backend(), pcm)
 }
 
 // Problem is why dictation is not working although it is switched on, or "".

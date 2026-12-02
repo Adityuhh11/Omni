@@ -462,6 +462,7 @@ func run(afterUpdate bool) error {
 	}
 	localTools := aitools.Deps{
 		Files: fileSearch, Clips: clips, Browser: browsers.Search, Calendar: calendars,
+		DictationHistory: speech.Svc.History, Transcribe: speech.Transcribe,
 		Launches: func(since time.Time) []aitools.Launch {
 			var out []aitools.Launch
 			for _, u := range history.Since(since) {
