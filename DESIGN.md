@@ -158,9 +158,10 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   field with a round accent "+", the notes under Today, Yesterday, Earlier this week and so on (title, two lines of the text, when), the
   arrow keys and Enter to open one; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
 - **Dictation pill:** one box at the bottom middle of the screen, above the taskbar: a rounded plate (no shadow) holding a dot matrix,
-  49 columns by 7 rows, every dot always there and faint, lit in the accent and drawn on a canvas (`lib/matrix.ts` for the dots,
+  41 columns by 7 rows, every dot always there and faint, lit in the accent and drawn on a canvas (`lib/matrix.ts` for the dots,
   `lib/wave.ts` for the motion). Listening, the middle row rests lit; the voice lights each column outward from the middle row (up fast,
-  down a little slower, the loudness' square root so quiet speech still moves), and what it said travels out to both ends, the columns
+  down a little slower; the loudness' square root, past a floor and with a gain measured on a laptop microphone, so typical speech
+  fills about half the column and louder speech all of it; a lit dot swells a little, so the voice blooms), and what it said travels out to both ends, the columns
   dimmer toward the edges, so when you stop the middle settles to the resting line while the last of it fades out. Writing it down: a band
   of light sweeps from end to end and back. Pasted: the same box narrows to an accent check and how many words went in, then it goes; a
   failure widens it to the message with a danger edge and dot. It shows 120 ms after the key goes down (the microphone opens at once), so

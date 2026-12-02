@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { Events } from "@wailsio/runtime";
   import { wordCount } from "./lib/dictation";
-  import { edgeFade, ROWS, sweepDot, voiceDot } from "./lib/matrix";
+  import { edgeFade, lift, ROWS, sweepDot, voiceDot } from "./lib/matrix";
   import { HALF, Wave } from "./lib/wave";
 
   // What internal/dictation's Service reports, as the "dictation:status" event carries it. The window is cloaked by Go
@@ -18,8 +18,7 @@
 
   function show(st: Status) {
     if (st.Phase === "listening") {
-      // Loudness is the packet's RMS scaled up; a square root spreads quiet speech over more of the wave's height.
-      if (phase === "listening") wave.hear(Math.sqrt(st.Level));
+      if (phase === "listening") wave.hear(lift(st.Level));
       heard = performance.now();
     }
     if (st.Phase === "done") words = wordCount(st.Text);
@@ -35,11 +34,11 @@
   // The matrix is drawn by hand, sixty times a second while it shows: every dot is always there, faint, and lights in the accent.
   // Listening, the middle row rests lit and the voice lights the columns from the middle, sent out to both ends as it fades;
   // writing it down, a band of light sweeps from end to end.
-  const W = 264;
+  const W = 224;
   const H = 44;
   const COLS = 2 * HALF - 1;
   const PITCH = 5.2;
-  const DOT = 1.35; // radius
+  const DOT = 1.2; // radius of an unlit dot; a lit one swells to 1.75
   const UNLIT = 0.11;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let canvas = $state<HTMLCanvasElement>();
@@ -67,12 +66,12 @@
         const k = Math.abs(c - (HALF - 1));
         const fade = edgeFade(k, HALF - 1);
         const sweep = writing ? sweepDot(c, COLS, t) : 0;
-        const lift = writing ? 0 : wave.at(k) * (0.72 + 0.28 * Math.sin(k * 1.9 + t / 210));
+        const voice = writing ? 0 : wave.at(k) * (0.72 + 0.28 * Math.sin(k * 1.9 + t / 210));
         for (let r = 0; r < ROWS; r++) {
-          const lit = writing ? 0.12 + 0.88 * sweep : voiceDot(reduced ? 0 : lift, r);
+          const lit = writing ? 0.12 + 0.88 * sweep : voiceDot(reduced ? 0 : voice, r);
           ctx.globalAlpha = UNLIT + (1 - UNLIT) * lit * fade;
           ctx.beginPath();
-          ctx.arc(x0 + c * PITCH, y0 + r * PITCH, DOT, 0, 2 * Math.PI);
+          ctx.arc(x0 + c * PITCH, y0 + r * PITCH, DOT * (1 + 0.46 * lit * fade), 0, 2 * Math.PI);
           ctx.fill();
         }
       }
@@ -130,7 +129,7 @@
       opacity 160ms ease;
   }
   .pill.matrix {
-    width: 264px;
+    width: 224px;
     padding: 0;
     animation: rise 200ms var(--ease) backwards;
   }

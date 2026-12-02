@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { edgeFade, ROWS, sweepDot, voiceDot } from "./matrix.ts";
+import { edgeFade, lift, ROWS, sweepDot, voiceDot } from "./matrix.ts";
 
 const mid = (ROWS - 1) / 2;
 
@@ -27,4 +27,12 @@ test("the ends fade but never vanish", () => {
   assert.equal(edgeFade(0, 24), 1);
   assert.ok(edgeFade(24, 24) < edgeFade(12, 24));
   assert.ok(edgeFade(24, 24) > 0);
+});
+
+test("silence stays dark, typical speech fills about half the column and loud speech all of it", () => {
+  assert.equal(lift(0.004 ** 2), 0);
+  const typical = lift(0.18 ** 2);
+  assert.ok(typical > 0.35 && typical < 0.6, `typical speech at ${typical}`);
+  assert.ok(lift(0.375 ** 2) > 0.9, "loud speech nearly fills the column");
+  assert.equal(lift(0.52 ** 2), 1);
 });
