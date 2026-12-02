@@ -14,8 +14,14 @@
     clearable?: boolean;
     /** Saves a new hotkey and returns why it was refused, or "" when it worked. */
     onsave: (accelerator: string) => Promise<string>;
+    /**
+     * Listens for the keys in Go instead of the page (dictation's key: a modifier alone, Win, left and right apart): the chord,
+     * "" for none, or why it cannot be one. `cancel` ends it when the field loses the focus.
+     */
+    record?: () => Promise<{ Chord: string; Error: string }>;
+    cancel?: () => void;
   }
-  let { value, labelId, defaultValue = "", clearable = false, onsave }: Props = $props();
+  let { value, labelId, defaultValue = "", clearable = false, onsave, record, cancel }: Props = $props();
 
   // The field starts from the hotkey as it was when the page opened and then owns what it shows.
   // svelte-ignore state_referenced_locally
@@ -43,13 +49,26 @@
 
   // Safari's engine (a Mac's web view) does not focus a button when it is clicked, so the key presses would go to the page
   // body and neither the combination nor Esc would ever reach the field: take the focus by hand.
-  function startCapture() {
+  async function startCapture() {
+    if (capturing) return;
     capturing = true;
     hint = "";
+    error = "";
     button.focus();
+    if (!record) return;
+    const got = await record();
+    capturing = false;
+    if (got.Error) error = got.Error;
+    else if (got.Chord) commit(got.Chord);
+  }
+
+  function onBlur() {
+    if (capturing && record) cancel?.();
+    else capturing = false;
   }
 
   function onKeydown(e: KeyboardEvent) {
+    if (capturing && record) return; // Go has the keyboard
     if (!capturing) {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -77,9 +96,9 @@
 </script>
 
 <div class="keyrow">
-  <button type="button" class="keys" bind:this={button} aria-labelledby={labelId} onclick={startCapture} onkeydown={onKeydown} onblur={() => (capturing = false)}>
+  <button type="button" class="keys" bind:this={button} aria-labelledby={labelId} onclick={startCapture} onkeydown={onKeydown} onblur={onBlur}>
     {#if capturing}
-      <span class="prompt">Press the new combination. Esc cancels.</span>
+      <span class="prompt">{record ? "Hold the keys, then let go. Esc cancels." : "Press the new combination. Esc cancels."}</span>
     {:else if shown === ""}
       <span class="none">Not set</span>
       <span class="change">Set</span>

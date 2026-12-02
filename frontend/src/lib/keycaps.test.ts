@@ -12,3 +12,9 @@ test("a plus key is a cap of its own", () => {
   assert.deepEqual(keycaps("Ctrl++"), ["Ctrl", "+"]);
   assert.deepEqual(keycaps(""), []);
 });
+
+test("dictation's one-word names are spaced, and the arrows are left alone", () => {
+  assert.deepEqual(keycaps("RightCtrl"), ["Right Ctrl"]);
+  assert.deepEqual(keycaps("CapsLock"), ["Caps Lock"]);
+  assert.deepEqual(keycaps("Ctrl+Alt+Left"), ["Ctrl", "Alt", "Left"]);
+});

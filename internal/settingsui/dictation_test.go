@@ -7,6 +7,7 @@ import (
 
 	"omni/internal/asr"
 	"omni/internal/config"
+	"omni/internal/holdkey"
 	"omni/internal/settings"
 )
 
@@ -95,5 +96,55 @@ func TestTurningOnWithAModelUsesThatModel(t *testing.T) {
 	}
 	if got := store.Get().Dictation; !got.Enabled || got.Model != "parakeet" {
 		t.Errorf("enabled %v, model %q; want on with parakeet", got.Enabled, got.Model)
+	}
+}
+
+func TestWhatWasRecordedIsHandedToThePage(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		chord string
+		err   error
+		want  RecordedKey
+	}{
+		{"a key", "RightAlt", nil, RecordedKey{Chord: "RightAlt"}},
+		{"Esc", "", nil, RecordedKey{}},
+		{"a key with no name", "", holdkey.ErrNoName, RecordedKey{Error: holdkey.ErrNoName.Error()}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, _, _ := dictationPage(t)
+			p.o.Capture = func(<-chan struct{}) (string, error) { return tc.chord, tc.err }
+			if got := p.RecordKey(); got != tc.want {
+				t.Errorf("got %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestAKeyThatClashesIsRefusedAndTheOldOneKept(t *testing.T) {
+	p, store, _ := dictationPage(t)
+	for _, chord := range []string{"Shift+D", config.DefaultHotkey} {
+		if msg := p.SetKey(chord); msg == "" {
+			t.Errorf("SetKey(%q) was accepted", chord)
+		}
+	}
+	if got := store.Get().Dictation.Key; got != holdkey.DefaultChord {
+		t.Errorf("key %q after refusals, want %q", got, holdkey.DefaultChord)
+	}
+}
+
+func TestCancellingEndsTheRecording(t *testing.T) {
+	p, _, _ := dictationPage(t)
+	listening := make(chan struct{})
+	p.o.Capture = func(cancel <-chan struct{}) (string, error) {
+		close(listening)
+		<-cancel
+		return "", nil
+	}
+	done := make(chan RecordedKey)
+	go func() { done <- p.RecordKey() }()
+	<-listening
+	p.CancelCapture()
+	if got := <-done; got != (RecordedKey{}) {
+		t.Errorf("a cancelled recording gave %+v", got)
 	}
 }

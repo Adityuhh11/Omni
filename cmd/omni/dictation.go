@@ -45,8 +45,8 @@ type dictationRuntime struct {
 	applyMu sync.Mutex // one Apply at a time: the settings start each in its own goroutine
 
 	revealMu sync.Mutex
-	hidePill *time.Timer
-	shown    int // counts reveals, so a hide timer that fires late leaves a newer dictation's pill alone
+	pending  *time.Timer // the pill's next show or hide
+	shown    int         // counts reveals, so a timer that fires late leaves a newer dictation's pill alone
 
 	mu       sync.Mutex
 	mic      micDevice
@@ -132,29 +132,38 @@ func newDictation(store *settings.Store, dataDir, self string, pill *settingsui.
 // content a little sooner (Pill.svelte), so the window is cloaked once it is empty.
 var pillLingers = map[dictation.Phase]time.Duration{dictation.Done: 900 * time.Millisecond, dictation.Failed: 5200 * time.Millisecond, dictation.Idle: 2 * time.Second}
 
+// showAfter is how long a dictation runs before the pill shows: a chord that turns into another shortcut (Right Ctrl, then
+// Alt+N) is cancelled well within it, so the pill never flashes. The microphone opens at once all the same.
+const showAfter = 120 * time.Millisecond
+
 // reveal shows the pill while a dictation is under way and cloaks it again once its result has been seen.
 func (d *dictationRuntime) reveal(st dictation.Status) {
 	d.revealMu.Lock()
 	defer d.revealMu.Unlock()
-	if d.hidePill != nil {
-		d.hidePill.Stop()
+	if d.pending != nil {
+		d.pending.Stop()
 	}
-	linger, ends := pillLingers[st.Phase]
-	if st.Phase == dictation.Idle && st.Message == "" {
-		d.pill.Reveal(false)
-		return
-	}
-	d.pill.Reveal(true)
 	d.shown++
-	if ends {
-		mine := d.shown
-		d.hidePill = time.AfterFunc(linger, func() {
+	mine := d.shown
+	later := func(after time.Duration, on bool) {
+		d.pending = time.AfterFunc(after, func() {
 			d.revealMu.Lock()
 			defer d.revealMu.Unlock()
 			if d.shown == mine {
-				d.pill.Reveal(false)
+				d.pill.Reveal(on)
 			}
 		})
+	}
+	switch linger, ends := pillLingers[st.Phase]; {
+	case st.Phase == dictation.Idle && st.Message == "":
+		d.pill.Reveal(false)
+	case st.Phase == dictation.Listening:
+		later(showAfter, true)
+	default:
+		d.pill.Reveal(true)
+		if ends {
+			later(linger, false)
+		}
 	}
 }
 
@@ -232,6 +241,35 @@ func (d *dictationRuntime) watch(key string) error {
 	d.stopHook, d.key = stop, key
 	d.mu.Unlock()
 	return nil
+}
+
+// captureFor is the longest the settings listen for a new key: every key pressed meanwhile is kept from the programs, so a
+// recording nobody finishes must give the keyboard back.
+const captureFor = 10 * time.Second
+
+// Capture records a new key for the settings. Dictation's own hook is off meanwhile, so pressing the old key starts no
+// dictation, and is put back after, on the key in use (saving a new one moves it there).
+func (d *dictationRuntime) Capture(cancel <-chan struct{}) (string, error) {
+	d.applyMu.Lock()
+	defer d.applyMu.Unlock()
+	d.mu.Lock()
+	stop, key := d.stopHook, d.key
+	d.stopHook = nil
+	d.mu.Unlock()
+	if stop != nil {
+		stop()
+		d.Svc.Handle(holdkey.Cancel) // outside d.mu, as in watch
+	}
+	chord, err := captureKey(cancel, captureFor)
+	if stop != nil {
+		if err := d.watch(key); err != nil {
+			d.mu.Lock()
+			d.problem = err.Error()
+			d.mu.Unlock()
+			log.Printf("dictation: %v", err)
+		}
+	}
+	return chord, err
 }
 
 func (d *dictationRuntime) off() {

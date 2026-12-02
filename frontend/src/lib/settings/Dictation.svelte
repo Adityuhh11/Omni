@@ -1,16 +1,17 @@
 <script lang="ts">
   import Fades from "../Fades.svelte";
+  import HotkeyField from "./HotkeyField.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { Dictation } from "../../../bindings/omni/internal/settingsui";
   import type { DictationView } from "../../../bindings/omni/internal/settingsui";
   import { wordsWrong } from "../dictation";
+  import { keycaps } from "../keycaps";
   import { minutesLabel } from "./choices";
 
   let page = $state<DictationView | null>(null);
   let error = $state("");
   let clearing = $state(false);
-  let customKey = $state("");
   let deleting = $state(""); // the model whose Delete is waiting for a second press
   let menu = $state(""); // the model whose menu is open
 
@@ -45,9 +46,8 @@
     await refresh();
   }
 
-  // Keys that are easy to hold and rarely used for anything else; a chord of one's own goes in the field below them.
-  const KEYS = ["Ctrl+Win", "RightCtrl", "RightAlt", "Ctrl+Shift", "F8", "F9"];
-  const keyLabels: Record<string, string> = { "Ctrl+Win": "Ctrl + Win", RightCtrl: "Right Ctrl", RightAlt: "Right Alt", "Ctrl+Shift": "Ctrl + Shift" };
+  // Keys that are easy to hold and rarely used for anything else, offered beside the field (Reset puts back Ctrl+Win).
+  const SUGGESTED = ["RightCtrl", "RightAlt", "F8"];
 
   const percent = $derived(page && page.Total > 0 ? Math.min(100, Math.round((page.Done / page.Total) * 100)) : 0);
   const chosen = $derived(page?.Models?.find((m) => m.ID === page?.Model));
@@ -179,29 +179,31 @@
 
   <h3 class="group-title">Behaviour</h3>
   <div class="group">
-    <div class="item">
+    <div class="item stack">
       <span class="text">
-        <label class="name" for="dictation-key">Key</label>
-        <span class="sub">Held to speak, tapped to speak hands-free</span>
+        <span class="name" id="dictation-key">Key</span>
+        <span class="sub">Held to speak, tapped to speak hands-free: one key such as Right Ctrl, or a combination of your own</span>
       </span>
-      <select id="dictation-key" value={KEYS.includes(page.Key) ? page.Key : "other"} onchange={(e) => {
-        const v = e.currentTarget.value;
-        if (v !== "other") run(() => Dictation.SetKey(v));
-        else customKey = page!.Key;
-      }}>
-        {#each KEYS as key}<option value={key}>{keyLabels[key] ?? key}{key === page.DefaultKey ? " (usual)" : ""}</option>{/each}
-        <option value="other">Another…</option>
-      </select>
-    </div>
-    {#if !KEYS.includes(page.Key) || customKey}
-      <div class="item">
-        <span class="text">
-          <label class="name" for="dictation-chord">Your own key</label>
-          <span class="sub">Ctrl, Shift, Alt, Win, their Left and Right forms, F1 to F24, joined with +</span>
+      <!-- Built again when the key changes elsewhere (a suggestion), since the field keeps what it shows. -->
+      {#key page.Key}
+        <HotkeyField
+          value={page.Key}
+          labelId="dictation-key"
+          defaultValue={page.DefaultKey}
+          onsave={async (key) => (await Dictation.SetKey(key)) ?? ""}
+          record={() => Dictation.RecordKey()}
+          cancel={() => Dictation.CancelCapture()}
+        />
+      {/key}
+      {#if SUGGESTED.some((key) => key !== page?.Key)}
+        <span class="suggested">
+          <span class="sub">Or:</span>
+          {#each SUGGESTED.filter((key) => key !== page?.Key) as key (key)}
+            <button type="button" class="btn quiet" onclick={() => run(() => Dictation.SetKey(key))}>{keycaps(key).join(" + ")}</button>
+          {/each}
         </span>
-        <input id="dictation-chord" type="text" class="mono" placeholder="RightShift+F9" value={customKey || page.Key} oninput={(e) => (customKey = e.currentTarget.value)} onchange={() => run(() => Dictation.SetKey(customKey.trim()))} spellcheck="false" />
-      </div>
-    {/if}
+      {/if}
+    </div>
     <div class="item">
       <label class="name" for="dictation-device">Run the model on</label>
       <select id="dictation-device" value={page.Device} onchange={(e) => run(() => Dictation.SetDevice(e.currentTarget.value))}>
@@ -256,6 +258,12 @@
 <style>
   label.item {
     cursor: pointer;
+  }
+  .suggested {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
   }
   /* The models are cards: a downloaded one is chosen by clicking it, and the rest of what can be done with it is in its menu. */
   .models {

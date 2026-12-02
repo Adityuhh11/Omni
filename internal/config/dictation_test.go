@@ -15,7 +15,9 @@ func TestDictationSettingsAreChecked(t *testing.T) {
 		{"a key of its own", func(d *Dictation) { d.Key = "RightAlt" }, ""},
 		{"an unknown model", func(d *Dictation) { d.Model = "gpt-voice" }, "dictation model"},
 		{"an unknown device", func(d *Dictation) { d.Device = "npu" }, "dictation device"},
-		{"a key that cannot be held", func(d *Dictation) { d.Key = "Ctrl+A" }, "dictation key"},
+		{"a key that cannot be held", func(d *Dictation) { d.Key = "Ctrl+;" }, "dictation key"},
+		{"a key that would stop a letter typing", func(d *Dictation) { d.Key = "Shift+D" }, "dictation key"},
+		{"a combination of its own", func(d *Dictation) { d.Key = "Ctrl+Shift+D" }, ""},
 		{"history kept too long", func(d *Dictation) { d.HistoryDays = 400 }, "history_days"},
 		{"an unload time not offered", func(d *Dictation) { d.UnloadAfterMinutes = 7 }, "unload_after_minutes"},
 	} {
