@@ -165,7 +165,8 @@
     void windowWidth;
     void showQuick;
     const left = card ? card.getBoundingClientRect().left : SIDE; // the bar is in the middle when the tiles are not beside it
-    Panel.Glass(true, left, MARGIN_TOP, cardWidth || window.innerWidth - SIDE * 2, cardHeight, radius, MORPH_MS);
+    // Whole pixels: Glass takes ints, and a card centred on a screen at a fractional scale (125%) sits at e.g. 185.2.
+    Panel.Glass(true, Math.round(left), MARGIN_TOP, cardWidth || window.innerWidth - SIDE * 2, cardHeight, Math.round(radius), MORPH_MS);
   });
 
   function resizeWindow(height: number) {
