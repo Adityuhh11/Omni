@@ -1,8 +1,8 @@
 /** The dictation pill's wave: how loud the voice was, sent out from the middle toward both ends. */
 
-/** Bars from the middle to one end. */
-export const HALF = 28;
-/** How fast the wave travels, in bars a second: the middle to an end in about three quarters of a second. */
+/** Columns from the middle to one end, the middle counted (the pill's matrix is 2 * HALF - 1 columns wide). */
+export const HALF = 25;
+/** How fast the wave travels, in columns a second: the middle to an end in about two thirds of a second. */
 const SPEED = 38;
 // How quickly the middle follows the voice: up fast, down a little slower, so the wave breathes instead of flickering.
 const ATTACK = 45;
