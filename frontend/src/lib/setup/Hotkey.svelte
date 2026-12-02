@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { Events } from "@wailsio/runtime";
   import { fly } from "svelte/transition";
   import Icon from "../Icon.svelte";
@@ -65,6 +66,7 @@
   </label>
 </div>
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 
 <p class="help tips">
   Once it is open: <kbd>{combo("Tab")}</kbd> changes what is searched, <kbd>{combo("Ctrl+K")}</kbd> shows actions.

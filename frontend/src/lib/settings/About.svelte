@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { isMac } from "../platform";
   import { onDestroy, onMount } from "svelte";
   import { Clipboard } from "@wailsio/runtime";
@@ -168,6 +169,7 @@
   </div>
 </div>
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 
 <style>
   progress {

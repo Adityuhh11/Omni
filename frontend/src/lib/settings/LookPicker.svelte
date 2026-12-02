@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import { ACCENTS, applyLook, THEMES } from "../theme";
   import ColorPicker from "./ColorPicker.svelte";
@@ -89,6 +90,7 @@
   </div>
 </div>
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 
 <style>
   /* The themes as small previews of their plate and type: what a theme looks like is the whole choice. */

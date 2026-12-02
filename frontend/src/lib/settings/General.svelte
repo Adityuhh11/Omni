@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { isMac, words } from "../platform";
   import { onMount } from "svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
@@ -260,6 +261,7 @@
 </div>
 
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 
 <style>
   label.item {

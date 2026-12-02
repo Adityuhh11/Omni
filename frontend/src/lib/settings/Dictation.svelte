@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { Dictation } from "../../../bindings/omni/internal/settingsui";
@@ -113,6 +114,7 @@
     {/if}
     {#if page.Error}<p class="item error">The last download failed: {page.Error}</p>{/if}
     {#if error}<p class="item error">{error}</p>{/if}
+    <Fades bind:text={error} />
   </div>
   <p class="group-note">Hold the key and speak, let go to paste. Tap it to speak hands-free until you press it again. Esc cancels.</p>
 

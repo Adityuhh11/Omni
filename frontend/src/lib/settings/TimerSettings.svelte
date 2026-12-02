@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { isMac } from "../platform";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import type { View } from "../../../bindings/omni/internal/settingsui";
@@ -124,6 +125,7 @@
 <p class="group-note">Any other length: <span class="mono">timer 17</span>, <span class="mono">timer 1h30</span>, <span class="mono">timer 90s tea</span>.</p>
 
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 
 <style>
   .unit {

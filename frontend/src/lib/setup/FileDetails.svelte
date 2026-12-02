@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import type { SearchView } from "../../../bindings/omni/internal/settingsui";
 
   interface Props {
@@ -33,6 +34,7 @@
 
 {#if search.Error}<p class="error">The last attempt failed: {search.Error}</p>{/if}
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 
 <div class="actions">
   <button type="button" class="btn primary" onclick={onenable}>{search.Installed ? "Turn on" : "Download and turn on"}</button>

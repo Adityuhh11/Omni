@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Service as Atlas } from "../../../bindings/omni/internal/atlas";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
@@ -289,6 +290,7 @@
   </div>
 </div>
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 
 {#if search?.Installed}
   <h3 class="group-title">In the bar</h3>

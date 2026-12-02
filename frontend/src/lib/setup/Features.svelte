@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount, type ComponentProps } from "svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import type { ClipboardView, SearchView } from "../../../bindings/omni/internal/settingsui";
@@ -66,6 +67,7 @@
     {/snippet}
     {#snippet detail()}
       {#if clipError}<p class="error">{clipError}</p>{/if}
+      <Fades bind:text={clipError} />
     {/snippet}
   </Offer>
 
