@@ -450,6 +450,15 @@ func run(afterUpdate bool) error {
 	scriptFolder, err := scripts.Open(filepath.Join(filepath.Dir(path), "scripts"))
 	if err != nil {
 		log.Printf("scripts are off: %v", err)
+	} else {
+		speech.Svc.Rewrite = func(text string) (string, string, error) { // set before dictation's key is watched (speech.Apply, below)
+			s, input, ok := scripts.ForDictation(scriptFolder.List(), text)
+			if !ok {
+				return "", "", nil
+			}
+			out, err := scripts.Run(context.Background(), s, input)
+			return out, s.Title, err
+		}
 	}
 	localTools := aitools.Deps{
 		Files: fileSearch, Clips: clips, Browser: browsers.Search, Calendar: calendars,

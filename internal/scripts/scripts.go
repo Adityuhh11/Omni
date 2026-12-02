@@ -49,6 +49,8 @@ type Script struct {
 	Output   string
 	// Tool describes the script to Omni AI; empty means the model is not offered it.
 	Tool string
+	// Dictation is the phrase that, said first, sends a dictation to the script instead of pasting it, or Always (dictation.go).
+	Dictation string
 }
 
 var header = regexp.MustCompile(`@omni\.([a-z]+)[ \t]*(.*)$`)
@@ -78,6 +80,8 @@ func parse(path string, top []byte) (Script, bool) {
 			}
 		case "tool":
 			s.Tool = value
+		case "dictation":
+			s.Dictation = strings.Join(strings.Fields(value), " ")
 		}
 	}
 	if s.Keyword == "" {
