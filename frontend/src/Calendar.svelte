@@ -349,7 +349,7 @@
           {#if !ed.f.allDay}<input type="time" aria-label="End time" bind:value={ed.f.endTime} />{/if}
         </div>
         <label class="allday-switch"><input type="checkbox" class="switch" bind:checked={ed.f.allDay} />All day</label>
-        <label class="field"><Icon name="place" size={15} /><input type="text" placeholder="Place or link" aria-label="Place" bind:value={ed.f.location} autocomplete="off" /></label>
+        <label class="place"><Icon name="place" size={15} /><input type="text" placeholder="Place or link" aria-label="Place" bind:value={ed.f.location} autocomplete="off" /></label>
         <textarea placeholder="Notes" aria-label="Notes" rows="3" bind:value={ed.f.notes}></textarea>
         {#if editError}<p class="problem inline">{editError}</p>{/if}
         <div class="actions">
@@ -776,13 +776,13 @@
     font-size: 12.5px;
     cursor: pointer;
   }
-  .field {
+  .place {
     display: flex;
     align-items: center;
     gap: 10px;
     color: var(--text-3);
   }
-  .field input {
+  .place input {
     flex: 1;
     min-width: 0;
   }
