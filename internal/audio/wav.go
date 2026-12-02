@@ -67,7 +67,9 @@ func readSamples(r io.Reader, format uint16, channels, bits, rate int) ([]float3
 	case format == 1 && bits == 16:
 		sample = func(b []byte) float32 { return float32(int16(binary.LittleEndian.Uint16(b))) / 32768 }
 	case format == 1 && bits == 24:
-		sample = func(b []byte) float32 { return float32(int32(uint32(b[0])<<8|uint32(b[1])<<16|uint32(b[2])<<24)>>8) / (1 << 23) }
+		sample = func(b []byte) float32 {
+			return float32(int32(uint32(b[0])<<8|uint32(b[1])<<16|uint32(b[2])<<24)>>8) / (1 << 23)
+		}
 	case format == 1 && bits == 32:
 		sample = func(b []byte) float32 { return float32(int32(binary.LittleEndian.Uint32(b))) / (1 << 31) }
 	case format == 3 && bits == 32:
