@@ -122,9 +122,12 @@ func (e *Engine) call(req request) (response, error) {
 	return res, nil
 }
 
+// crashed ends the child and reports it with its output. The output is read after stop, whose Wait finishes copying the
+// child's stderr into the tail: read before, a child that died at once could still have its last words in flight.
 func (e *Engine) crashed(err error) error {
-	last := e.c.tail.String()
+	t := e.c.tail
 	e.stop()
+	last := t.String()
 	return fmt.Errorf("the speech child stopped (%w); its last words: %s", err, last)
 }
 
