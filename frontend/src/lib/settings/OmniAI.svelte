@@ -1,9 +1,11 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { OmniAI } from "../../../bindings/omni/internal/settingsui";
   import type { OmniAIView } from "../../../bindings/omni/internal/settingsui";
   import { addressHost, toolHint, unloadsIn } from "../chat/chat";
+  import { minutesLabel } from "./choices";
 
   let page = $state<OmniAIView | null>(null);
   let error = $state("");
@@ -62,7 +64,6 @@
     }
   });
   const loadLabels: Record<string, string> = { when_asked: "When I ask", at_start: "When Omni starts" };
-  const minutesLabel = (m: number) => (m === 0 ? "Never" : m === 1 ? "1 minute" : m < 60 ? `${m} minutes` : "1 hour");
   const daysLabel = (d: number) => (d === 0 ? "For good" : d === 365 ? "A year" : `${d} days`);
   const contextLabel = (n: number) => `${n.toLocaleString("en-US")} tokens${n === 8192 ? " (usual)" : ""}`;
 
@@ -194,6 +195,7 @@
     {/if}
     {#if page.Error}<p class="item error">The last attempt failed: {page.Error}</p>{/if}
     {#if error}<p class="item error">{error}</p>{/if}
+    <Fades bind:text={error} />
   </div>
   <p class="group-note">Type <span class="mono">ask</span> in the bar.</p>
 

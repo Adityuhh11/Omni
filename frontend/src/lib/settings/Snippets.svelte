@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import type { View } from "../../../bindings/omni/internal/settingsui";
 
@@ -65,6 +66,7 @@
   <span class="mono">{"{{"}</span> writes a brace.
 </p>
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 
 <style>
   .top {

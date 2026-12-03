@@ -3,9 +3,13 @@ package sidecar
 import (
 	"context"
 	"io"
+	"log"
 	"os/exec"
 	"syscall"
 )
+
+// niceBelowNormal is the nice value the engine and the chat model's server run at.
+const niceBelowNormal = 10
 
 type execProcess struct {
 	cmd  *exec.Cmd
@@ -31,8 +35,8 @@ func (p *execProcess) Kill() error {
 	return nil
 }
 
-// ExecStarter runs a program (the engine, or the chat model's server) as a child process with its output sent to output, in
-// a process group of its own that the reaper knows (KillWithLauncher).
+// ExecStarter runs a program (the engine, or the chat model's server) as a child process below normal priority with its output
+// sent to output, in a process group of its own that the reaper knows (KillWithLauncher).
 func ExecStarter(_ context.Context, spec Spec, output io.Writer) (Process, error) {
 	cmd := exec.Command(spec.Exe, spec.Args...)
 	cmd.Dir, cmd.Env = spec.Dir, spec.Env
@@ -42,5 +46,10 @@ func ExecStarter(_ context.Context, spec Spec, output io.Writer) (Process, error
 		return nil, err
 	}
 	watch(cmd.Process.Pid)
+	// Below the launcher, as on Windows: a model loading or indexing never takes the processor from the bar. Set on the group
+	// before the interpreter has started anything; what it starts later inherits it.
+	if err := syscall.Setpriority(syscall.PRIO_PGRP, cmd.Process.Pid, niceBelowNormal); err != nil {
+		log.Printf("engine: could not lower its priority: %v", err)
+	}
 	return &execProcess{cmd: cmd, pgid: cmd.Process.Pid}, nil
 }

@@ -1,8 +1,10 @@
 /**
- * The safety net for every window: a script error nobody expected shows a short message in the window instead of
- * leaving it blank or stuck. The error itself goes to the console; what the person sees is in plain words.
+ * The safety net for every window: a script error nobody expected shows a short message in the window for a few seconds instead of
+ * leaving it blank or stuck. The person is told that something went wrong; the error, with the window it came from, goes to the log
+ * behind a code a developer can search for (docs/ERRORS.md).
  */
 import { Service as Status } from "../../bindings/omni/internal/status";
+import { notify } from "./notice";
 
 /** What went wrong as text: an error's stack when it has one. */
 function describe(error: unknown): string {
@@ -10,7 +12,12 @@ function describe(error: unknown): string {
   return String(error);
 }
 
-const MESSAGE = "Something went wrong. Try again; if it keeps happening, the details are in the log (Settings, About).";
+/** Which window this page is: "settings", "chat", ... and "search" for the search bar. */
+function windowName(): string {
+  return location.hash.replace(/^#/, "").split(/[/?]/)[0] || "search";
+}
+
+const MESSAGE = "Something went wrong. Try again.";
 
 let place: ((message: string) => void) | null = null;
 
@@ -23,34 +30,13 @@ export function showUnexpectedIn(show: (message: string) => void) {
 }
 
 export function catchUnexpected() {
-  let shown: HTMLElement | null = null;
-
   const show = (error: unknown) => {
     // A browser notice, not a failure: layout settled over two frames instead of one.
     if (typeof error === "string" && error.startsWith("ResizeObserver loop")) return;
     console.error(error);
-    Status.PageError(describe(error)).catch(() => {}); // the log is where the message says the details are
+    Status.PageError(`[page.unexpected] ${windowName()}: ${describe(error)}`).catch(() => {});
     if (place) return place(MESSAGE);
-    if (shown) return;
-    const note = document.createElement("div");
-    note.setAttribute("role", "alert");
-    note.style.cssText =
-      "position:fixed;left:12px;right:12px;bottom:12px;z-index:99;display:flex;align-items:center;gap:12px;padding:10px 12px;" +
-      "border:1px solid var(--line);border-radius:10px;background:var(--plate);color:var(--danger);font:500 12.5px/1.4 var(--sans)";
-    const text = document.createElement("span");
-    text.style.flex = "1";
-    text.textContent = MESSAGE;
-    const dismiss = document.createElement("button");
-    dismiss.type = "button";
-    dismiss.textContent = "Dismiss";
-    dismiss.style.cssText = "border:0;background:transparent;color:var(--text-2);font:inherit;cursor:pointer";
-    dismiss.onclick = () => {
-      note.remove();
-      shown = null;
-    };
-    note.append(text, dismiss);
-    document.body.append(note);
-    shown = note;
+    notify(MESSAGE, { log: true }); // nothing in it says what to do; the log does
   };
 
   window.addEventListener("error", (e) => show(e.error ?? e.message));
@@ -66,7 +52,7 @@ function watchStalls() {
   new PerformanceObserver((list) => {
     for (const task of list.getEntries()) {
       if (task.duration < STALL_MS) continue;
-      Status.PageError(`stalled ${Math.round(task.duration)} ms (${location.pathname}${location.hash})`).catch(() => {});
+      Status.PageError(`[page.stall] ${windowName()}: ${Math.round(task.duration)} ms`).catch(() => {});
     }
   }).observe({ type: "longtask" });
 }

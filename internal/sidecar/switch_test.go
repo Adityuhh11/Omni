@@ -2,7 +2,9 @@ package sidecar
 
 import (
 	"context"
+	"io"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 )
@@ -70,5 +72,84 @@ func TestAnEngineThatGaveUpIsStartedAgainByOn(t *testing.T) {
 	waitFor(t, sup, StateReady)
 	if engine.starts() != 2 {
 		t.Fatalf("started %d times, want 2", engine.starts())
+	}
+}
+
+// slowKill holds every Kill until released, as a process tree that takes a while to end does, and counts the processes alive.
+type slowKill struct {
+	inner          Starter
+	killing        chan struct{} // receives when a Kill begins
+	release        chan struct{}
+	mu             sync.Mutex
+	alive, maxLive int
+}
+
+type slowProc struct {
+	Process
+	s *slowKill
+}
+
+func (s *slowKill) start(ctx context.Context, spec Spec, out io.Writer) (Process, error) {
+	p, err := s.inner(ctx, spec, out)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.alive++
+	s.maxLive = max(s.maxLive, s.alive)
+	s.mu.Unlock()
+	return slowProc{p, s}, nil
+}
+
+func (p slowProc) Kill() error {
+	p.s.killing <- struct{}{}
+	<-p.s.release
+	p.s.mu.Lock()
+	p.s.alive--
+	p.s.mu.Unlock()
+	return p.Process.Kill()
+}
+
+// On while Off is still ending the engine (the on-demand idle check against a search, an install finishing against the
+// setting): the old process ends before a new one starts, and the switch ends up on.
+func TestOnWhileOffIsStoppingTheEngineStartsItAfterwards(t *testing.T) {
+	engine := &fakeEngine{scripts: []script{{}}}
+	slow := &slowKill{inner: engine.start, killing: make(chan struct{}), release: make(chan struct{})}
+	sup, err := New(Options{
+		Python: "python", Start: slow.start,
+		Backoff: func(int) time.Duration { return 2 * time.Millisecond }, Poll: 5 * time.Millisecond, StartupTimeout: 5 * time.Second,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	w := NewSwitch(ctx, sup)
+	t.Cleanup(func() {
+		cancel()
+		go func() {
+			for range slow.killing {
+			}
+		}()
+		close(slow.release)
+		w.Wait()
+	})
+	w.On()
+	waitFor(t, sup, StateReady)
+
+	offDone := make(chan struct{})
+	go func() { w.Off(); close(offDone) }()
+	<-slow.killing
+	onDone := make(chan struct{})
+	go func() { w.On(); close(onDone) }()
+	time.Sleep(50 * time.Millisecond) // time for a second run to start, if On does not wait for Off
+	slow.release <- struct{}{}
+	<-offDone
+	<-onDone
+
+	waitFor(t, sup, StateReady)
+	slow.mu.Lock()
+	defer slow.mu.Unlock()
+	if slow.maxLive > 1 {
+		t.Fatalf("%d engines ran at once on one port and one index", slow.maxLive)
 	}
 }

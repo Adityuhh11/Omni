@@ -22,12 +22,13 @@ from pathlib import Path
 from types import TracebackType
 from typing import Self
 
-import av
 import numpy as np
 
 from omni_memory.chunking.common import ChunkingError, locator_json, sha256_hex
 from omni_memory.embedding.base import AUDIO_RATE, MAX_AUDIO_SECONDS
 from omni_memory.types import Chunk, ChunkKind
+
+# PyAV (`av`) is imported where a file is opened, not here: see video.py.
 
 WINDOW = MAX_AUDIO_SECONDS * AUDIO_RATE  # samples
 STRIDE = 15 * AUDIO_RATE
@@ -55,6 +56,8 @@ class AudioTrack:
     def __init__(self, path: Path) -> None:
         # Any failure to open is this file's problem (an odd container, a legacy metadata encoding,
         # whatever the decoder raises), so it is a ChunkingError and the file keeps its name chunk.
+        import av
+
         try:
             self._container = av.open(str(path))
         except Exception as error:
@@ -79,6 +82,8 @@ class AudioTrack:
 
     def _samples(self) -> Iterator[np.ndarray]:
         """The track as float32 mono at `AUDIO_RATE`, frame by frame."""
+        import av
+
         assert self._stream is not None
         resampler = av.AudioResampler(format="flt", layout="mono", rate=AUDIO_RATE)
         try:

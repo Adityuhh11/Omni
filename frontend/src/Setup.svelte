@@ -3,8 +3,8 @@
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
   import { Window } from "@wailsio/runtime";
-  import { OmniAI, Service as Settings } from "../bindings/omni/internal/settingsui";
-  import type { OmniAIView, SearchView, View } from "../bindings/omni/internal/settingsui";
+  import { Dictation, OmniAI, Service as Settings } from "../bindings/omni/internal/settingsui";
+  import type { DictationView, OmniAIView, SearchView, View } from "../bindings/omni/internal/settingsui";
   import Card from "./lib/Card.svelte";
   import RoundButton from "./lib/RoundButton.svelte";
   import "./lib/settings/forms.css";
@@ -14,6 +14,7 @@
   import FilesStep from "./lib/setup/FilesStep.svelte";
   import Hotkey from "./lib/setup/Hotkey.svelte";
   import Look from "./lib/setup/Look.svelte";
+  import Models from "./lib/setup/Models.svelte";
   import Welcome from "./lib/setup/Welcome.svelte";
 
   let step = $state<Step>("welcome");
@@ -22,6 +23,7 @@
   let view = $state<View | null>(null);
   let search = $state<SearchView | null>(null);
   let ai = $state<OmniAIView | null>(null);
+  let dictation = $state<DictationView | null>(null);
   let fileError = $state("");
   let content = $state<HTMLElement>();
 
@@ -37,15 +39,18 @@
   const refreshAI = async () => {
     ai = await OmniAI.View();
   };
+  const refreshDictation = async () => {
+    dictation = await Dictation.View();
+  };
   const refresh = async () => {
-    [view, search, ai] = await Promise.all([Settings.View(), Settings.Search(), OmniAI.View()]);
+    [view, search, ai, dictation] = await Promise.all([Settings.View(), Settings.Search(), OmniAI.View(), Dictation.View()]);
   };
 
   // While a download runs the guide asks every second how it is going; the footer shows it on every screen.
   onMount(() => {
     document.documentElement.dataset.surface = "card";
     refresh();
-    const timer = setInterval(() => Promise.all([refreshSearch(), refreshAI()]), 1000);
+    const timer = setInterval(() => Promise.all([refreshSearch(), refreshAI(), refreshDictation()]), 1000);
     return () => clearInterval(timer);
   });
 
@@ -102,6 +107,9 @@
     if (ai?.Installing) {
       out.push({ text: `Downloading Omni AI${ai.Total > 0 ? ` · ${mb(ai.Done)} of ${mb(ai.Total)} MB` : ""}`, problem: false });
     }
+    if (dictation?.Installing) {
+      out.push({ text: `Downloading dictation${dictation.Total > 0 ? ` · ${mb(dictation.Done)} of ${mb(dictation.Total)} MB` : ""}`, problem: false });
+    }
     return out;
   });
 
@@ -131,9 +139,11 @@
             {:else if step === "hotkey"}
               <Hotkey {view} />
             {:else if step === "look"}
-              <Look {view} />
+              <Look {view} onsaved={refresh} />
+            {:else if step === "models"}
+              <Models {ai} {dictation} {refreshAI} {refreshDictation} />
             {:else if step === "features"}
-              <Features {search} {ai} {fileError} {refreshAI} onenable={enable} onchoose={() => chooseFolder(Settings.ChooseDataFolder)} onreset={() => chooseFolder(Settings.UseDefaultDataFolder)} />
+              <Features {search} {fileError} onenable={enable} onchoose={() => chooseFolder(Settings.ChooseDataFolder)} onreset={() => chooseFolder(Settings.UseDefaultDataFolder)} />
             {:else if step === "files"}
               <FilesStep {search} {refresh} {refreshSearch} />
             {:else}

@@ -52,7 +52,8 @@ type Timer struct {
 	notify sync.Mutex
 
 	mu       sync.Mutex
-	gen      int // changes whenever a period starts or the timer stops, so a decision made earlier can tell it is out of date
+	running  chan struct{} // closed while a period counts down; WhenRunning
+	gen      int           // changes whenever a period starts or the timer stops, so a decision made earlier can tell it is out of date
 	active   bool
 	paused   bool
 	finished bool
@@ -69,20 +70,47 @@ type Timer struct {
 // onFinish is called when a period ends (the beep) and onActive with whether there is a timer, each time one starts or ends (the
 // window opens and closes; it must cope with being told the same thing twice). Either may be nil.
 func New(settings func() config.Timer, onFinish func(State), onActive func(bool)) *Timer {
-	return &Timer{now: time.Now, settings: settings, onFinish: onFinish, onActive: onActive}
+	return &Timer{now: time.Now, settings: settings, onFinish: onFinish, onActive: onActive, running: make(chan struct{})}
 }
 
-// Run advances the timer until ctx ends: it notices a period that has run out even when nobody is looking at it.
+// Run advances the timer until ctx ends: it notices a period that has run out even when nobody is looking at it. With no
+// period counting down it sleeps until one starts.
 func (t *Timer) Run(ctx context.Context) {
-	tick := time.NewTicker(200 * time.Millisecond)
-	defer tick.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case <-tick.C:
+		case <-t.WhenRunning():
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(200 * time.Millisecond):
 			t.advance()
 		}
+	}
+}
+
+// WhenRunning is closed while a period counts down (not paused, not finished), so a loop that only matters then can wait on it.
+func (t *Timer) WhenRunning() <-chan struct{} {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.running
+}
+
+// markLocked brings WhenRunning in line with the state; every change of active, paused or finished calls it.
+func (t *Timer) markLocked() {
+	closed := false
+	select {
+	case <-t.running:
+		closed = true
+	default:
+	}
+	switch now := t.active && !t.paused && !t.finished; {
+	case now && !closed:
+		close(t.running)
+	case !now && closed:
+		t.running = make(chan struct{})
 	}
 }
 
@@ -134,6 +162,7 @@ func (t *Timer) startLocked(phase Phase, label string, d time.Duration, round, r
 	t.phase, t.label, t.total, t.round, t.rounds = phase, label, d, round, rounds
 	t.deadline = t.now().Add(d).Round(0)
 	t.left = 0
+	t.markLocked()
 }
 
 // sync tells the window whether there is a timer, as it is now.
@@ -153,6 +182,7 @@ func (t *Timer) Pause() {
 	if t.active && !t.paused && !t.finished {
 		t.left = max(0, t.deadline.Sub(t.now()))
 		t.paused = true
+		t.markLocked()
 	}
 }
 
@@ -163,6 +193,7 @@ func (t *Timer) Resume() {
 	if t.active && t.paused {
 		t.deadline = t.now().Add(t.left).Round(0)
 		t.paused = false
+		t.markLocked()
 	}
 }
 
@@ -172,6 +203,7 @@ func (t *Timer) Stop() {
 	was := t.active
 	t.gen++
 	t.active, t.paused, t.finished = false, false, false
+	t.markLocked()
 	t.mu.Unlock()
 	if was {
 		t.sync()
@@ -224,6 +256,7 @@ func (t *Timer) advance() {
 		return
 	}
 	t.finished = true
+	t.markLocked()
 	finished := t.stateLocked()
 	gen := t.gen
 	phase, label, d, round, more := t.followingLocked()

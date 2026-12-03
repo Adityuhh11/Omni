@@ -15,6 +15,7 @@ import (
 	"omni/internal/config"
 	"omni/internal/enginesetup"
 	"omni/internal/indexing"
+	"omni/internal/problem"
 	"omni/internal/settings"
 	"omni/internal/sidecar"
 	"omni/internal/update"
@@ -216,7 +217,7 @@ func (s *Service) SaveGeneral(hotkey, browser, searchURL string) string {
 // SetAutostart makes the launcher start (or not) when the user signs in.
 func (s *Service) SetAutostart(on bool) string {
 	if err := s.o.SetAutostart(on); err != nil {
-		return err.Error()
+		return problem.Report("settingsui", "change whether Omni starts when you sign in", err)
 	}
 	return ""
 }
@@ -286,7 +287,7 @@ func (s *Service) ForgetUsage() string {
 		return "not available"
 	}
 	if err := s.o.ForgetUsage(); err != nil {
-		return err.Error()
+		return problem.Report("settingsui", "forget the launches", err)
 	}
 	return ""
 }

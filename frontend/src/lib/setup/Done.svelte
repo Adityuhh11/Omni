@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import type { SearchView, View } from "../../../bindings/omni/internal/settingsui";
   import { duration } from "../format";
@@ -114,6 +115,8 @@
   </div>
 {/if}
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
+{#if files}<p class="help again">Once your files are indexed, Settings, File search can open a map of them: every dot is a piece of a file, and alike ones sit together.</p>{/if}
 
 <p class="help again">Open this guide again from the Omni icon, or in Settings, About.</p>
 

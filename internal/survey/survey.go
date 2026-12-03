@@ -7,6 +7,7 @@ package survey
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
 	"slices"
 	"strings"
@@ -55,7 +56,7 @@ type Manager struct {
 	engine Engine
 	ready  func() bool
 
-	poll  time.Duration // between checks for an engine that is not up yet
+	poll  time.Duration // between looks for work when nothing woke it: a failed folder's retry is due
 	retry time.Duration // before asking again after a failure
 
 	wake chan struct{}
@@ -68,7 +69,7 @@ type Manager struct {
 
 // New returns a manager; ready says whether the engine can answer.
 func New(engine Engine, ready func() bool) *Manager {
-	return &Manager{engine: engine, ready: ready, poll: time.Second, retry: 30 * time.Second, wake: make(chan struct{}, 1), results: map[string]entry{}}
+	return &Manager{engine: engine, ready: ready, poll: 30 * time.Second, retry: 30 * time.Second, wake: make(chan struct{}, 1), results: map[string]entry{}}
 }
 
 // Set replaces the folders to count and the folders inside them to leave out. A folder already counted with the same
@@ -82,6 +83,11 @@ func (m *Manager) Set(roots, exclude []string) {
 		}
 	}
 	m.mu.Unlock()
+	m.Wake()
+}
+
+// Wake makes the manager look for work now; the caller says so when the engine's state changes, so it need not poll for it.
+func (m *Manager) Wake() {
 	select {
 	case m.wake <- struct{}{}:
 	default:
@@ -156,7 +162,8 @@ func (m *Manager) Run(ctx context.Context) {
 				m.store(root, exclude, Result{State: Unavailable})
 			case err != nil:
 				failedAt[root] = time.Now()
-				m.store(root, exclude, Result{State: Failed, Message: err.Error()})
+				log.Printf("survey %s: %v", root, err)
+				m.store(root, exclude, Result{State: Failed, Message: sidecar.Explain(err)})
 			default:
 				m.store(root, exclude, Result{State: Done, Survey: survey})
 			}

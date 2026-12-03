@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { Calendar } from "../../../bindings/omni/internal/settingsui";
@@ -14,6 +15,7 @@
   let confirming = $state("");
   let error = $state("");
   let help = $state(false);
+  let own = $state(0);
 
   // Where each service keeps a calendar's subscription address. Google's page for one calendar needs its id, so its link
   // opens the settings and the steps say the rest.
@@ -42,6 +44,7 @@
 
   const refresh = async () => {
     feeds = (await Calendar.View()) ?? [];
+    own = await Calendar.OwnEvents();
   };
   onMount(() => {
     refresh();
@@ -123,6 +126,21 @@
   {/if}
 </div>
 
+<h3 class="group-title">Omni's calendar</h3>
+<div class="group">
+  <div class="item">
+    <span class="who">
+      <span class="dot own" aria-hidden="true"></span>
+      <span class="text">
+        <span class="name">Omni</span>
+        <span class="sub">{own === 0 ? "No events yet: make one in the calendar" : own === 1 ? "1 event made in Omni" : `${own} events made in Omni`}</span>
+      </span>
+    </span>
+    <button type="button" class="btn" disabled={own === 0} onclick={async () => (error = await Calendar.Export())}>Export .ics</button>
+  </div>
+</div>
+<p class="group-note">To see these in Google Calendar, export them, then in Google Calendar open Settings, Import &amp; export, and import the file. It is a copy: export again after you change events in Omni.</p>
+
 <h3 class="group-title">Add a calendar</h3>
 <form class="group" onsubmit={(e) => { e.preventDefault(); add(); }}>
   <div class="item">
@@ -158,7 +176,8 @@
   {/if}
 </form>
 {#if error}<p class="error">{error}</p>{/if}
-<p class="group-note">Read only: Omni shows your calendars and changes nothing. Anyone with an address can read that calendar, so it never goes in a file.</p>
+<Fades bind:text={error} />
+<p class="group-note">Subscribed calendars are read only: change their events where they came from. Anyone with an address can read that calendar, so it never goes in a file.</p>
 {#if isMac}
   <p class="group-note">Calendars in the Mac's Calendar app are not read by themselves yet: add each one here by its address.</p>
 {/if}
@@ -175,6 +194,9 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
+  }
+  .dot.own {
+    background: var(--chrome);
   }
   .sub.problem {
     color: var(--danger);

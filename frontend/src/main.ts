@@ -1,6 +1,7 @@
 import "./theme.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
+import Notices from "./lib/Notices.svelte";
 import { catchUnexpected } from "./lib/oops";
 import { followLook } from "./lib/theme";
 
@@ -17,6 +18,7 @@ setLineWidth();
 window.addEventListener("resize", setLineWidth);
 
 const target = document.getElementById("app")!;
+mount(Notices, { target: document.body }); // the notes of a failure (lib/notice.ts), in every window
 if (location.hash.startsWith("#setup")) {
   import("./Setup.svelte").then(({ default: Setup }) => mount(Setup, { target }));
 } else if (location.hash.startsWith("#notes-history")) {
@@ -29,6 +31,10 @@ if (location.hash.startsWith("#setup")) {
   import("./Calendar.svelte").then(({ default: Calendar }) => mount(Calendar, { target }));
 } else if (location.hash.startsWith("#map")) {
   import("./IndexMap.svelte").then(({ default: IndexMap }) => mount(IndexMap, { target }));
+} else if (location.hash.startsWith("#pill")) {
+  import("./Pill.svelte").then(({ default: Pill }) => mount(Pill, { target }));
+} else if (location.hash.startsWith("#dictation-history")) {
+  import("./DictationHistory.svelte").then(({ default: DictationHistory }) => mount(DictationHistory, { target }));
 } else if (location.hash.startsWith("#timer")) {
   import("./Timer.svelte").then(({ default: Timer }) => mount(Timer, { target }));
 } else if (location.hash.startsWith("#settings")) {

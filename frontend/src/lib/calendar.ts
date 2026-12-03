@@ -104,3 +104,45 @@ export function notesMarkdown(notes: string): string {
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** A day as an `<input type="date">` holds it ("2026-12-03"), in local time. */
+export const dateValue = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+/** A time of day as an `<input type="time">` holds it ("09:30"). */
+export const timeValue = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
+/** The moment a date input and a time input name together, in local time; an invalid date when either is empty. */
+export function fromValues(date: string, time = "00:00"): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  const [h, min] = time.split(":").map(Number);
+  return date && time ? new Date(y, m - 1, d, h, min) : new Date(NaN);
+}
+
+/** An event's fields as the editor shows them. An all-day event's end is its last day, not the midnight after it. */
+export type Fields = { title: string; location: string; notes: string; allDay: boolean; startDate: string; startTime: string; endDate: string; endTime: string };
+
+export function fieldsOf(e: { title: string; location: string; notes: string; start: Date; end: Date; allDay: boolean }): Fields {
+  const last = e.allDay ? new Date(e.end.getTime() - 1) : e.end;
+  return { title: e.title, location: e.location, notes: e.notes, allDay: e.allDay, startDate: dateValue(e.start), startTime: timeValue(e.start), endDate: dateValue(last), endTime: timeValue(e.end) };
+}
+
+/** The start and end the fields name, or the reason they name none. */
+export function spanOf(f: Fields): { start: Date; end: Date } | string {
+  const start = fromValues(f.startDate, f.allDay ? "00:00" : f.startTime);
+  let end = fromValues(f.endDate, f.allDay ? "00:00" : f.endTime);
+  if (isNaN(start.getTime()) || isNaN(end.getTime())) return "Choose when it starts and ends";
+  if (f.allDay) end = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1);
+  return end > start ? { start, end } : "It must end after it starts";
+}
+
+/** The fields after the start moved, the end moved with it, so the event keeps its length. */
+export function moveStart(f: Fields, startDate: string, startTime: string): Fields {
+  const before = spanOf(f);
+  const next = { ...f, startDate, startTime };
+  const start = fromValues(startDate, f.allDay ? "00:00" : startTime);
+  if (typeof before === "string" || isNaN(start.getTime())) return next;
+  const end = new Date(start.getTime() + (before.end.getTime() - before.start.getTime()));
+  return { ...next, ...(f.allDay ? { endDate: dateValue(new Date(end.getTime() - 1)) } : { endDate: dateValue(end), endTime: timeValue(end) }) };
+}

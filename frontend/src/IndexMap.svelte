@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "./lib/Fades.svelte";
   import { onMount } from "svelte";
   import { Service as Atlas } from "../bindings/omni/internal/atlas";
   import type { View } from "../bindings/omni/internal/atlas";
@@ -591,6 +592,7 @@
   {/if}
 
   {#if problem}<p class="problem floating" role="alert">{problem}</p>{/if}
+  <Fades bind:text={problem} />
 </main>
 </Card>
 

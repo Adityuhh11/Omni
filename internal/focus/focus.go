@@ -10,6 +10,7 @@ package focus
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"runtime"
 	"strings"
@@ -36,7 +37,9 @@ type probe interface {
 // Guard hides what is listed while Focusing says a focus period runs.
 type Guard struct {
 	Focusing func() bool
-	Rules    func() config.Timer
+	// Running, if set, is closed while any timer counts down: the guard sleeps on it instead of reading the clock every second.
+	Running func() <-chan struct{}
+	Rules   func() config.Timer
 	// OnBlock is told what rule hid a window ("youtube.com"), after it was hidden.
 	OnBlock func(rule string)
 	Logf    func(format string, args ...any)
@@ -48,7 +51,7 @@ type Guard struct {
 // foreground window would react at once, if a second ever matters.
 const interval = time.Second
 
-// Run watches until ctx ends. Outside a focus period it does nothing but read the clock.
+// Run watches until ctx ends. Outside a focus period it does nothing: with no timer running it sleeps.
 func (g *Guard) Run(ctx context.Context) {
 	runtime.LockOSThread() // UI Automation is a COM object, bound to the thread that made it
 	defer runtime.UnlockOSThread()
@@ -65,6 +68,13 @@ func (g *Guard) Run(ctx context.Context) {
 	tick := time.NewTicker(interval)
 	defer tick.Stop()
 	for {
+		if g.Running != nil {
+			select {
+			case <-ctx.Done():
+				return
+			case <-g.Running():
+			}
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -97,6 +107,27 @@ func (g *Guard) Run(ctx context.Context) {
 			g.OnBlock(rule)
 		}
 	}
+}
+
+// Where is the window in front as dictation records it: the program ("zen.exe", "WhatsApp") and, for a browser, the site
+// it shows ("mail.google.com"), or "" when there is none or it cannot be read.
+type Where struct{ App, Site string }
+
+// Look reads the window in front once. It takes tens of milliseconds for a browser (UI Automation, or AppleScript on a
+// Mac), so it is never called on a path that must be quick.
+func Look() (Where, error) {
+	runtime.LockOSThread() // UI Automation is a COM object, bound to the thread that made it
+	defer runtime.UnlockOSThread()
+	p, err := newProbe()
+	if err != nil {
+		return Where{}, fmt.Errorf("look at the window in front: %w", err)
+	}
+	defer p.close()
+	f, err := p.front()
+	if err != nil {
+		return Where{}, fmt.Errorf("look at the window in front: %w", err)
+	}
+	return Where{App: f.app, Site: hostOf(f.url)}, nil
 }
 
 // blocked says which rule, if any, the window in front breaks.

@@ -14,9 +14,13 @@ import (
 type Event struct {
 	// ID is the feed's place in the list, its uid and the occurrence's start: each repetition of a meeting is its own event, and
 	// one invite in two calendars is two.
-	ID       string
+	ID string
+	// UID is the event's own id in its calendar, the same for each repetition.
+	UID      string
 	Calendar string // the name of the feed it came from
 	Color    int    // the feed's place in the list, which picks its colour on the page
+	// Own marks an event of Omni's calendar: the window can change it, and draws it in the accent.
+	Own      bool
 	Title    string
 	Location string
 	Notes    string
@@ -52,7 +56,7 @@ func expand(events []vevent, calendar string, color int, from, to time.Time) []E
 		}
 		seen[id] = true
 		out = append(out, Event{
-			ID: id, Calendar: calendar, Color: color, Title: e.summary, Location: e.location,
+			ID: id, UID: e.uid, Calendar: calendar, Color: color, Title: e.summary, Location: e.location,
 			Notes: e.description, Start: start, End: end, AllDay: e.allDay, Join: joinLink(e.url, e.location, e.description),
 		})
 	}

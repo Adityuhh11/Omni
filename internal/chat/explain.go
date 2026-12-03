@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+
+	"omni/internal/problem"
 )
 
 // Explain says in a sentence what went wrong with the model and what to do, for the window. The raw error goes to the log.
@@ -22,9 +24,12 @@ func Explain(err error) string {
 	case connectionLost(err):
 		return "The model stopped answering. Ask again and Omni starts it again."
 	case strings.Contains(text, "not ready after"), strings.Contains(text, "stopped while starting"), strings.Contains(text, "start the model server"):
-		return "The model did not start. The details are in the log (Settings, About)."
+		return "The model did not start. Try again; if it keeps failing, restart Omni."
 	}
-	return "Something went wrong with the model. The details are in the log (Settings, About)."
+	if _, say := problem.Explain(err); say != "" {
+		return say
+	}
+	return "Something went wrong with the model. Try again."
 }
 
 // outOfMemory reports an error that says the graphics card ran out of memory or was lost.

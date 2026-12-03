@@ -11,6 +11,7 @@
   import AIApps from "./lib/settings/AIApps.svelte";
   import CalendarSettings from "./lib/settings/CalendarSettings.svelte";
   import Clipboard from "./lib/settings/Clipboard.svelte";
+  import DictationSettings from "./lib/settings/Dictation.svelte";
   import FileSearch from "./lib/settings/FileSearch.svelte";
   import General from "./lib/settings/General.svelte";
   import OmniAI from "./lib/settings/OmniAI.svelte";
@@ -30,6 +31,7 @@
     { id: "calendar", label: "Calendar", icon: "calendar" },
     { id: "search", label: "File search", icon: "search", heading: "Intelligence" },
     { id: "omni-ai", label: "Omni AI", icon: "spark" },
+    { id: "dictation", label: "Dictation", icon: "mic" },
     { id: "ai-apps", label: "AI apps", icon: "link" },
     { id: "about", label: "About", icon: "info", heading: "" },
   ] as const;
@@ -96,6 +98,8 @@
             <Clipboard />
           {:else if section === "omni-ai"}
             <OmniAI />
+          {:else if section === "dictation"}
+            <DictationSettings />
           {:else if section === "ai-apps"}
             <AIApps />
           {:else if section === "calendar"}

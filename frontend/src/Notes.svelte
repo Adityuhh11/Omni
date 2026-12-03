@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "./lib/Fades.svelte";
   import { onMount, tick } from "svelte";
   import { Browser, Window } from "@wailsio/runtime";
   import { Service as Notes } from "../bindings/omni/internal/notes";
@@ -207,6 +208,7 @@
     </div>
   </header>
   {#if problem}<p class="error pad">{problem}</p>{/if}
+  <Fades bind:text={problem} />
   {#if editing}
     {#key editing.key}
       <Editor

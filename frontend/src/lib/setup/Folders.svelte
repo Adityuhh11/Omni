@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import type { FolderChoice, SearchView } from "../../../bindings/omni/internal/settingsui";
@@ -85,6 +86,7 @@
 
 <div><button type="button" class="btn" onclick={add}>Add folder...</button></div>
 {#if error}<p class="error">{error}</p>{/if}
+<Fades bind:text={error} />
 <p class="help note">Omni only reads files: it never changes, moves or uploads them. Secrets such as <span class="mono">.env</span> files and keys are never read.</p>
 
 <style>

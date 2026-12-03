@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net/url"
 	"omni/internal/atomicfile"
+	"omni/internal/holdkey"
 	"os"
 	"path/filepath"
 	"slices"
@@ -60,6 +61,8 @@ type Config struct {
 	Chat Chat `toml:"chat"`
 	// Calendar is the calendars shown read-only in the calendar window and the bar (internal/calendar).
 	Calendar Calendar `toml:"calendar"`
+	// Dictation is speaking text into whatever has the cursor (internal/dictation).
+	Dictation Dictation `toml:"dictation"`
 	// Snippets are texts kept to be pasted from the bar (internal/snippets).
 	Snippets []Snippet `toml:"snippet,omitempty"`
 	// Shortcuts are hotkeys that each run one row of the bar from anywhere: an app, a script, a settings page.
@@ -184,6 +187,34 @@ type Clipboard struct {
 	Hotkey string `toml:"hotkey,omitempty"`
 }
 
+// Dictation holds the settings of dictation.
+type Dictation struct {
+	// Enabled switches dictation on: its key is watched and the microphone set up. Off until the person turns it on.
+	Enabled bool `toml:"enabled"`
+	// Model is the speech model, by id: one of DictationModels.
+	Model string `toml:"model"`
+	// Device is where the model runs: "auto" (the graphics card if there is one) or "cpu".
+	Device string `toml:"device"`
+	// Key is the chord held to talk or tapped to talk hands-free ("Ctrl+Win", "RightAlt", "Ctrl+F9").
+	Key string `toml:"key"`
+	// UnloadAfterMinutes is how long the model stays in memory after the last dictation; 0 means it is never unloaded.
+	UnloadAfterMinutes int `toml:"unload_after_minutes"`
+	// KeepHistory saves what was dictated, where and when, to be searched later; off, nothing is kept.
+	KeepHistory bool `toml:"keep_history"`
+	// HistoryDays deletes dictations older than this; 0 keeps them for good.
+	HistoryDays int `toml:"history_days"`
+	// API serves the speech model to programs on this computer at 127.0.0.1:APIPort, in the shape of OpenAI's transcription
+	// API (internal/speechapi), behind a key kept in the credential store. Off until the person turns it on.
+	API     bool `toml:"api"`
+	APIPort int  `toml:"api_port"`
+}
+
+// DictationModels are the speech models' ids (internal/asr's Models, which a test there keeps in step), the default first.
+var DictationModels = []string{"parakeet-light", "parakeet", "whisper-turbo"}
+
+// DictationDevices are where the speech model may run.
+var DictationDevices = []string{"auto", "cpu"}
+
 // Notes holds the settings of the notes window.
 type Notes struct {
 	// Hotkey, if set, opens the notes from anywhere and closes them again ("Ctrl+Alt+N"). Empty means there is none.
@@ -258,6 +289,9 @@ type Search struct {
 	// Start says when the engine starts: with the launcher ("launch"), or when file search is first used and ends after it sat
 	// idle ("search"), for someone who keeps files out of the default search and wants the model's video memory back meanwhile.
 	Start string `toml:"start"`
+	// UnloadAfterMinutes is how long the engine stays up after the last file search when Start is "search": one of
+	// ChatUnloadMinutes, 0 meaning it stays until the launcher quits. Indexing in progress always keeps it.
+	UnloadAfterMinutes int `toml:"unload_after_minutes"`
 	// HoldIndexing keeps the folders from being indexed until the person presses "Start indexing": set when file search
 	// is first downloaded, so the choices below are made before any picture is embedded. A file without the key (every
 	// install made before it existed) indexes as it always did.
@@ -433,6 +467,9 @@ func (c Config) Validate() error {
 	if err := c.validateHotkeys(); err != nil {
 		return err
 	}
+	if err := c.validateDictation(); err != nil {
+		return err
+	}
 	for _, program := range c.Clipboard.Ignore {
 		if strings.TrimSpace(program) == "" {
 			return fmt.Errorf("clipboard ignore: a program name must not be empty")
@@ -453,6 +490,9 @@ func (c Config) Validate() error {
 		if !slices.Contains(choice.allowed, choice.value) {
 			return fmt.Errorf("%s %q must be one of %s", choice.name, choice.value, strings.Join(choice.allowed, ", "))
 		}
+	}
+	if !slices.Contains(ChatUnloadMinutes, c.Search.UnloadAfterMinutes) {
+		return fmt.Errorf("search unload_after_minutes %d must be one of %v", c.Search.UnloadAfterMinutes, ChatUnloadMinutes)
 	}
 	for _, limit := range []struct {
 		name          string
@@ -503,6 +543,9 @@ func (c Config) Validate() error {
 }
 
 // validateHotkeys refuses one combination for two jobs: the second job to claim it is named, so the message says which to change.
+// Dictation's key counts too: it keeps its keys from the program in front, so a hotkey with the same keys would never fire.
+// A dictation key that only begins a hotkey (Ctrl+Shift and Ctrl+Shift+V) is fine: it is cancelled at the next key, which
+// goes through, and the pill waits long enough not to show.
 func (c Config) validateHotkeys() error {
 	jobs := []struct{ name, owner, keys string }{
 		{"launcher", "the launcher's own", c.Hotkey},
@@ -519,15 +562,59 @@ func (c Config) validateHotkeys() error {
 		}
 		jobs = append(jobs, struct{ name, owner, keys string }{"shortcut", "another shortcut's", s.Keys})
 	}
-	squeeze := func(keys string) string { return strings.ToLower(strings.ReplaceAll(keys, " ", "")) }
+	jobs = append(jobs, struct{ name, owner, keys string }{"dictation", "dictation's", c.Dictation.Key})
 	for i, job := range jobs {
 		for _, earlier := range jobs[:i] {
-			if job.keys != "" && squeeze(job.keys) == squeeze(earlier.keys) {
+			if job.keys != "" && sameKeys(job.keys, earlier.keys) {
 				return fmt.Errorf("the %s hotkey %q is %s hotkey", job.name, job.keys, earlier.owner)
 			}
 		}
 	}
 	return nil
+}
+
+// sameKeys says whether two combinations hold the same keys, whatever their order, case and spelling ("Super" is Win), and
+// whichever side of a modifier one of them names (RightCtrl+D is pressed as Ctrl+D).
+func sameKeys(a, b string) bool {
+	set := func(keys string) string {
+		var parts []string
+		for _, p := range strings.Split(strings.ReplaceAll(strings.ToLower(keys), " ", ""), "+") {
+			if side := strings.TrimPrefix(strings.TrimPrefix(p, "left"), "right"); slices.Contains([]string{"ctrl", "shift", "alt", "win"}, side) {
+				p = side // not the arrow keys Left and Right
+			}
+			switch p {
+			case "control":
+				p = "ctrl"
+			case "super", "cmd", "meta", "windows":
+				p = "win"
+			case "option":
+				p = "alt"
+			}
+			parts = append(parts, p)
+		}
+		slices.Sort(parts)
+		return strings.Join(parts, "+")
+	}
+	return set(a) == set(b)
+}
+
+// validateDictation checks the dictation settings.
+func (c Config) validateDictation() error {
+	d := c.Dictation
+	switch {
+	case !slices.Contains(DictationModels, d.Model):
+		return fmt.Errorf("dictation model %q must be one of %s", d.Model, strings.Join(DictationModels, ", "))
+	case !slices.Contains(DictationDevices, d.Device):
+		return fmt.Errorf("dictation device %q must be one of %s", d.Device, strings.Join(DictationDevices, ", "))
+	case !slices.Contains(ChatUnloadMinutes, d.UnloadAfterMinutes):
+		return fmt.Errorf("dictation unload_after_minutes %d must be one of %v", d.UnloadAfterMinutes, ChatUnloadMinutes)
+	case d.HistoryDays < 0 || d.HistoryDays > maxHistoryDays:
+		return fmt.Errorf("dictation history_days %d must be between 0 and %d", d.HistoryDays, maxHistoryDays)
+	case d.APIPort < 1024 || d.APIPort > 65535:
+		return fmt.Errorf("dictation api_port %d must be between 1024 and 65535", d.APIPort)
+	}
+	_, err := holdkey.Parse(d.Key)
+	return err
 }
 
 // validateChat checks the Omni AI settings.

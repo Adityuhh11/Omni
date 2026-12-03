@@ -9,6 +9,7 @@ import (
 
 	"omni/internal/config"
 	"omni/internal/enginesetup"
+	"omni/internal/problem"
 )
 
 // Where file search keeps its files. The engine and its models (about 1.1 GB) and the index can be put on another
@@ -45,7 +46,7 @@ func (s *Service) dataFolder(cfg config.Config, installed enginesetup.State) Dat
 func (s *Service) ChooseDataFolder() string {
 	picked, err := s.o.PickFolder()
 	if err != nil {
-		return fmt.Sprintf("the folder picker failed: %v", err)
+		return problem.Report("settingsui", "open the folder picker", err)
 	}
 	if picked == "" {
 		return ""

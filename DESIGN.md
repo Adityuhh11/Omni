@@ -148,6 +148,12 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   An event opens a panel at the bottom right: the title beside a 3 px bar of its colour, then time (with "in 12 min" or "Now"),
   place and calendar as icon rows, a wide Join button tinted with the event's colour that names the service (Zoom, Google Meet,
   Teams, Webex), and the notes rendered as markdown (HTML from Google or Outlook is turned into markdown first).
+  Omni's own events are drawn in the accent (it is the person's calendar, so it wears their colour) and listed as Omni in the legend.
+  The header's round accent "+" (as in Notes), N, or a double-click on a day at a half hour makes one; the same panel becomes the
+  editor: the title as a field beside the bar, Starts and Ends as a day and a time, an All day switch, a place, notes, and Save
+  (primary), Cancel and Delete (a second press). Moving the start moves the end with it. A subscribed calendar's event says "read
+  only, change it there" and has no Edit. With no subscribed calendars the grid still shows, with one quiet line that says how to
+  make an event and links to adding a calendar.
 - **Notes** are two windows, so a note can stay small in a corner while history stays out of the way (the owner, 2026-11-26: a first
   two-pane window was too big to write in). **The note** is a small card (560 by 460 to start, down to 300 by 200, above other windows until
   unpinned): a slim header (History, a round accent "+" for a new note, Delete, Pin, Close), the note, a word count. It reopens on the
@@ -157,6 +163,23 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   held. Tables stay as written, in the mono face. **History** is a card of its own, opened from the note's History button: a round search
   field with a round accent "+", the notes under Today, Yesterday, Earlier this week and so on (title, two lines of the text, when), the
   arrow keys and Enter to open one; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
+- **Dictation pill:** one box at the bottom middle of the screen, above the taskbar: a rounded plate (no shadow) holding a dot matrix,
+  41 columns by 7 rows, every dot always there and faint, lit in the accent and drawn on a canvas (`lib/matrix.ts` for the dots,
+  `lib/wave.ts` for the motion). Listening, the middle row rests lit; the voice lights each column outward from the middle row (up fast,
+  down a little slower; the loudness' square root, past a floor and with a gain measured on a laptop microphone, so typical speech
+  fills about half the column and louder speech all of it; a lit dot swells a little, so the voice blooms), and what it said travels out to both ends, the columns
+  dimmer toward the edges, so when you stop the middle settles to the resting line while the last of it fades out. Writing it down: a band
+  of light sweeps from end to end and back. Pasted: the same box narrows to an accent check and how many words went in (or "Sent to Todo" when a dictation script took it), then it goes; a
+  failure widens it to the message with a danger edge and dot. It shows 120 ms after the key goes down (the microphone opens at once), so
+  a key that turns into another shortcut never flashes it. It never takes the keyboard. Before the matrix it was bare accent bars with no
+  plate; an accent dot with a breathing halo, a glowing capsule and a blurred blobby line were tried and dropped.
+- **Dictation settings:** the models are cards, one per model: a radio ring (dashed while not downloaded, the accent filled in for the one in
+  use), the name with neutral chips (In use, Graphics card), what it is for, and its size and accuracy. Clicking a downloaded card uses it;
+  a model not downloaded has its Download button out; everything else (Use, Download, Licence, Delete with a second press) is in the
+  card's ⋯ menu, so nothing that removes or leaves is one stray click away. A download's progress is a thin accent line along the card. The key is a hotkey field like the others' (caps and Change, Reset to Ctrl+Win): clicking it listens through the keyboard hook, so one key held alone (Right Ctrl) or Win counts, and the person holds the keys and lets go; quiet buttons beside it offer Right Ctrl, Right Alt and F8.
+- **Dictation history:** a card like the notes' history: a title with an accent mic badge, a round search field, and each dictation as a
+  tile of its own (the text whole, then a chip with the program, the site in mono, how long it was spoken and when); Copy and Delete
+  appear on the tile under the pointer. Enter copies, Delete removes.
 - **Map window:** night (`#0e0f12`) whatever the look, so every hue reads the same. Each chunk is a solid dot with a thin dark rim,
   coloured by its folder or its file type: the eight categorical hues of the dark data palette in a fixed order (validated
   on the night for colour-blind separation and contrast), grey for a ninth group on, "other" and a folder no longer

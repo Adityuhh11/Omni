@@ -13,8 +13,11 @@ export const SPEEDS: Option[] = [
 // When the search engine starts. Its model holds video memory the whole time it runs.
 export const STARTS: Option[] = [
   { id: "launch", name: "With Omni", how: "Ready the moment you search. Holds about 1.1 GB of video memory while Omni runs." },
-  { id: "search", name: "When I search for files", how: "Frees that memory until you search for a file. The first search waits while it starts, and it stops again after 10 idle minutes." },
+  { id: "search", name: "When I search for files", how: "Frees that memory until you search for a file. The first search waits while it starts, and it stops again when it has sat idle." },
 ];
+
+// An "unload it after" choice: 0 is never.
+export const minutesLabel = (m: number) => (m === 0 ? "Never" : m === 1 ? "1 minute" : m < 60 ? `${m} minutes` : "1 hour");
 
 // What each kind of file is searched by. Pictures are
 // what indexing time goes on: about 0.16 s each on a graphics card, about 5 s on a processor alone.

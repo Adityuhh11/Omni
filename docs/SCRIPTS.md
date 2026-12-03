@@ -38,6 +38,7 @@ They can be in any comment style (`#`, `//`, `REM`, `--`) within the first 30 li
 | `@omni.argument a port number` | The script takes text. Choosing it from its title types the keyword for you. |
 | `@omni.output copy` | What to do with what the script prints: `silent` (the default), `copy` (to the clipboard) or `paste` (typed into the program you were in). |
 | `@omni.tool Ends the process listening on a TCP port.` | Offers it to Omni AI with this description. See below. |
+| `@omni.dictation todo` | Sends a dictation that starts with “todo” to the script instead of pasting it; `always` sends it every dictation no other phrase claims. See below. |
 
 The text arrives as the script's first argument and as the `OMNI_INPUT` environment variable. A `.bat` or `.cmd` file gets only
 `%OMNI_INPUT%`, because `cmd.exe` would treat quotes in an argument as commands. Scripts run in your home folder with no console
@@ -57,6 +58,51 @@ A script can do anything, so by default the chat asks you before each run and sh
 in Settings turns that off for one script. The model sees what the script prints, up to 4,000 characters. Scripts are never
 offered to other AI apps through MCP. The tool's name comes from the file's name without its extension, so of two scripts called
 `port.ps1` and `port.py` only the first is offered (both stay commands in the bar).
+
+## Scripts for dictation
+
+With an `@omni.dictation` line, a script gets what you dictate before it is pasted. Its input is the text (as the first argument and
+`OMNI_INPUT`, as for any script), and **what it prints is pasted instead**. A script that prints nothing takes the dictation: nothing
+is pasted, and the pill says it was sent to the script.
+
+- `@omni.dictation todo`: a dictation that starts with the phrase goes to this script, with the rest of what you said as its input.
+  “Todo, buy milk.” gives it `buy milk.` Case and the punctuation the speech model adds are ignored; of two phrases that match, the
+  longer wins (`todo work` before `todo`).
+- `@omni.dictation always`: every other dictation goes to this script, with all of it. Use it to clean up, translate or reformat what you
+  say. If several scripts say `always`, the first by title gets it.
+
+If the script fails, what you said is pasted as it was and the pill says why. The dictation history keeps what you said, not what the
+script printed. The script has up to 60 seconds and the pill waits for it, so keep it quick.
+
+```powershell
+# @omni.title Todo
+# @omni.dictation todo
+Add-Content "$HOME\todo.txt" "- [ ] $env:OMNI_INPUT"
+```
+
+```python
+# @omni.title Shout
+# @omni.dictation always
+import sys
+print(sys.argv[1].upper())
+```
+
+## The speech model for other programs
+
+Dictation's model can transcribe for other programs too, all on this computer:
+
+- **An OpenAI-style API.** Switch on **Transcription for other programs** in Settings, Dictation. Programs on this computer can then
+  send a WAV file to `http://127.0.0.1:8178/v1/audio/transcriptions` (the port is `api_port` in `[dictation]`) with the key shown there,
+  the way OpenAI's speech-to-text is called, and get the text back: `response_format` `json` (the default), `text` or `verbose_json`.
+  Long recordings work. Convert other formats first (`ffmpeg -i in.mp3 -ar 16000 -ac 1 out.wav`). Web pages are refused.
+
+  ```sh
+  curl http://127.0.0.1:8178/v1/audio/transcriptions -H "Authorization: Bearer $OMNI_KEY" -F file=@call.wav
+  ```
+
+  An OpenAI client library works by changing its base address: `OpenAI(base_url="http://127.0.0.1:8178/v1", api_key=key)`.
+- **AI apps.** Switch on **Dictation** under Settings, AI apps, and Claude Desktop, Cursor or VS Code can call `transcribe_audio` (a WAV
+  file's path in, text out) and `search_dictations`. Omni AI's chat has the same two in its **+** menu.
 
 ## Examples
 

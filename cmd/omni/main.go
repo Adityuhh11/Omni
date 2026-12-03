@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -23,6 +24,7 @@ import (
 	"omni"
 	"omni/internal/aitools"
 	"omni/internal/apps"
+	"omni/internal/asr"
 	"omni/internal/atlas"
 	"omni/internal/autostart"
 	"omni/internal/browsers"
@@ -30,6 +32,7 @@ import (
 	"omni/internal/chat"
 	"omni/internal/clipboard"
 	"omni/internal/config"
+	"omni/internal/dictation"
 	"omni/internal/enginesetup"
 	"omni/internal/files"
 	"omni/internal/focus"
@@ -51,6 +54,7 @@ import (
 	"omni/internal/sidecar"
 	"omni/internal/snippets"
 	"omni/internal/soundoffer"
+	"omni/internal/speechapi"
 	"omni/internal/state"
 	"omni/internal/status"
 	"omni/internal/survey"
@@ -72,6 +76,13 @@ func main() {
 	}
 	if len(os.Args) == 2 && os.Args[1] == "mcp" { // an AI app started us to reach the running Omni: stdout is the protocol, no log
 		if err := runMCPRelay(); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) == 3 && os.Args[1] == asr.Command { // the launcher started us as its speech child: stdin and stdout are the protocol
+		if err := asr.Serve(os.Stdin, os.Stdout, os.Args[2]); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
@@ -233,10 +244,12 @@ func run(afterUpdate bool) error {
 		icon    *tray.Tray
 		indexer *indexing.Manager
 		engine  *sidecar.Supervisor
+		// The engine's start at launch waits engineStartDelay (startEngineLate); a file search before then starts it at once.
+		startPending atomic.Bool
 	)
 	refresh := func() {
 		search := store.Get().Search
-		icon.SetStatus(statusLine(bar.HotkeyError(), engine.Status(), indexer.Status(), search.HoldIndexing, search.Enabled && search.Start == "search"))
+		icon.SetStatus(statusLine(bar.HotkeyError(), engine.Status(), indexer.Status(), search.HoldIndexing, search.Enabled && (search.Start == "search" || startPending.Load())))
 		icon.SetPaused(indexer.Status().Paused)
 	}
 	layout, err := enginesetup.Locate(cfg.Search.DataDir)
@@ -251,6 +264,7 @@ func run(afterUpdate bool) error {
 	// switched on, which starts the engine (the store's subscriber below).
 	var engineSwitch *sidecar.Switch // set below; an install that ends before the app has started finds it nil
 	var demand *sidecar.OnDemand     // set below with the switch; nil until then
+	var surveys *survey.Manager      // set below, before the engine runs
 	// wake starts the engine for what the person just asked of file search, when it starts on demand (and does nothing otherwise).
 	wake := func() {
 		if demand != nil {
@@ -278,17 +292,30 @@ func run(afterUpdate bool) error {
 			l := setup.Layout()
 			return l.App(), l.Python(), l.Env()
 		},
-		Log: log.Writer(), OnChange: func(sidecar.Status) { refresh() },
+		Log: log.Writer(), OnChange: func(sidecar.Status) {
+			refresh()
+			if surveys != nil {
+				surveys.Wake() // the engine may now be able to count
+			}
+		},
 	})
 	if err != nil {
 		return err
 	}
+	var wasStopped atomic.Bool // indexing was paused, on battery or outside its hours at the last report
 	indexer = indexing.New(engine.Client(), cfg.Roots,
 		// A first download waits for "Start indexing" so the choices come before any picture is embedded.
 		func() bool { return engine.Status().State == sidecar.StateReady && !store.Get().Search.HoldIndexing },
-		func(indexing.Status) { refresh() })
+		func(indexing.Status) {
+			refresh()
+			st := indexer.Status() // with the pause, which the manager's own reports leave out
+			// A stopped job does not keep an on-demand engine, so going on again needs it: the sync waits for it.
+			if wasStopped.Swap(indexingStopped(st)) && !indexingStopped(st) && st.State == indexing.Waiting {
+				wake()
+			}
+		})
 	// Counting folders needs no model (POST /survey answers while it loads), so the guide's estimates need not wait for it.
-	surveys := survey.New(engine.Client(), func() bool {
+	surveys = survey.New(engine.Client(), func() bool {
 		state := engine.Status().State
 		return state == sidecar.StateReady || state == sidecar.StateWarming
 	})
@@ -345,6 +372,9 @@ func run(afterUpdate bool) error {
 	timerWindow := settingsui.NewTimerWindow(app)
 	calendarWindow := settingsui.NewCalendarWindow(app)
 	mapWindow := settingsui.NewMapWindow(app)
+	dictationHistoryWindow := settingsui.NewDictationHistoryWindow(app)
+	speech := newDictation(store, dataDir, self, settingsui.NewPillWindow(app), func(event string, data any) { app.Event.Emit(event, data) })
+	transcription := &speechAPI{srv: &speechapi.Server{Transcribe: speech.Transcribe, Model: func() string { return store.Get().Dictation.Model }, Logf: log.Printf}}
 	indexMap := atlas.New(atlas.Options{
 		Engine: engine.Client(),
 		Running: func() bool {
@@ -368,7 +398,7 @@ func run(afterUpdate bool) error {
 	chatWindow := settingsui.NewChatWindow(app, func() bool { return store.Get().Chat.OnTop })
 	// The Glass theme's card windows have the system's blur behind them, as the bar does.
 	setGlass := func(on bool) {
-		for _, w := range []*settingsui.Window{settingsWindow, notesWindow, notesHistoryWindow, chatWindow, timerWindow, calendarWindow, mapWindow} {
+		for _, w := range []*settingsui.Window{settingsWindow, notesWindow, notesHistoryWindow, chatWindow, timerWindow, calendarWindow, mapWindow, dictationHistoryWindow} {
 			w.SetGlass(on)
 		}
 	}
@@ -424,9 +454,19 @@ func run(afterUpdate bool) error {
 	scriptFolder, err := scripts.Open(filepath.Join(filepath.Dir(path), "scripts"))
 	if err != nil {
 		log.Printf("scripts are off: %v", err)
+	} else {
+		speech.Svc.Rewrite = func(text string) (string, string, error) { // set before dictation's key is watched (speech.Apply, below)
+			s, input, ok := scripts.ForDictation(scriptFolder.List(), text)
+			if !ok {
+				return "", "", nil
+			}
+			out, err := scripts.Run(context.Background(), s, input)
+			return out, s.Title, err
+		}
 	}
 	localTools := aitools.Deps{
 		Files: fileSearch, Clips: clips, Browser: browsers.Search, Calendar: calendars,
+		DictationHistory: speech.Svc.History, Transcribe: speech.Transcribe,
 		Launches: func(since time.Time) []aitools.Launch {
 			var out []aitools.Launch
 			for _, u := range history.Since(since) {
@@ -521,6 +561,7 @@ func run(afterUpdate bool) error {
 	// During a focus period the window in front is hidden if it is a site or program the person listed, and the timer shows.
 	focusGuard := &focus.Guard{
 		Focusing: countdown.Focusing,
+		Running:  countdown.WhenRunning,
 		Rules:    func() config.Timer { return store.Get().Timer },
 		OnBlock:  func(string) { timerWindow.Open() },
 		Logf:     log.Printf,
@@ -585,6 +626,9 @@ func run(afterUpdate bool) error {
 			SetAddress:    func(id, address string) error { return secrets.Set(calendarAddress(id), address) },
 			DeleteAddress: func(id string) error { return secrets.Delete(calendarAddress(id)) },
 			Open:          calendarWindow.Open,
+			SaveFile: func(name string) (string, error) {
+				return app.Dialog.SaveFile().SetFilename(name).AddFilter("Calendar", "*.ics").PromptForSingleSelection()
+			},
 		})),
 		application.NewService(chatSvc),
 		application.NewService(settingsui.NewOmniAI(settingsui.OmniAIOptions{
@@ -612,6 +656,14 @@ func run(afterUpdate bool) error {
 			CustomKey:    customKey,
 			SetCustomKey: func(key string) error { return secrets.Set(customKeyName, key) },
 		})),
+		application.NewService(settingsui.NewDictation(settingsui.DictationOptions{
+			Store: store, Setup: speech.Setup, Loaded: speech.Engine.Device, Unload: speech.Engine.Stop,
+			Count: speech.Count, ClearHistory: speech.ClearHistory, OpenHistory: dictationHistoryWindow.Open,
+			Problem: speech.Problem, Supported: dictationSupported, Capture: speech.Capture,
+			APIKey: transcription.Key, APIProblem: transcription.Problem,
+			NewAPIKey: func() (string, error) { return transcription.NewKey(store.Get().Dictation) },
+		})),
+		application.NewService(&dictation.HistoryService{History: speech.History}),
 		application.NewService(settingsui.NewMCP(settingsui.MCPOptions{Store: store, Tools: localTools.Tools, Self: self, Apps: mcpconnect.Apps, Connect: mcpconnect.Connect, Disconnect: mcpconnect.Disconnect})),
 		application.NewService(settingsui.New(settingsui.Options{
 			Store:    store,
@@ -675,12 +727,18 @@ func run(afterUpdate bool) error {
 		return c.Search.Enabled && st.Installed && !st.NeedsUpdate && !st.Installing
 	}
 	// With "start when I search", the engine (and the video memory its model holds) waits for the first file search and ends after
-	// ten idle minutes; indexing in progress keeps it, and a restart finds the folders' changes by syncing on the way up.
+	// the idle minutes the person chose ([search] unload_after_minutes); indexing in progress keeps it, and a restart finds the folders' changes by syncing on the way up.
 	demand = sidecar.NewOnDemand(engineSwitch,
-		func() bool { c := store.Get(); return c.Search.Start == "search" && engineWanted(c) },
+		// Until the delayed start at launch has run, a file search starts the engine as "start when I search" would.
+		func() bool {
+			c := store.Get()
+			return (c.Search.Start == "search" || startPending.Load()) && engineWanted(c)
+		},
 		func() bool { return engine.Status().State != sidecar.StateOff },
-		func() bool { return indexer.Status().State == indexing.Indexing },
-		10*time.Minute)
+		func() bool { return engine.Status().State == sidecar.StateFailed },
+		// A paused job waits (it can be all day, outside the hours chosen) without holding the model; it is redone when it goes on.
+		func() bool { st := indexer.Status(); return st.State == indexing.Indexing && !indexingStopped(st) },
+		func() time.Duration { return time.Duration(store.Get().Search.UnloadAfterMinutes) * time.Minute })
 	fileSearch.OnDemand(demand.Use)
 	go demand.Watch(ctx)
 
@@ -756,6 +814,12 @@ func run(afterUpdate bool) error {
 				chatSvc.Warm()
 			}
 		}
+		if old.Dictation != updated.Dictation {
+			go speech.Apply(old.Dictation, updated.Dictation) // setting the microphone up takes up to a second
+		}
+		if old.Dictation.API != updated.Dictation.API || old.Dictation.APIPort != updated.Dictation.APIPort {
+			go transcription.Apply(updated.Dictation) // the credential store can be slow
+		}
 		if old.Search.DataDir != updated.Search.DataDir { // the folder chosen for the downloads holds the chat model as well
 			if layout, err := llm.Locate(updated.Search.DataDir); err != nil {
 				log.Print(err)
@@ -797,7 +861,8 @@ func run(afterUpdate bool) error {
 				log.Printf("updating file search: %v", err)
 			}
 		} else if engineWanted(cfg) && cfg.Search.Start != "search" {
-			engineSwitch.On()
+			startPending.Store(true)
+			go startEngineLate(ctx, &startPending, func() bool { c := store.Get(); return engineWanted(c) && c.Search.Start != "search" }, engineSwitch.On)
 		} else {
 			engineSwitch.Off()
 		}
@@ -813,6 +878,11 @@ func run(afterUpdate bool) error {
 		}
 		icon.SetChat(cfg.Chat.Enabled)
 		go chatSvc.Housekeeping()
+		go speech.Apply(config.Dictation{Model: cfg.Dictation.Model, Device: cfg.Dictation.Device}, cfg.Dictation)
+		if cfg.Dictation.API {
+			go transcription.Apply(cfg.Dictation)
+		}
+		go speech.Prune()
 		if len(cfg.Shortcuts) > 0 {
 			go shortcuts.Apply(settingsui.ShortcutBindings(cfg.Shortcuts)) // like the others: registering asks the main thread, which is running this handler
 		}
@@ -875,6 +945,11 @@ func run(afterUpdate bool) error {
 func indexWindow(text string) *config.Window {
 	w, _ := config.ParseWindow(text)
 	return w
+}
+
+// indexingStopped says indexing waits for the person, the charger or its hours.
+func indexingStopped(st indexing.Status) bool {
+	return st.Paused || st.WaitingForPower || st.WaitingForWindow != ""
 }
 
 // indexOptions are the indexing choices of the settings in the engine's terms.

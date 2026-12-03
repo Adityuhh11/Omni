@@ -19,6 +19,7 @@
   import LiquidRing from "./lib/LiquidRing.svelte";
   import { glass, glassPane } from "./lib/glass";
   import { showUnexpectedIn } from "./lib/oops";
+  import Fades from "./lib/Fades.svelte";
   import Loader from "./lib/Loader.svelte";
   import { nextMetal, ringsFor } from "./lib/palettes";
   import { currentLook, onLook } from "./lib/theme";
@@ -165,7 +166,8 @@
     void windowWidth;
     void showQuick;
     const left = card ? card.getBoundingClientRect().left : SIDE; // the bar is in the middle when the tiles are not beside it
-    Panel.Glass(true, left, MARGIN_TOP, cardWidth || window.innerWidth - SIDE * 2, cardHeight, radius, MORPH_MS);
+    // Whole pixels: Glass takes ints, and a card centred on a screen at a fractional scale (125%) sits at e.g. 185.2.
+    Panel.Glass(true, Math.round(left), MARGIN_TOP, cardWidth || window.innerWidth - SIDE * 2, cardHeight, Math.round(radius), MORPH_MS);
   });
 
   function resizeWindow(height: number) {
@@ -701,7 +703,7 @@
   const optionId = (index: number) => `option-${index}`;
 
   onMount(() => {
-    showUnexpectedIn((message) => (problem = message)); // inside the card, cleared by the next key like any failed action
+    showUnexpectedIn((message) => (problem = message)); // inside the card, cleared by the next key, or by itself after a few seconds (Fades)
     const stopTheme = onLook((look) => {
       if (look.Theme !== theme) (theme = look.Theme), (metal = 0);
       ring = look.Ring;
@@ -736,6 +738,7 @@
   </div>
 {/snippet}
 
+<Fades bind:text={problem} />
 <main bind:this={row} style:--row-w="{showQuick ? Math.max(0, windowWidth - SIDE * 2) : cardWidth}px" style:--row-h="{cardHeight}px" role="presentation" onpointermove={shine}>
   <div class="card" class:ringed class:typing class:alone={!showQuick} style:max-width={showQuick ? null : `${BAR_WIDTH}px`} style:height="{cardHeight}px" use:glass={theme === "glass" ? 27 : 30} bind:this={card} bind:clientWidth={cardWidth}>
     {#if ringed}<LiquidRing speed={typing || pending ? 1.5 : 0.6} running={active} metal={rings[metal] ?? rings[0]} />{/if}

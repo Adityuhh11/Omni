@@ -16,19 +16,24 @@ type Runner interface {
 // when file search is first used and ends after it has sat idle, instead of running from the moment the launcher starts.
 type OnDemand struct {
 	run     Runner
-	active  func() bool // on demand is what the person chose, and file search can run at all
-	running func() bool // the engine is up or coming up
-	busy    func() bool // it has work that must not be cut off: indexing
-	idle    time.Duration
+	active  func() bool          // on demand is what the person chose, and file search can run at all
+	running func() bool          // the engine is up or coming up
+	failed  func() bool          // the engine gave up (Switch.On starts it afresh)
+	busy    func() bool          // it has work that must not be cut off: indexing
+	idle    func() time.Duration // asked at each check, so a change in Settings counts at once; 0 keeps the engine up
 	now     func() time.Time
 
-	mu   sync.Mutex
-	used time.Time
+	mu      sync.Mutex
+	used    time.Time
+	retried time.Time // when a failed engine was last started again
 }
 
-// NewOnDemand returns an OnDemand that stops the engine after it was not used for idle.
-func NewOnDemand(run Runner, active, running, busy func() bool, idle time.Duration) *OnDemand {
-	return &OnDemand{run: run, active: active, running: running, busy: busy, idle: idle, now: time.Now}
+// retryFailed is how often a search may start an engine that gave up: a lasting cause ("reindex required") fails again in seconds.
+const retryFailed = time.Minute
+
+// NewOnDemand returns an OnDemand that stops the engine after it was not used for idle() (never when that is 0).
+func NewOnDemand(run Runner, active, running, failed, busy func() bool, idle func() time.Duration) *OnDemand {
+	return &OnDemand{run: run, active: active, running: running, failed: failed, busy: busy, idle: idle, now: time.Now}
 }
 
 // Use says that file search is wanted now. It starts the engine if it is off and reports whether it did, so the caller can say
@@ -37,25 +42,36 @@ func (o *OnDemand) Use() (started bool) {
 	if !o.active() {
 		return false
 	}
+	now := o.now()
 	o.mu.Lock()
-	o.used = o.now()
-	o.mu.Unlock()
-	if o.running() {
+	o.used = now
+	failed := o.failed()
+	if failed && now.Sub(o.retried) < retryFailed {
+		o.mu.Unlock()
 		return false
 	}
+	if failed {
+		o.retried = now
+	}
+	started = failed || !o.running()
+	o.mu.Unlock()
+	// Always asked, even when the engine looks up: On does nothing while it runs, and waits out an idle Off under way (whose
+	// engine still reads as running) before starting it again. ponytail: that wait holds this search for the Off, under a second.
 	o.run.On()
-	return true
+	return started
 }
 
-// Check stops the engine when it has been idle for the chosen time and is not indexing.
+// Check stops the engine when it has been idle for the chosen time and is not indexing. ponytail: checked once a minute, so it
+// stops up to a minute late.
 func (o *OnDemand) Check() {
-	if !o.active() || !o.running() || o.busy() {
+	limit := o.idle()
+	if limit <= 0 || !o.active() || !o.running() || o.busy() {
 		return
 	}
 	o.mu.Lock()
 	idle := o.now().Sub(o.used)
 	o.mu.Unlock()
-	if idle >= o.idle {
+	if idle >= limit {
 		o.run.Off()
 	}
 }

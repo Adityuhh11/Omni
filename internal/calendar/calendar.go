@@ -1,6 +1,7 @@
-// Package calendar shows the person's calendars, read only. Each calendar is a subscription address (iCalendar, the "secret
-// address" Google gives, an iCloud shared calendar, Outlook's published one) kept in the system credential store, because
-// anyone with the address can read the calendar. The feeds are fetched in the background every 15 minutes and kept on disk,
+// Package calendar shows the person's calendars: the ones they subscribe to, read only, and Omni's own, whose events are made
+// and changed in Omni (own.go). Each subscribed calendar is an address (iCalendar, the "secret address" Google gives, an iCloud
+// shared calendar, Outlook's published one) kept in the system credential store, because anyone with the address can read the
+// calendar. The feeds are fetched in the background every 15 minutes and kept on disk,
 // so the bar and the window read memory and never wait for the network, and a calendar still shows when the computer is offline.
 package calendar
 
@@ -20,6 +21,7 @@ import (
 
 	"omni/internal/atomicfile"
 	"omni/internal/config"
+	"omni/internal/problem"
 )
 
 // Every is how often the feeds are fetched. Google itself refreshes a secret address only every few hours.
@@ -49,9 +51,12 @@ type Calendar struct {
 
 	sync sync.Mutex // one fetch of everything at a time
 
+	ownMu sync.Mutex // one change of Omni's calendar at a time
+
 	mu     sync.Mutex
 	events map[string][]vevent
 	status map[string]Status
+	own    []vevent // Omni's own calendar
 }
 
 // New returns a calendar that keeps its copies in dir.
@@ -75,8 +80,9 @@ func (c *Calendar) Run(ctx context.Context) {
 	}
 }
 
-// load reads the copy of each feed kept from its last fetch.
+// load reads Omni's calendar and the copy of each feed kept from its last fetch.
 func (c *Calendar) load() {
+	c.loadOwn()
 	if err := os.MkdirAll(c.Dir, 0o700); err != nil {
 		c.Logf("calendar: %v", err) // the copies are not kept; the calendars still show while the program runs
 	}
@@ -102,10 +108,12 @@ func (c *Calendar) Sync(ctx context.Context) {
 			c.mu.Lock()
 			before := c.status[f.ID].Error
 			c.mu.Unlock()
-			if err.Error() != before { // a feed that stays down is logged once, not every quarter hour
-				c.Logf("calendar %q: %v", f.Name, err)
+			say := problem.Say(err) // what the window shows: "There is no internet connection..." instead of "dial tcp: lookup ..."
+			if say != before {      // a feed that stays down is logged once, not every quarter hour
+				code, _ := problem.Explain(err)
+				c.Logf("[%s] calendar %q: %v", code, f.Name, err)
 			}
-			c.keep(f, nil, time.Time{}, err.Error())
+			c.keep(f, nil, time.Time{}, say)
 			continue
 		}
 		if err := atomicfile.Write(c.copyOf(f.ID), data); err != nil {
@@ -222,6 +230,10 @@ func (c *Calendar) Between(from, to time.Time) []Event {
 	var out []Event
 	for i, f := range feeds {
 		out = append(out, expand(c.events[f.ID], f.Name, i, from, to)...)
+	}
+	for _, e := range expand(c.own, OwnName, ownColor, from, to) {
+		e.Own = true
+		out = append(out, e)
 	}
 	sortEvents(out)
 	return out

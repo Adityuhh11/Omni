@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"omni/internal/enginesetup"
+	"omni/internal/problem"
 )
 
 // Progress says where an install is, for the settings page.
@@ -119,7 +120,8 @@ func (s *Setup) Start() error {
 		s.mu.Lock()
 		s.running = false
 		if err != nil && !errors.Is(err, context.Canceled) {
-			s.lastErr = err.Error()
+			problem.Log("llm", "install the model", err)
+			s.lastErr = problem.Say(err)
 		}
 		s.mu.Unlock()
 		cancel()

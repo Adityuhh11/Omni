@@ -1,6 +1,9 @@
 import { keyLabel } from "./platform.ts";
 
-/** The keys of an accelerator ("Alt+Shift+Space") as the caps to draw (symbols on a Mac). A "+" key is written "Ctrl++". */
+/**
+ * The keys of an accelerator ("Alt+Shift+Space") as the caps to draw (symbols on a Mac). A "+" key is written "Ctrl++".
+ * Dictation's one-word names are spaced: "RightCtrl" is drawn "Right Ctrl", "CapsLock" "Caps Lock".
+ */
 export function keycaps(accelerator: string): string[] {
   const keys = accelerator.split("+");
   const caps: string[] = [];
@@ -12,5 +15,5 @@ export function keycaps(accelerator: string): string[] {
       caps.push(keys[i]);
     }
   }
-  return caps.map((key) => keyLabel(key));
+  return caps.map((key) => keyLabel(key).replace(/^(Left|Right|Caps|Scroll)(?=[A-Z])/, "$1 "));
 }

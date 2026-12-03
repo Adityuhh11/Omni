@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Fades from "./lib/Fades.svelte";
   import { onMount, tick } from "svelte";
   import { Window } from "@wailsio/runtime";
   import { Service as Notes } from "../bindings/omni/internal/notes";
@@ -156,6 +157,7 @@
     <RoundButton icon="close" label="Close" onclick={() => Window.Close()} />
   </header>
   {#if problem}<p class="error pad">{problem}</p>{/if}
+  <Fades bind:text={problem} />
   <div class="scroll" bind:this={listing}>
     {#each runs as run (run.heading)}
       <h2>{run.heading}</h2>

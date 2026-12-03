@@ -34,7 +34,7 @@ Press **Alt+Shift+Space** (Mac: **⌥⇧Space**) and type.
 | **Omni AI** *(optional)* | `ask:` opens a small chat window. It answers with a language model on this computer (Liquid AI's LFM3-1.7B, 1 GB, downloaded once), or with a model you already run (LM Studio, Ollama) or a service with your own API key. It can use tools you switch on: your files, notes, clipboard history, browser history, your calendars (with your free time worked out), your [scripts](SCRIPTS.md), and web search. Other AI apps (Claude Desktop, Cursor, VS Code) can use those tools too. |
 | **Notes** | `note:` lists your notes; `note: buy milk` makes one. They are plain markdown files. |
 | **Focus, timer and pomodoro** | `focus 50` starts a focus period that keeps the sites and apps you list out of the way (minimized on Windows, hidden on a Mac) until it ends; a pomodoro's focus periods do the same. `timer 25`, `timer 1h30 tea`, `pomodoro`: a small timer sits at the edge of the screen. |
-| **Calendar** *(read only)* | Add Google, iCloud or Outlook calendars by their subscription address. `cal` lists what is coming today and tomorrow; `join` opens the next meeting's Zoom, Meet or Teams link; the calendar window shows the week. |
+| **Calendar** | Omni's own calendar: make an event with **+**, **N** or a double-click on a day in the calendar window, and change or delete it there; Settings, Calendar exports it as an `.ics` file for Google Calendar to import. Add Google, iCloud or Outlook calendars by their subscription address to see them alongside, read only (change those where they came from). `cal` lists what is coming today and tomorrow; `join` opens the next meeting's Zoom, Meet or Teams link; the calendar window shows the week. |
 | **Calculator and conversions** | `12*7+3`, `15% of 80`, `5 km in miles`, `72 f in c`. Enter copies the answer. |
 | **System** | `lock`, `sleep`, `hibernate`, `turn off the display`, `sign out`, `restart`, `shut down`, `task manager`, `recycle bin`, `windows settings`. The three that end the session take a second Enter. |
 | **Tags and pins** | `Ctrl+T` tags an app or file, `#work` lists everything tagged. `Ctrl+P` pins up to eight rows that show the moment the bar opens. |
@@ -88,7 +88,7 @@ File search is the part that needs real resources, so it is a choice you make in
 3. **It stays current.** A watcher follows your folders; a new file is searchable a few seconds after it appears.
 4. **When it runs.** By default the engine starts with Omni and holds about 1.1 GB of video memory while Omni runs. Choose **Start the search engine: When I
    search for files** to free that memory until you search for a file; the first search waits while it starts (about 6 s on a laptop RTX 4050) and it stops
-   again after 10 idle minutes, never in the middle of indexing.
+   again after the idle time you choose under **Stop it after** (10 minutes by default, or never), never in the middle of indexing.
 
 A graphics card makes it fast (NVIDIA, AMD or Intel Arc, through Vulkan, or Metal on a Mac). Without one it still works, only slower to index: choose
 *Words only* for PDFs and *names* for photos. On a laptop with an RTX 4050, text indexes at about 53 chunks a second, and pictures and PDF pages at

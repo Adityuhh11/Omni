@@ -30,6 +30,14 @@ type fakeEngine struct {
 	duties     []float64 // what the engine was told, in order
 	paused     bool
 	pauseCalls int
+	stopOnce   bool // the engine stops at the next job check (the on-demand idle check, a crash)
+	down       bool
+}
+
+func (f *fakeEngine) up() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.down
 }
 
 func (f *fakeEngine) SetDuty(_ context.Context, duty float64) error {
@@ -96,6 +104,10 @@ func (f *fakeEngine) AddSource(_ context.Context, root, id string, exclude []str
 func (f *fakeEngine) Job(_ context.Context, id string) (sidecar.Job, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.stopOnce || f.down {
+		f.stopOnce, f.down = false, true
+		return sidecar.Job{}, errors.New("connection refused")
+	}
 	f.jobs[id]++
 	job := sidecar.Job{ID: id, State: sidecar.JobRunning, FilesDone: f.jobs[id], FilesTotal: 3}
 	if f.jobs[id] >= 3 {
@@ -547,5 +559,36 @@ func TestIndexingWaitsOutsideItsDailyHours(t *testing.T) {
 	m.SetWindow(nil) // the person turns the hours off while paused themselves
 	if !engine.paused || !m.Status().Paused {
 		t.Fatalf("engine paused %v, status %+v; the person's pause must outlast the hours", engine.paused, m.Status())
+	}
+}
+
+// The engine stopped under a job (a paused one the on-demand check let go, or a crash): the folder waits for the engine and
+// is synced again once it is back, instead of failing with the connection's error and waiting out a retry pause.
+func TestAJobCutByTheEngineStoppingWaitsAndIsRedone(t *testing.T) {
+	fake := newFake()
+	fake.stopOnce = true
+	root := testpath.P(`C:`)
+	var mu sync.Mutex
+	var seen []State
+	m := New(fake, []string{root}, fake.up, func(s Status) { mu.Lock(); seen = append(seen, s.State); mu.Unlock() })
+	m.poll = time.Millisecond
+	m.deleted = func(string) bool { return false }
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go m.Run(ctx)
+	waitFor(t, func() bool { return m.Status().State == Waiting && !fake.up() })
+	if f := m.Folders()[0]; f.State != Waiting {
+		t.Fatalf("folder = %+v, want waiting", f)
+	}
+	fake.mu.Lock()
+	fake.down = false
+	fake.mu.Unlock()
+	waitFor(t, func() bool { return m.Status().State == UpToDate })
+	mu.Lock()
+	defer mu.Unlock()
+	for _, s := range seen {
+		if s == Failed {
+			t.Fatalf("states %v: the stopped engine was reported as a failure", seen)
+		}
 	}
 }

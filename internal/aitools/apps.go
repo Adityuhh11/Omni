@@ -43,6 +43,19 @@ var appTools = map[string]chat.Tool{
 			"Omni indexes, apps they opened with Omni, and what they copied. Use it for questions such as “what was I working on "+
 			"yesterday?” or “which files did I change this week?”; then search_files can read the files it names.",
 		map[string]string{"days": "How many days back, 1 to 14 (1 is the last 24 hours). Defaults to 1."}),
+	"search_dictations": chat.ObjectTool("search_dictations",
+		"Search what the person dictated with Omni's dictation (speech typed into other apps), if they keep its history. Returns "+
+			"up to 30 dictations, newest first, each with when, the app (and the site, in a browser) it went into, and the text. "+
+			"It matches words that start with each word of the query, also the app's name (“whatsapp” finds what went to "+
+			"WhatsApp); an empty query returns the newest.",
+		map[string]string{"query": "Words the dictation, its app or its site must start with (all of them), or empty for the newest."}),
+	"transcribe_audio": chat.ObjectTool("transcribe_audio",
+		"Transcribe a recording on the person's computer to text with Omni's speech model, which runs on this computer: nothing "+
+			"is uploaded. Takes a WAV file (PCM or float, any rate or channels; convert other formats first, for example with "+
+			"ffmpeg -i in.mp3 out.wav). Long recordings work, cut into pieces at pauses; an hour takes a minute or two on a "+
+			"graphics card. Returns the text without timestamps or speakers. Needs the speech model, which is set up in "+
+			"Omni's settings under Dictation.",
+		map[string]string{"path": "The full path of the .wav file on this computer."}, "path"),
 }
 
 // withAppDescriptions gives each tool that has one its description for other AI apps.

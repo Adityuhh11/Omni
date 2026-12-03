@@ -17,11 +17,13 @@ func TestTypingSettingsOffersThePagesAndOnlyTheStartOfATitleCounts(t *testing.T)
 		return strings.Join(out, "|")
 	}
 	for typed, want := range map[string]string{
-		"settings":         "Settings|Settings: Quicklinks|Settings: Snippets|Settings: File search|Settings: Clipboard|Settings: Focus & timer|Settings: Calendar|Settings: Omni AI|Settings: About",
-		"set":              "Settings|Settings: Quicklinks|Settings: Snippets|Settings: File search|Settings: Clipboard|Settings: Focus & timer|Settings: Calendar|Settings: Omni AI|Settings: About",
-		"settings file":    "Settings: File search",
-		"Settings: Clip":   "Settings: Clipboard",
-		"settings   about": "Settings: About",
+		"settings":         "Omni Settings|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
+		"set":              "Omni Settings|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
+		"omni":             "Omni Settings|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
+		"omni settings om": "Omni Settings: Omni AI",
+		"settings file":    "Omni Settings: File search",
+		"Settings: Clip":   "Omni Settings: Clipboard",
+		"settings   about": "Omni Settings: About",
 		"se":               "", // too short to be a request
 		"clip":             "", // the Clipboard mode, not its settings
 		"snip":             "",
@@ -71,7 +73,7 @@ func TestASettingsPageCanBePinned(t *testing.T) {
 	if on, err := s.TogglePin("cmd:settings:search"); err != nil || !on {
 		t.Fatalf("pin = %v, %v", on, err)
 	}
-	if pinned := s.Pinned(); len(pinned) != 1 || pinned[0].Title != "Settings: File search" {
+	if pinned := s.Pinned(); len(pinned) != 1 || pinned[0].Title != "Omni Settings: File search" {
 		t.Fatalf("pinned = %+v", pinned)
 	}
 }

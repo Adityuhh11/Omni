@@ -9,13 +9,16 @@ from __future__ import annotations
 
 from pathlib import Path
 from types import TracebackType
-from typing import Self
-
-import av
-from PIL.Image import Image
+from typing import TYPE_CHECKING, Self
 
 from omni_memory.chunking.common import ChunkingError, locator_json, sha256_hex
 from omni_memory.types import Chunk, ChunkKind
+
+if TYPE_CHECKING:
+    from PIL.Image import Image
+
+# PyAV (`av`) is imported where a video is opened, not here: its ffmpeg libraries are the engine's
+# slowest import (0.1 s warm, seconds from a cold disk), and most starts index no video.
 
 FRAMES = 8
 
@@ -27,6 +30,8 @@ class Video:
         # Any failure to open is this file's problem (an odd container, metadata in a legacy
         # encoding, whatever the decoder raises), so it is a ChunkingError and the video keeps its
         # name chunk.
+        import av
+
         try:
             self._container = av.open(str(path))
         except Exception as error:
@@ -42,6 +47,8 @@ class Video:
         """The video stream's own length: the container's can include a longer audio track, and
         frames asked for past the last picture would not exist. Containers that do not record it
         per stream (Matroska) are measured: seek to the end and read the last frame's time."""
+        import av
+
         stream, container = self._stream, self._container
         if stream.duration is not None and stream.time_base is not None:
             return float(stream.duration * stream.time_base)

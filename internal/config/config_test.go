@@ -517,12 +517,37 @@ func TestChatSettingsRoundTripAndAreValidated(t *testing.T) {
 	}
 }
 
+func TestFileSearchUnloadTimeDefaultsToTenMinutesAndTakesOnlyTheOfferedChoices(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := os.WriteFile(path, []byte("[search]\nstart = 'search'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Search.UnloadAfterMinutes != 10 {
+		t.Errorf("a file without the key unloads after %d minutes, want 10", got.Search.UnloadAfterMinutes)
+	}
+	for minutes, ok := range map[int]bool{0: true, 30: true, 7: false, -1: false} {
+		c := Default()
+		c.Search.UnloadAfterMinutes = minutes
+		if err := c.Validate(); (err == nil) != ok {
+			t.Errorf("unload_after_minutes %d: accepted = %v, want %v", minutes, err == nil, ok)
+		}
+	}
+}
+
 func TestNoTwoHotkeysMayShareACombination(t *testing.T) {
 	for name, change := range map[string]func(*Config){
 		"notes and launcher":     func(c *Config) { c.Notes.Hotkey = "alt + shift + space" },
 		"notes and clipboard":    func(c *Config) { c.Clipboard.Hotkey, c.Notes.Hotkey = "Ctrl+Alt+N", "ctrl+alt+n" },
 		"notes and chat":         func(c *Config) { c.Chat.Hotkey, c.Notes.Hotkey = "Ctrl+Alt+A", "Ctrl+Alt+A" },
 		"clipboard and launcher": func(c *Config) { c.Clipboard.Hotkey = c.Hotkey },
+		"in another order":       func(c *Config) { c.Notes.Hotkey = "Shift+Alt+Space" },
+		"Super is Win":           func(c *Config) { c.Notes.Hotkey, c.Chat.Hotkey = "Super+N", "Win+N" },
+		"dictation and notes":    func(c *Config) { c.Notes.Hotkey, c.Dictation.Key = "Ctrl+Alt+N", "Alt+Ctrl+N" },
+		"dictation on one side":  func(c *Config) { c.Notes.Hotkey, c.Dictation.Key = "Ctrl+D", "RightCtrl+D" },
 	} {
 		bad := Default()
 		change(&bad)
@@ -532,8 +557,10 @@ func TestNoTwoHotkeysMayShareACombination(t *testing.T) {
 	}
 	ok := Default()
 	ok.Clipboard.Hotkey, ok.Chat.Hotkey, ok.Notes.Hotkey = "Ctrl+Shift+V", "Ctrl+Alt+A", "Ctrl+Alt+N"
+	ok.Shortcuts = []Shortcut{{Keys: "Ctrl+Alt+Left", Target: "a"}, {Keys: "Ctrl+Alt+Right", Target: "b"}}
+	ok.Dictation.Key = "Ctrl+Shift" // only begins the clipboard's hotkey, which still fires
 	if err := ok.Validate(); err != nil {
-		t.Errorf("four different hotkeys were refused: %v", err)
+		t.Errorf("different hotkeys were refused: %v", err)
 	}
 }
 
