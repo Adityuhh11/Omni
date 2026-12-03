@@ -193,6 +193,9 @@ var (
 	hold    = flag.Duration("hold", 0, "keep the panel open this long after the first run, to look at it")
 	real    = flag.Bool("real", false, "measure the launcher's real page (frontend/dist) with a probe script added")
 	fill    = flag.Bool("fill", false, "with -real: press a second hotkey (Ctrl+Alt+V) that opens the bar with \"clip: \" typed in, instead of the main one")
+	verbose = flag.Bool("v", false, "print every run's times")
+	gap     = flag.Duration("gap", 250*time.Millisecond, "how long the panel stays closed between runs")
+	nruns   = flag.Int("n", runs, "how many runs")
 	pins    = flag.Int("pins", 0, "with -real: pin this many made-up apps, so the page opens on its list of pinned things")
 )
 
@@ -342,7 +345,7 @@ func bench(p *panel.Panel, ev *events, ready <-chan struct{}) int {
 
 	var focus, painted []time.Duration
 	problems := 0
-	for i := 1; i <= runs; i++ {
+	for i := 1; i <= *nruns; i++ {
 		ev.reset()
 		started := time.Now()
 		pressHotkey()
@@ -373,6 +376,9 @@ func bench(p *panel.Panel, ev *events, ready <-chan struct{}) int {
 			fmt.Printf("run %2d: the panel has the wrong size or place: %+v\n", i, p.Bounds())
 			problems++
 		default:
+			if *verbose {
+				fmt.Printf("run %2d: focus %6.1f ms  painted %6.1f ms\n", i, ms(f.Sub(started)), ms(pt.Sub(started)))
+			}
 			if i > 1 { // the first run warms the web view
 				focus = append(focus, f.Sub(started))
 				painted = append(painted, pt.Sub(started))
@@ -383,7 +389,7 @@ func bench(p *panel.Panel, ev *events, ready <-chan struct{}) int {
 			time.Sleep(*hold)
 		}
 		p.Hide()
-		time.Sleep(250 * time.Millisecond)
+		time.Sleep(*gap)
 		if got := foreground(); got != otherWindow {
 			fmt.Printf("run %2d: the keyboard did not return to the other app (foreground %#x, expected %#x)\n", i, got, otherWindow)
 			problems++

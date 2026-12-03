@@ -244,10 +244,12 @@ func run(afterUpdate bool) error {
 		icon    *tray.Tray
 		indexer *indexing.Manager
 		engine  *sidecar.Supervisor
+		// The engine's start at launch waits engineStartDelay (startEngineLate); a file search before then starts it at once.
+		startPending atomic.Bool
 	)
 	refresh := func() {
 		search := store.Get().Search
-		icon.SetStatus(statusLine(bar.HotkeyError(), engine.Status(), indexer.Status(), search.HoldIndexing, search.Enabled && search.Start == "search"))
+		icon.SetStatus(statusLine(bar.HotkeyError(), engine.Status(), indexer.Status(), search.HoldIndexing, search.Enabled && (search.Start == "search" || startPending.Load())))
 		icon.SetPaused(indexer.Status().Paused)
 	}
 	layout, err := enginesetup.Locate(cfg.Search.DataDir)
@@ -727,7 +729,11 @@ func run(afterUpdate bool) error {
 	// With "start when I search", the engine (and the video memory its model holds) waits for the first file search and ends after
 	// the idle minutes the person chose ([search] unload_after_minutes); indexing in progress keeps it, and a restart finds the folders' changes by syncing on the way up.
 	demand = sidecar.NewOnDemand(engineSwitch,
-		func() bool { c := store.Get(); return c.Search.Start == "search" && engineWanted(c) },
+		// Until the delayed start at launch has run, a file search starts the engine as "start when I search" would.
+		func() bool {
+			c := store.Get()
+			return (c.Search.Start == "search" || startPending.Load()) && engineWanted(c)
+		},
 		func() bool { return engine.Status().State != sidecar.StateOff },
 		func() bool { return engine.Status().State == sidecar.StateFailed },
 		// A paused job waits (it can be all day, outside the hours chosen) without holding the model; it is redone when it goes on.
@@ -855,7 +861,8 @@ func run(afterUpdate bool) error {
 				log.Printf("updating file search: %v", err)
 			}
 		} else if engineWanted(cfg) && cfg.Search.Start != "search" {
-			engineSwitch.On()
+			startPending.Store(true)
+			go startEngineLate(ctx, &startPending, func() bool { c := store.Get(); return engineWanted(c) && c.Search.Start != "search" }, engineSwitch.On)
 		} else {
 			engineSwitch.Off()
 		}

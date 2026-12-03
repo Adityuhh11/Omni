@@ -16,6 +16,10 @@ import (
 // createNoWindow keeps a console window from flashing up for the engine.
 const createNoWindow = 0x08000000
 
+// belowNormalPriority runs the engine and the chat model's server below the launcher, and what they start inherits it: loading a
+// model or indexing then never takes the processor from the bar, whose page must draw its opening at 60 frames a second.
+const belowNormalPriority = 0x00004000
+
 type execProcess struct{ cmd *exec.Cmd }
 
 func (p *execProcess) Wait() error { return p.cmd.Wait() }
@@ -31,12 +35,13 @@ func (p *execProcess) Kill() error {
 	return nil
 }
 
-// ExecStarter runs a program (the engine, or the chat model's server) as a child process with its output sent to output.
+// ExecStarter runs a program (the engine, or the chat model's server) as a child process below normal priority, with its
+// output sent to output.
 func ExecStarter(_ context.Context, spec Spec, output io.Writer) (Process, error) {
 	cmd := exec.Command(spec.Exe, spec.Args...)
 	cmd.Dir, cmd.Env = spec.Dir, spec.Env
 	cmd.Stdout, cmd.Stderr = output, output
-	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow | belowNormalPriority}
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
