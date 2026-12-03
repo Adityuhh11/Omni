@@ -6,6 +6,8 @@ Sample Data/
 .ruff_cache/
 *.egg-info/
 bin/
+# A launcher built in the repository root (go build ./cmd/omni without -o)
+/*.exe
 frontend/node_modules/
 frontend/dist/*
 !frontend/dist/.gitkeep
