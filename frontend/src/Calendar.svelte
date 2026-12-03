@@ -10,7 +10,7 @@
   import "./lib/settings/forms.css";
   import "./lib/markdown.css";
   import { render } from "./lib/markdown";
-  import { colorOf, covers, meetingName, notesMarkdown, placeDay, sameDay, weekDays, weekStart } from "./lib/calendar";
+  import { colorOf, covers, fieldsOf, meetingName, moveStart, notesMarkdown, placeDay, sameDay, spanOf, weekDays, weekStart, type Fields } from "./lib/calendar";
 
   const HOUR = 46; // pixels an hour takes in the grid
 
@@ -25,6 +25,11 @@
   let open = $state<Shown | null>(null);
   let problem = $state("");
   let grid = $state<HTMLDivElement | undefined>();
+  // The event being made or changed in Omni's own calendar: uid empty for a new one.
+  let editing = $state<{ uid: string; f: Fields } | null>(null);
+  let saving = $state(false);
+  let editError = $state("");
+  let deleting = $state(false);
 
   const days = $derived(weekDays(start));
   const title = $derived.by(() => {
@@ -60,6 +65,68 @@
       refreshing = false; // the button comes back even if the call failed
     }
   }
+
+  /** Omni's own events are drawn in the accent; a subscribed calendar's in its colour. */
+  const tint = (e: { Own: boolean; Color: number }) => (e.Own ? "var(--chrome)" : colorOf(e.Color));
+
+  /** A new event, an hour long, at `at`; else at the next half hour, or at 9:00 on the week's Monday when it is not this week. */
+  function newEvent(at?: Date) {
+    let from = at;
+    if (!from) {
+      from = thisWeek ? new Date(now) : new Date(start.getFullYear(), start.getMonth(), start.getDate(), 9);
+      if (thisWeek) from.setMinutes(from.getMinutes() < 30 ? 30 : 60, 0, 0);
+    }
+    open = null;
+    editError = "";
+    deleting = false;
+    editing = { uid: "", f: fieldsOf({ title: "", location: "", notes: "", start: from, end: new Date(from.getTime() + 3_600_000), allDay: false }) };
+  }
+
+  function edit(e: Shown) {
+    open = null;
+    editError = "";
+    deleting = false;
+    editing = { uid: e.UID, f: fieldsOf({ title: e.Title, location: e.Location, notes: e.Notes, start: e.start, end: e.end, allDay: e.allDay }) };
+  }
+
+  async function save() {
+    if (!editing || saving) return;
+    const span = spanOf(editing.f);
+    if (typeof span === "string") {
+      editError = span;
+      return;
+    }
+    saving = true;
+    try {
+      const f = editing.f;
+      editError = await Calendars.Save({ UID: editing.uid, Title: f.title, Location: f.location, Notes: f.notes, Start: span.start.getTime(), End: span.end.getTime(), AllDay: f.allDay });
+      if (editError) return;
+      editing = null;
+      const week = weekStart(span.start);
+      if (week.getTime() !== start.getTime()) start = week; // show the week the event is in
+      await load();
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function remove() {
+    if (!editing) return;
+    editError = await Calendars.Delete(editing.uid);
+    if (editError) return;
+    editing = null;
+    await load();
+  }
+
+  /** A double-click on an empty part of a day makes an event at the half hour under the pointer. */
+  function pick(ev: MouseEvent, day: Date) {
+    if ((ev.target as HTMLElement).closest(".event")) return;
+    const y = ev.clientY - (ev.currentTarget as HTMLElement).getBoundingClientRect().top;
+    const minutes = Math.min(23 * 60 + 30, Math.max(0, Math.floor((y / HOUR) * 2) * 30));
+    newEvent(new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes));
+  }
+
+  const focus = (node: HTMLElement) => node.focus();
 
   async function join(e: Shown) {
     problem = await Calendars.Join(e.Join);
@@ -100,9 +167,16 @@
   const hourLabel = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: "numeric" });
 
   function onKey(e: KeyboardEvent) {
+    const typing = (e.target as HTMLElement).closest("input, textarea");
     if (e.key === "Escape") {
-      if (open) open = null;
+      if (editing) editing = null;
+      else if (open) open = null;
       else Window.Close();
+    } else if (typing || editing || e.ctrlKey || e.metaKey || e.altKey) {
+      return; // the keys below are the window's only while nothing is being typed
+    } else if (e.key.toLowerCase() === "n") {
+      e.preventDefault(); // the N must not land in the title field that opens
+      newEvent();
     } else if (e.key === "ArrowLeft" && !open) move(-1);
     else if (e.key === "ArrowRight" && !open) move(1);
     else if (e.key.toLowerCase() === "t" && !open) move(0);
@@ -142,25 +216,26 @@
         <button type="button" class="btn quiet" onclick={() => move(1)} aria-label="Next week" title="Next week (→)">›</button>
       </div>
       <div class="end">
+        <ul class="legend" aria-label="Calendars">
+          {#each calendars as c, i (c.ID)}
+            <li title={c.Error || c.Name}><span class="dot" style:background={colorOf(i)}></span>{c.Name}</li>
+          {/each}
+          <li title="Events you make in Omni"><span class="dot" style:background="var(--chrome)"></span>Omni</li>
+        </ul>
         {#if calendars.length}
-          <ul class="legend" aria-label="Calendars">
-            {#each calendars as c, i (c.ID)}
-              <li title={c.Error || c.Name}><span class="dot" style:background={colorOf(i)}></span>{c.Name}</li>
-            {/each}
-          </ul>
           <button type="button" class="btn quiet" onclick={refresh} disabled={refreshing}>{refreshing ? "Refreshing…" : "Refresh"}</button>
         {/if}
+        <RoundButton icon="plus" look="solid" size={28} label="New event" title="New event (N)" onclick={() => newEvent()} />
         <RoundButton icon="close" label="Close" onclick={() => Window.Close()} />
       </div>
     </header>
 
     {#if loaded && calendars.length === 0}
-      <div class="empty">
-        <p class="big">No calendars yet</p>
-        <p>Add Google, iCloud or Outlook by its subscription address. Omni reads it; nothing is changed.</p>
-        <button type="button" class="btn primary" onclick={() => Calendars.OpenSettings()}>Add a calendar</button>
-      </div>
-    {:else}
+      <p class="hint">
+        Make an event with + or a double-click on a day. To see Google, iCloud or Outlook here too,
+        <button type="button" class="link" onclick={() => Calendars.OpenSettings()}>add a calendar</button>.
+      </p>
+    {/if}
       {#if failed.length}
         <p class="problem">{failed.map((c) => `${c.Name}: ${c.Error}`).join(" · ")}</p>
       {/if}
@@ -184,7 +259,7 @@
           {#each allDay as list, i (i)}
             <div class="slot">
               {#each list as e (e.id)}
-                <button type="button" class="chip" style:--c={colorOf(e.Color)} onclick={() => (open = e)}>{e.Title || "(no title)"}</button>
+                <button type="button" class="chip" style:--c={tint(e)} onclick={() => (open = e)}>{e.Title || "(no title)"}</button>
               {/each}
             </div>
           {/each}
@@ -199,7 +274,8 @@
           {/each}
         </div>
         {#each timed as list, i (days[i].getTime())}
-          <div class="column" class:today={sameDay(days[i], now)} style:height="{24 * HOUR}px">
+          <!-- svelte-ignore a11y_no_static_element_interactions (the + button and N make an event from the keyboard) -->
+          <div class="column" class:today={sameDay(days[i], now)} style:height="{24 * HOUR}px" ondblclick={(ev) => pick(ev, days[i])}>
             {#each Array.from({ length: 24 }, (_, h) => h) as h (h)}<span class="line" style:top="{h * HOUR}px"></span>{/each}
             {#each list as p (p.event.id)}
               {@const e = p.event}
@@ -209,7 +285,7 @@
                 class:short={p.to - p.from < 40}
                 class:past={e.end < now}
                 class:on={open?.id === e.id}
-                style:--c={colorOf(e.Color)}
+                style:--c={tint(e)}
                 style:top="{(p.from / 60) * HOUR + 1}px"
                 style:height="{((p.to - p.from) / 60) * HOUR - 2}px"
                 style:left="calc({(p.lane / p.lanes) * 100}% + 2px)"
@@ -226,12 +302,11 @@
           </div>
         {/each}
       </div>
-    {/if}
 
     {#if open}
       {@const e = open}
       {@const soon = startsIn(e)}
-      <div class="detail" role="dialog" aria-label={e.Title || "Event"} style:--c={colorOf(e.Color)}>
+      <div class="detail" role="dialog" aria-label={e.Title || "Event"} style:--c={tint(e)}>
         <div class="detail-head">
           <h2>{e.Title || "(no title)"}</h2>
           <RoundButton icon="close" label="Close the event" size={28} onclick={() => (open = null)} />
@@ -239,7 +314,7 @@
         <ul class="facts">
           <li><Icon name="clock" size={15} /><span>{span(e)}{#if soon}<span class="soon" class:live={soon === "Now"}>{soon}</span>{/if}</span></li>
           {#if e.Location && !isAddress(e.Location)}<li><Icon name="place" size={15} /><span>{e.Location}</span></li>{/if}
-          <li><span class="swatch" aria-hidden="true"></span><span>{e.Calendar}</span></li>
+          <li><span class="swatch" aria-hidden="true"></span><span>{e.Calendar}{#if !e.Own}<span class="ro"> · read only, change it there</span>{/if}</span></li>
         </ul>
         {#if e.Join}
           <button type="button" class="join" onclick={() => join(e)} title={e.Join}>
@@ -252,7 +327,45 @@
           <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
           <div class="notes" onclick={openLink}>{@html render(notesMarkdown(e.Notes))}</div>
         {/if}
+        {#if e.Own}
+          <div class="actions"><button type="button" class="btn" onclick={() => edit(e)}>Edit</button></div>
+        {/if}
       </div>
+    {/if}
+
+    {#if editing}
+      {@const ed = editing}
+      <form class="detail editor" aria-label={ed.uid ? "Change the event" : "New event"} style:--c="var(--chrome)" onsubmit={(ev) => { ev.preventDefault(); save(); }}>
+        <div class="detail-head">
+          <input class="title" type="text" placeholder="Title" aria-label="Title" bind:value={ed.f.title} use:focus autocomplete="off" />
+          <RoundButton icon="close" label="Cancel" size={28} onclick={() => (editing = null)} />
+        </div>
+        <div class="when" class:days={ed.f.allDay}>
+          <span class="label-cell">Starts</span>
+          <input type="date" aria-label="Start day" value={ed.f.startDate} onchange={(ev) => (ed.f = moveStart(ed.f, ev.currentTarget.value, ed.f.startTime))} />
+          {#if !ed.f.allDay}<input type="time" aria-label="Start time" value={ed.f.startTime} onchange={(ev) => (ed.f = moveStart(ed.f, ed.f.startDate, ev.currentTarget.value))} />{/if}
+          <span class="label-cell">Ends</span>
+          <input type="date" aria-label="End day" bind:value={ed.f.endDate} />
+          {#if !ed.f.allDay}<input type="time" aria-label="End time" bind:value={ed.f.endTime} />{/if}
+        </div>
+        <label class="allday-switch"><input type="checkbox" class="switch" bind:checked={ed.f.allDay} />All day</label>
+        <label class="place"><Icon name="place" size={15} /><input type="text" placeholder="Place or link" aria-label="Place" bind:value={ed.f.location} autocomplete="off" /></label>
+        <textarea placeholder="Notes" aria-label="Notes" rows="3" bind:value={ed.f.notes}></textarea>
+        {#if editError}<p class="problem inline">{editError}</p>{/if}
+        <div class="actions">
+          {#if ed.uid}
+            {#if deleting}
+              <button type="button" class="btn danger" onclick={remove}>Delete</button>
+              <button type="button" class="btn quiet" onclick={() => (deleting = false)}>Keep</button>
+            {:else}
+              <button type="button" class="btn quiet" onclick={() => (deleting = true)}>Delete</button>
+            {/if}
+          {/if}
+          <span class="grow"></span>
+          <button type="button" class="btn quiet" onclick={() => (editing = null)}>Cancel</button>
+          <button type="submit" class="btn primary" disabled={saving}>{saving ? "Saving…" : "Save"}</button>
+        </div>
+      </form>
     {/if}
   </main>
 </Card>
@@ -506,29 +619,24 @@
     background: var(--danger);
   }
 
-  .empty {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 0 40px 40px;
+  .hint {
+    margin: 0 24px 8px;
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  .link {
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--text-2);
-    font-size: 13px;
-    text-align: center;
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--text-3);
+    text-underline-offset: 2px;
+    cursor: pointer;
   }
-  .empty p {
-    margin: 0;
-    max-width: 380px;
-    line-height: 1.5;
-  }
-  .empty .big {
+  .link:hover {
     color: var(--text);
-    font: 620 16px/1.3 var(--sans);
-  }
-  .empty .btn {
-    margin-top: 10px;
   }
 
   .detail {
@@ -594,6 +702,92 @@
     margin: 4px 3px 0;
     border-radius: 3px;
     background: var(--c);
+  }
+  .ro {
+    color: var(--text-3);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .grow {
+    flex: 1;
+  }
+
+  /* The editor is the event panel with fields in it: the title is the heading, beside the same bar, in the accent. */
+  .editor {
+    gap: 10px;
+  }
+  .editor .title {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    border-left: 3px solid var(--c);
+    font: 620 15px/1 var(--sans);
+  }
+  .when {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 96px;
+    align-items: center;
+    gap: 6px 8px;
+  }
+  .when.days {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+  .label-cell {
+    color: var(--text-3);
+    font-size: 12px;
+  }
+  .editor :is(input[type="date"], input[type="time"], textarea) {
+    box-sizing: border-box;
+    min-width: 0;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--tile);
+    color: var(--text);
+    font: 450 13px/1 var(--sans);
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.12s;
+  }
+  .editor textarea {
+    height: auto;
+    min-height: 64px;
+    padding: 8px 10px;
+    line-height: 1.45;
+    resize: vertical;
+  }
+  .editor :is(input[type="date"], input[type="time"], textarea):focus {
+    outline: none;
+    border-color: color-mix(in srgb, var(--chrome) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--chrome) 14%, transparent);
+  }
+  .editor textarea::placeholder {
+    color: var(--text-3);
+  }
+  .allday-switch {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-2);
+    font-size: 12.5px;
+    cursor: pointer;
+  }
+  .place {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-3);
+  }
+  .place input {
+    flex: 1;
+    min-width: 0;
+  }
+  .problem.inline {
+    margin: 0;
   }
   .soon {
     margin-left: 8px;

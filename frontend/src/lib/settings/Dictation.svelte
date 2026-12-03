@@ -2,8 +2,8 @@
   import Fades from "../Fades.svelte";
   import HotkeyField from "./HotkeyField.svelte";
   import { onMount } from "svelte";
-  import { Browser } from "@wailsio/runtime";
-  import { Dictation } from "../../../bindings/omni/internal/settingsui";
+  import { Browser, Clipboard } from "@wailsio/runtime";
+  import { Dictation, OmniAI } from "../../../bindings/omni/internal/settingsui";
   import type { DictationView } from "../../../bindings/omni/internal/settingsui";
   import { wordsWrong } from "../dictation";
   import { keycaps } from "../keycaps";
@@ -14,6 +14,10 @@
   let clearing = $state(false);
   let deleting = $state(""); // the model whose Delete is waiting for a second press
   let menu = $state(""); // the model whose menu is open
+  let apiKey = $state(""); // the transcription key, once the person asked to see or copy it
+  let showKey = $state(false);
+  let renewing = $state(false);
+  let copied = $state("");
 
   function toggleMenu(id: string) {
     menu = menu === id ? "" : id;
@@ -44,6 +48,31 @@
   async function run(action: () => Promise<string | void>) {
     error = (await action()) ?? "";
     await refresh();
+  }
+
+  /** The transcription key, read from the credential store the first time it is needed. */
+  async function key(): Promise<string> {
+    if (!apiKey) {
+      const got = await Dictation.Key();
+      error = got.Error;
+      apiKey = got.Key;
+    }
+    return apiKey;
+  }
+
+  async function copy(what: string, text: string | Promise<string>) {
+    const value = await text;
+    if (!value) return;
+    await Clipboard.SetText(value);
+    copied = what;
+    setTimeout(() => (copied = copied === what ? "" : copied), 1500);
+  }
+
+  async function newKey() {
+    renewing = false;
+    const got = await Dictation.NewKey();
+    error = got.Error;
+    if (got.Key) apiKey = got.Key;
   }
 
   // Keys that are easy to hold and rarely used for anything else, offered beside the field (Reset puts back Ctrl+Win).
@@ -253,11 +282,68 @@
       </span>
     </div>
   </div>
+
+  <h3 class="group-title">Build on it</h3>
+  <div class="group">
+    <div class="item">
+      <span class="text">
+        <span class="name">Your scripts</span>
+        <span class="sub">A script with an <span class="mono">@omni.dictation</span> line gets what you say, and what it prints is pasted (SCRIPTS.md)</span>
+      </span>
+      <button type="button" class="btn" onclick={() => run(() => OmniAI.OpenScriptsFolder())}>Open folder</button>
+    </div>
+    <label class="item">
+      <span class="text">
+        <span class="name">Transcription for other programs</span>
+        <span class="sub">The speech model as an OpenAI-style API, for programs on this computer only, behind a key</span>
+      </span>
+      <input type="checkbox" class="switch" checked={page.API} onchange={(e) => run(() => Dictation.SetAPI(e.currentTarget.checked))} />
+    </label>
+    {#if page.API}
+      <div class="item">
+        <span class="name">Address</span>
+        <span class="end">
+          <span class="mono">{page.APIAddress}</span>
+          <button type="button" class="btn quiet" onclick={() => copy("address", page!.APIAddress)}>{copied === "address" ? "Copied" : "Copy"}</button>
+        </span>
+      </div>
+      <div class="item">
+        <span class="text">
+          <span class="name">Key</span>
+          <span class="sub">Kept in the system credential store</span>
+        </span>
+        <span class="end">
+          <span class="mono key">{showKey && apiKey ? apiKey : "•••••••••••••"}</span>
+          <button type="button" class="btn quiet" onclick={async () => { if (!showKey) await key(); showKey = !showKey; }}>{showKey ? "Hide" : "Show"}</button>
+          <button type="button" class="btn quiet" onclick={() => copy("key", key())}>{copied === "key" ? "Copied" : "Copy"}</button>
+          {#if renewing}
+            <button type="button" class="btn danger" onclick={newKey}>New key</button>
+            <button type="button" class="btn quiet" onclick={() => (renewing = false)}>Keep</button>
+          {:else}
+            <button type="button" class="btn quiet" onclick={() => (renewing = true)}>New key…</button>
+          {/if}
+        </span>
+      </div>
+      {#if page.APIProblem}<p class="item error">{page.APIProblem}</p>{/if}
+    {/if}
+  </div>
+  <p class="group-note">
+    A tool written for OpenAI's speech-to-text takes Omni's address and key instead, and sends WAV files to
+    <span class="mono">/audio/transcriptions</span>. Claude Desktop, Cursor and other AI apps can transcribe recordings and search your
+    dictations too: switch on Dictation under AI apps.
+  </p>
 {/if}
 
 <style>
   label.item {
     cursor: pointer;
+  }
+  .key {
+    max-width: 210px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: all;
   }
   .suggested {
     display: flex;

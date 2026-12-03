@@ -1,5 +1,6 @@
-// Package audio records the microphone for dictation, as the speech models take it: 16 kHz mono float32 in [-1, 1].
-// The system converts from the device's own format (capture_windows.go), so there is no resampler here.
+// Package audio records the microphone for dictation and reads recordings (wav.go), as the speech models take them: 16 kHz
+// mono float32 in [-1, 1].
+// The system converts the microphone from the device's own format (capture_windows.go); a recording is resampled here.
 package audio
 
 import "math"

@@ -192,3 +192,36 @@ func TestTheEndOfADictationNeverWaitsForTheModel(t *testing.T) {
 		}
 	}
 }
+
+func TestAScriptCanChangeWhatIsPastedOrTakeItAll(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		out, by string
+		err     error
+		pasted  []string
+		phase   Phase
+		message string
+	}{
+		{"changed", "HELLO THERE.", "Shout", nil, []string{"HELLO THERE."}, Done, ""},
+		{"taken", "", "Todo", nil, nil, Done, "Sent to Todo"},
+		{"no script wants it", "", "", nil, []string{"Hello there."}, Done, ""},
+		{"the script failed", "", "Todo", errors.New("Todo failed: no network"), []string{"Hello there."}, Failed, "Todo failed: no network. What you said was pasted as it was."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t, func([]float32) (string, error) { return "Hello there.", nil })
+			r.Rewrite = func(text string) (string, string, error) {
+				if text != "Hello there." {
+					t.Errorf("the script was given %q", text)
+				}
+				return tc.out, tc.by, tc.err
+			}
+			st := r.dictate(t)
+			if st.Phase != tc.phase || st.Message != tc.message || !slices.Equal(r.pasted, tc.pasted) {
+				t.Errorf("status %+v, pasted %q; want %s %q, pasted %q", st, r.pasted, tc.phase, tc.message, tc.pasted)
+			}
+			if kept, _ := r.history.Search("", 5); len(kept) != 1 || kept[0].Text != "Hello there." {
+				t.Errorf("the history kept %+v; want what was said", kept)
+			}
+		})
+	}
+}

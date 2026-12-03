@@ -44,6 +44,10 @@ type Service struct {
 	// Warm loads the speech model while the person speaks; Transcribe turns audio into text and says where it ran.
 	Warm       func() error
 	Transcribe func(pcm []float32) (text, device string, err error)
+	// Rewrite, if set, hands what was said to the person's script for it (internal/scripts' ForDictation) and returns what to
+	// paste instead, and the script's title; by is "" when no script wants it. A script that prints nothing has the text pasted
+	// nowhere: it did something with it (a to-do added, a message sent).
+	Rewrite func(text string) (out, by string, err error)
 	// Paste types the text into the program in front.
 	Paste func(text string) error
 	// Look says which program and site are in front.
@@ -177,7 +181,19 @@ func (s *Service) run(j job) {
 		s.status(Status{Phase: Idle, Message: "Nothing was heard"})
 		return
 	}
-	pasteErr := s.Paste(text)                                                                      // before waiting on Look, which can take a while for a browser
+	pasted, by, scriptErr := text, "", error(nil)
+	if s.Rewrite != nil {
+		var out string
+		if out, by, scriptErr = s.Rewrite(text); scriptErr != nil {
+			s.logf("dictation: %v", scriptErr) // what was said is pasted as it was, so it is not lost
+		} else if by != "" {
+			pasted = strings.TrimSpace(out)
+		}
+	}
+	var pasteErr error
+	if pasted != "" {
+		pasteErr = s.Paste(pasted) // before waiting on Look, which can take a while for a browser
+	}
 	s.logf("dictation: %.1f s spoken, text in %d ms on %s, pasted %d ms after the key was let go", // Paste returns once Ctrl+V is typed
 		spoken.Seconds(), took.Milliseconds(), device, time.Since(j.released).Milliseconds())
 	where := <-j.where
@@ -193,10 +209,17 @@ func (s *Service) run(j job) {
 		if s.History() != nil {
 			msg += " It is in your dictation history."
 		}
-		s.status(Status{Phase: Failed, Text: text, Message: msg})
+		s.status(Status{Phase: Failed, Text: pasted, Message: msg})
 		return
 	}
-	s.status(Status{Phase: Done, Text: text})
+	switch {
+	case scriptErr != nil:
+		s.status(Status{Phase: Failed, Text: pasted, Message: scriptErr.Error() + ". What you said was pasted as it was."})
+	case pasted == "":
+		s.status(Status{Phase: Done, Message: "Sent to " + by})
+	default:
+		s.status(Status{Phase: Done, Text: pasted})
+	}
 }
 
 func (s *Service) status(st Status) {

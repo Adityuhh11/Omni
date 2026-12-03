@@ -43,5 +43,32 @@ func (s *Service) Join(address string) string {
 	return ""
 }
 
+// EventDraft is an event as the editor sends it: times in milliseconds since 1970, as the page counts; UID empty for a new one.
+type EventDraft struct {
+	UID, Title, Location, Notes string
+	Start, End                  int64
+	AllDay                      bool
+}
+
+// Save adds the event to Omni's calendar or changes it. It returns the reason it was refused, or "".
+func (s *Service) Save(d EventDraft) string {
+	_, err := s.c.Save(Draft{UID: d.UID, Title: d.Title, Location: d.Location, Notes: d.Notes,
+		Start: time.UnixMilli(d.Start), End: time.UnixMilli(d.End), AllDay: d.AllDay})
+	if err != nil {
+		problem.Log("calendar", "save the event", err)
+		return problem.Say(err) // its own words: "the event must end after it starts"
+	}
+	return ""
+}
+
+// Delete removes an event from Omni's calendar. It returns the reason it was refused, or "".
+func (s *Service) Delete(uid string) string {
+	if err := s.c.Delete(uid); err != nil {
+		problem.Log("calendar", "delete the event", err)
+		return problem.Say(err)
+	}
+	return ""
+}
+
 // OpenSettings shows where calendars are added.
 func (s *Service) OpenSettings() { s.openSettings() }

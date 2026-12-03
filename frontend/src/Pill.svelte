@@ -88,7 +88,7 @@
       <canvas bind:this={canvas} style:width="{W}px" style:height="{H}px" aria-label={phase === "listening" ? "Listening" : "Writing it down"}></canvas>
     {:else if shape === "done"}
       <svg class="check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-      <span class="count">{words} {words === 1 ? "word" : "words"}</span>
+      <span class="count">{message || `${words} ${words === 1 ? "word" : "words"}`}</span>
     {:else if shape === "wide"}
       <span class="sign" aria-hidden="true"></span>
       <span class="message">{message}</span>
