@@ -234,7 +234,7 @@ func run(afterUpdate bool) error {
 	app := application.New(options)
 	platformSetup(app)
 
-	// The engine dies with the launcher, even if the launcher is killed from the task manager.
+	// The engine dies with the launcher, even if the launcher is killed from the task manager; apps it opens do not.
 	if err := sidecar.KillWithLauncher(); err != nil {
 		log.Printf("the search engine will not be tied to the launcher's lifetime: %v", err)
 	}
