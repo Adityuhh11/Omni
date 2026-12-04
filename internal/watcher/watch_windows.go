@@ -96,7 +96,7 @@ func read(ctx context.Context, handle windows.Handle, root string, fire *debounc
 		}
 		// A cancel that arrives before the read below has begun cancels nothing, so it is repeated until read has stopped.
 		for {
-			_ = windows.CancelIoEx(handle, nil)
+			_ = windows.CancelIoEx(handle, nil) // fails when no read is pending, which the loop expects
 			select {
 			case <-finished:
 				return

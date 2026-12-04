@@ -10,7 +10,7 @@ UI, and a Python sidecar (the "memory engine") that runs local models for file s
 ## Orient first
 
 Read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before a non-trivial change: modules, data flow, invariants, and which file is for which
-system. [`DESIGN.md`](DESIGN.md) comes first for work in `frontend/`. The engine's HTTP contract is [`docs/api.md`](docs/api.md);
+system. The engine's HTTP contract is [`docs/api.md`](docs/api.md);
 [`docs/README.md`](docs/README.md) indexes the rest.
 
 ## Checks

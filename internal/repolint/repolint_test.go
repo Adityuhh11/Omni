@@ -252,3 +252,56 @@ func TestFilesStaySmall(t *testing.T) {
 		}
 	})
 }
+
+// Errors are never swallowed (AGENTS.md): in eval runs agents wrote `if err != nil { return }` in functions that return nothing, and
+// ignored Windows calls with `_ =`. Ignoring one is allowed with a comment on the line that says why.
+func TestErrorsAreNotSwallowed(t *testing.T) {
+	for _, rel := range goFiles(t) {
+		if strings.HasSuffix(rel, "_test.go") {
+			continue
+		}
+		fset := token.NewFileSet()
+		f, err := parser.ParseFile(fset, filepath.Join(root, rel), nil, parser.ParseComments)
+		if err != nil {
+			t.Fatal(err)
+		}
+		commented := map[int]bool{}
+		for _, c := range f.Comments {
+			commented[fset.Position(c.Pos()).Line] = true
+		}
+		var check func(n ast.Node, returnsNothing bool) bool
+		check = func(n ast.Node, returnsNothing bool) bool {
+			switch n := n.(type) {
+			case *ast.FuncDecl:
+				if n.Body != nil {
+					ast.Inspect(n.Body, func(m ast.Node) bool { return check(m, n.Type.Results == nil) })
+				}
+				return false
+			case *ast.FuncLit:
+				ast.Inspect(n.Body, func(m ast.Node) bool { return check(m, n.Type.Results == nil) })
+				return false
+			case *ast.IfStmt:
+				if returnsNothing && isErrNotNil(n.Cond) && len(n.Body.List) == 1 {
+					if ret, ok := n.Body.List[0].(*ast.ReturnStmt); ok && len(ret.Results) == 0 && !commented[fset.Position(ret.Pos()).Line] {
+						t.Errorf("%s: an error is dropped by a bare return; return it, log it, or say why on the line", fset.Position(n.Pos()))
+					}
+				}
+			case *ast.AssignStmt:
+				if len(n.Lhs) == 1 && isIdent(n.Lhs[0], "_") && len(n.Rhs) == 1 {
+					if call, ok := n.Rhs[0].(*ast.CallExpr); ok {
+						if sel, ok := call.Fun.(*ast.SelectorExpr); ok && isIdent(sel.X, "windows") && sel.Sel.Name != "CloseHandle" && !commented[fset.Position(n.Pos()).Line] {
+							t.Errorf("%s: the error of windows.%s is ignored without a comment saying why", fset.Position(n.Pos()), sel.Sel.Name)
+						}
+					}
+				}
+			}
+			return true
+		}
+		ast.Inspect(f, func(n ast.Node) bool { return check(n, false) })
+	}
+}
+
+func isErrNotNil(e ast.Expr) bool {
+	b, ok := e.(*ast.BinaryExpr)
+	return ok && b.Op == token.NEQ && isIdent(b.X, "err") && isIdent(b.Y, "nil")
+}
