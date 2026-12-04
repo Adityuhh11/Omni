@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 )
@@ -38,7 +39,15 @@ func (windowsShell) Editor(path string, line int) error {
 }
 
 func (windowsShell) Reveal(path string) error {
-	return start(exec.Command("explorer.exe", "/select,"+path))
+	return start(revealCommand(path))
+}
+
+// revealCommand writes Explorer's command line itself: Go would quote the whole "/select,<path>" argument when the
+// path has a space, and Explorer ignores a quoted switch and opens its default folder instead.
+func revealCommand(path string) *exec.Cmd {
+	cmd := exec.Command("explorer.exe")
+	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + path + `"`}
+	return cmd
 }
 
 // visualStudioCode returns the path of Code.exe if it is installed in one of its usual places.

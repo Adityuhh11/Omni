@@ -107,3 +107,12 @@ func TestSameAppMatchesByFileWhenThereIsOneAndByNameWhenNot(t *testing.T) {
 		}
 	}
 }
+
+// Explorer reads /select only when the switch is outside the quotes; an app under Program Files has a space in its path.
+func TestRevealKeepsTheSelectSwitchOutsideTheQuotes(t *testing.T) {
+	cmd := revealCommand(`C:\Program Files\Tool\tool.exe`)
+	want := `explorer.exe /select,"C:\Program Files\Tool\tool.exe"`
+	if cmd.SysProcAttr == nil || cmd.SysProcAttr.CmdLine != want {
+		t.Fatalf("command line %+v, want %s", cmd.SysProcAttr, want)
+	}
+}

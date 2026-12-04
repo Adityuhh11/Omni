@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 )
@@ -118,12 +119,20 @@ func RevealInFileManager(app App) error {
 	if !ok {
 		return fmt.Errorf("%s does not say which file it starts", app.Name)
 	}
-	cmd := exec.Command("explorer.exe", "/select,"+file)
+	cmd := revealCommand(file)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
 	go func() { _ = cmd.Wait() }()
 	return nil
+}
+
+// revealCommand writes Explorer's command line itself: Go would quote the whole "/select,<path>" argument when the
+// path has a space (as under Program Files), and Explorer ignores a quoted switch and opens its default folder instead.
+func revealCommand(file string) *exec.Cmd {
+	cmd := exec.Command("explorer.exe")
+	cmd.SysProcAttr = &syscall.SysProcAttr{CmdLine: `explorer.exe /select,"` + file + `"`}
+	return cmd
 }
 
 func shellExecute(verb, target string) error {
