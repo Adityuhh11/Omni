@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"testing"
 	"time"
 
@@ -14,7 +13,7 @@ import (
 
 // TestMain lets this test program play both launchers of an update. Started with "--wait-for <pid>" it is the new
 // launcher: it waits for that process to end and leaves a note. Started with OMNI_TEST_ROLE=old-launcher it is the one
-// being replaced: it puts itself in the launcher's kill-on-close job (as main does), starts its successor, and exits at once.
+// being replaced: it ties the engine to itself (as main does), starts its successor, and exits at once.
 func TestMain(m *testing.M) {
 	if pid, ok := WaitForArg(os.Args[1:]); ok {
 		if !WaitForExit(pid, 10*time.Second) {
@@ -31,13 +30,7 @@ func TestMain(m *testing.M) {
 			os.Exit(2)
 		}
 		exe, _ := os.Executable()
-		var err error
-		if os.Getenv("OMNI_TEST_MODE") == "plain" { // the control: an ordinary child, which joins the job
-			err = exec.Command(exe, WaitForFlag, strconv.Itoa(os.Getpid())).Start()
-		} else {
-			err = StartNew(exe, os.Getpid())
-		}
-		if err != nil {
+		if err := StartNew(exe, os.Getpid()); err != nil {
 			fmt.Fprintln(os.Stderr, "start:", err)
 			os.Exit(3)
 		}
@@ -46,11 +39,11 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func runOldLauncher(t *testing.T, mode string) (marker string) {
+func runOldLauncher(t *testing.T) (marker string) {
 	t.Helper()
 	marker = filepath.Join(t.TempDir(), "marker.txt")
 	cmd := exec.Command(os.Args[0])
-	cmd.Env = append(os.Environ(), "OMNI_TEST_ROLE=old-launcher", "OMNI_TEST_MODE="+mode, "OMNI_TEST_MARKER="+marker)
+	cmd.Env = append(os.Environ(), "OMNI_TEST_ROLE=old-launcher", "OMNI_TEST_MARKER="+marker)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("the old launcher: %v\n%s", err, out)
 	}
@@ -66,18 +59,10 @@ func appears(path string, within time.Duration) bool {
 	return false
 }
 
-func TestTheNewLauncherOutlivesTheOneThatStartedItEvenInsideTheKillOnCloseJob(t *testing.T) {
-	marker := runOldLauncher(t, "breakaway")
+func TestTheNewLauncherOutlivesTheOneThatStartedIt(t *testing.T) {
+	marker := runOldLauncher(t)
 	if !appears(marker, 8*time.Second) {
-		t.Fatal("the new launcher never got to start: it died with the old one's job, or never waited for it")
-	}
-}
-
-// The control: without the breakaway the same child is killed with the job, so the test above would notice.
-func TestAChildStartedTheOrdinaryWayDiesWithTheLauncherSoTheTestIsReal(t *testing.T) {
-	marker := runOldLauncher(t, "plain")
-	if appears(marker, 3*time.Second) {
-		t.Fatal("an ordinary child survived the job: the breakaway test above proves nothing here")
+		t.Fatal("the new launcher never got to start: it died with the old one, or never waited for it")
 	}
 }
 
