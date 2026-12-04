@@ -5,6 +5,7 @@ import (
 	"crypto/sha1"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -35,6 +36,7 @@ var extract = extractIcon
 // (about 120 ms an icon, 22 s for the whole list) while the user types. It stops when ctx ends.
 func warmIcons(ctx context.Context, apps []App, cacheDir string) {
 	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
+		log.Printf("apps: no icon cache, icons are made when shown: %v", err)
 		return
 	}
 	for _, app := range apps {

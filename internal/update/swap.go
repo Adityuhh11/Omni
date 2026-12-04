@@ -22,7 +22,7 @@ func (i *Installer) swap(exePath, newPath string) error {
 	}
 	if err := i.retry(func() error { return i.rename(newPath, exePath) }); err != nil {
 		if back := i.retry(func() error { return i.rename(old, exePath) }); back != nil {
-			return fmt.Errorf("install the new program: %v; and the old one could not be put back: %v (it is %s)", err, back, old)
+			return fmt.Errorf("install the new program: %w; and the old one could not be put back: %w (it is %s)", err, back, old)
 		}
 		return fmt.Errorf("install the new program (the old one is back in place): %w", err)
 	}
