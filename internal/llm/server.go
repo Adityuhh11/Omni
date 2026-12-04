@@ -308,7 +308,7 @@ func (s *Server) launch(ctx context.Context, l Layout, deviceID string) (Endpoin
 	for {
 		select {
 		case err := <-exited:
-			return Endpoint{}, nil, nil, fmt.Errorf("the model server stopped while starting (%v): %s", err, tail)
+			return Endpoint{}, nil, nil, fmt.Errorf("the model server stopped while starting (%v): %s", err, tail) // %v: a clean exit sends nil
 		case <-ctx.Done():
 			killQuietly(proc)
 			return Endpoint{}, nil, nil, ctx.Err()

@@ -177,7 +177,7 @@ func windowProgram(hwnd uintptr) string {
 func openWindowProcess(hwnd uintptr, access uint32) (windows.Handle, error) {
 	var pid uint32
 	if _, err := windows.GetWindowThreadProcessId(windows.HWND(hwnd), &pid); err != nil || pid == 0 {
-		return 0, fmt.Errorf("find the program of a window: %v", err)
+		return 0, fmt.Errorf("find the program of a window: %v", err) // %v: err is nil when the window has no process
 	}
 	return windows.OpenProcess(access, false, pid)
 }
@@ -231,7 +231,7 @@ func sendCtrlV() error {
 	events := []keyInput{key(vkControl, 0), key(vkV, 0), key(vkV, keyEventKeyUp), key(vkControl, keyEventKeyUp)}
 	sent, _, err := procSendInput.Call(uintptr(len(events)), uintptr(unsafe.Pointer(&events[0])), keyInputLength)
 	if int(sent) != len(events) {
-		return fmt.Errorf("type Ctrl+V: %d of %d key events were accepted: %v", sent, len(events), err)
+		return fmt.Errorf("type Ctrl+V: %d of %d key events were accepted: %v", sent, len(events), err) // %v: the call may not set an error
 	}
 	return nil
 }

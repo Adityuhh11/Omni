@@ -59,7 +59,7 @@ func forward(client *http.Client, file string, message []byte) ([]byte, error) {
 	req.Header.Set("Accept", "application/json")
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("Omni did not answer; is it running? (%v)", err)
+		return nil, fmt.Errorf("Omni did not answer; is it running? (%w)", err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))

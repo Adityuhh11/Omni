@@ -18,6 +18,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # AGENTS.md's branch and commit rules: a pull request goes into dev (main takes only dev), and every commit is conventional,
+  # signed off (DCO) and carries no AI attribution.
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Base branch and commit messages
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          fail=0
+          if [ "$BASE_REF" = main ] && [ "$HEAD_REF" != dev ]; then echo "::error::open the pull request into dev; main takes only dev"; fail=1; fi
+          for c in $(git rev-list --no-merges "$BASE_SHA..$HEAD_SHA"); do
+            msg=$(git log -1 --format=%B "$c"); subject=$(git log -1 --format=%s "$c")
+            echo "$subject" | grep -qE '^(feat|fix|docs|refactor|test|chore|style|perf|build|ci|revert)(\([^)]+\))?!?: ' \
+              || { echo "::error::$c: not a conventional commit: $subject"; fail=1; }
+            echo "$msg" | grep -q '^Signed-off-by: ' || { echo "::error::$c: no Signed-off-by (git commit -s)"; fail=1; }
+            echo "$msg" | grep -qiE '^Co-Authored-By: .*(claude|anthropic|copilot|openai|cursor|noreply@)|Generated with' \
+              && { echo "::error::$c: AI attribution in the message"; fail=1; }
+          done
+          exit $fail
+
   launcher:
     runs-on: windows-latest
     steps:
