@@ -48,6 +48,12 @@
     setTimeout(() => (copied = -1), 1200);
   }
 
+  // A click on the row copies it, but not one on its buttons, and not the end of selecting some words to copy by hand.
+  function pick(event: MouseEvent, index: number) {
+    if ((event.target as Element).closest(".acts") || window.getSelection()?.toString()) return;
+    copy(index);
+  }
+
   async function remove(index: number) {
     try {
       await History.Delete(list[index].ID);
@@ -124,7 +130,8 @@
       <ul>
         {#each run.notes as entry (entry.ID)}
           {@const index = list.indexOf(entry)}
-          <li class:on={cursor === index} onmousemove={() => (cursor = index)}>
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+          <li class:on={cursor === index} onmousemove={() => (cursor = index)} onclick={(e) => pick(e, index)}>
             <p class="text">{entry.Text}</p>
             <div class="meta">
               <span class="app">{programLabel(entry.App)}</span>
@@ -278,6 +285,7 @@
     border: 1px solid transparent;
     border-radius: 14px;
     background: var(--tile);
+    cursor: pointer;
     transition: background-color 0.12s, border-color 0.12s;
   }
   li.on {

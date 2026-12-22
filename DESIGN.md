@@ -179,7 +179,8 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   card's ⋯ menu, so nothing that removes or leaves is one stray click away. A download's progress is a thin accent line along the card. The key is a hotkey field like the others' (caps and Change, Reset to Ctrl+Win): clicking it listens through the keyboard hook, so one key held alone (Right Ctrl) or Win counts, and the person holds the keys and lets go; quiet buttons beside it offer Right Ctrl, Right Alt and F8.
 - **Dictation history:** a card like the notes' history: a title with an accent mic badge, a round search field, and each dictation as a
   tile of its own (the text whole, then a chip with the program, the site in mono, how long it was spoken and when); Copy and Delete
-  appear on the tile under the pointer. Enter copies, Delete removes.
+  appear on the tile under the pointer. Clicking a tile or pressing Enter copies it (a click that ends a text selection does not), Delete removes.
+  The bar finds the window by `dictation`.
 - **Map window:** night (`#0e0f12`) whatever the look, so every hue reads the same. Each chunk is a solid dot with a thin dark rim,
   coloured by its folder or its file type: the eight categorical hues of the dark data palette in a fixed order (validated
   on the night for colour-blind separation and contrast), grey for a ninth group on, "other" and a folder no longer

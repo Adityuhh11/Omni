@@ -602,14 +602,15 @@ func run(afterUpdate bool) error {
 				chatSvc.Ask(text)
 				chatWindow.OpenAt("new")
 			},
-			OpenChat:     chatWindow.OpenAt,
-			Timer:        countdown,
-			Calendar:     calendars,
-			OpenCalendar: calendarWindow.Open,
-			Join:         browser.Open,
-			Scripts:      scriptBox,
-			RunScript:    scripts.Run,
-			Paste:        clipboard.NewPaster(app.Clipboard.SetText, bar.Previous, bar.Hide).Paste,
+			OpenChat:             chatWindow.OpenAt,
+			Timer:                countdown,
+			Calendar:             calendars,
+			OpenCalendar:         calendarWindow.Open,
+			OpenDictationHistory: dictationHistoryWindow.Open,
+			Join:                 browser.Open,
+			Scripts:              scriptBox,
+			RunScript:            scripts.Run,
+			Paste:                clipboard.NewPaster(app.Clipboard.SetText, bar.Previous, bar.Hide).Paste,
 			Sound: &soundoffer.Service{
 				Settings: store, Surveys: surveys, Waivers: history, Now: time.Now,
 				// An engine from before audio search would refuse the sync the choice starts: it is offered after the update.
