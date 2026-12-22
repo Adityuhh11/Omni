@@ -204,6 +204,7 @@ func (s *Service) Query(raw, mode string) Answer {
 	if mode == ModeAll {
 		answer.Items = append(answer.Items, commandItems(text)...)
 		answer.Items = append(answer.Items, settingsItems(text)...)
+		answer.Items = append(answer.Items, s.dictationItems(text)...)
 		answer.Items = append(answer.Items, systemItems(text)...)
 	}
 	if (mode == ModeAll || mode == ModeWeb) && utf8.RuneCountInString(text) >= webMinLength {
@@ -314,6 +315,9 @@ func (s *Service) Do(id, action, typed string) error {
 	}
 	if page, ok := settingsPageFor(id); ok {
 		return s.doSettings(page, action)
+	}
+	if id == dictationHistoryID {
+		return s.doDictationHistory(action)
 	}
 	if rest, ok := strings.CutPrefix(id, "timer:"); ok {
 		return s.doTimer(rest, action)
