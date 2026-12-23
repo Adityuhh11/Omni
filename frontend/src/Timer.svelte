@@ -2,6 +2,8 @@
   import { onMount } from "svelte";
   import { Service as Timer } from "../bindings/omni/internal/timer";
   import type { State } from "../bindings/omni/internal/timer";
+  import FlipClock from "./lib/FlipClock.svelte";
+  import ProgressBar from "./lib/ProgressBar.svelte";
   import { clock } from "./lib/format";
   import { glass } from "./lib/glass";
 
@@ -15,8 +17,11 @@
     if (state.Finished) return state.Phase === "countdown" ? "Time’s up" : state.Next ? "Done" : "All done";
     return clock(state.Remaining);
   });
+  // The clock ends on a word of its own, and gets smaller when it has an hour to show.
+  const face = $derived(state?.Finished ? "DONE" : clock(state?.Remaining ?? 0));
   const caption = $derived.by(() => {
     if (!state) return "";
+    if (state.Finished) return `${heading} · ${state.Label}`;
     const round = state.Rounds > 0 && state.Phase === "focus" ? ` · ${state.Round} of ${state.Rounds}` : "";
     const where = state.Paused ? "Paused · " : "";
     return `${where}${state.Label}${round}`;
@@ -40,11 +45,11 @@
 {#if state?.Active}
   <div class="timer" use:glass={26} class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
     <div class="top">
-      <span class="time" aria-live="off">{heading}</span>
+      <span class="time" style:--h="{face.length > 5 ? 35 : 44}px"><FlipClock text={face} /></span>
       <div class="buttons">
         {#if state.Finished}
           {#if state.Next}
-            <button type="button" class="next" onclick={() => Timer.Skip()}>Start {state.Next.toLowerCase()}</button>
+            <button type="button" class="next" title="Start {state.Next.toLowerCase()}" onclick={() => Timer.Skip()}>Next</button>
           {/if}
         {:else}
           <button type="button" onclick={() => (state?.Paused ? Timer.Resume() : Timer.Pause())} aria-label={state.Paused ? "Resume" : "Pause"} title={state.Paused ? "Resume" : "Pause"}>
@@ -66,9 +71,7 @@
       </div>
     </div>
     <div class="caption">{caption}</div>
-    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progress * 100)} aria-label="Progress">
-      <div class="fill" style:width="{(state.Finished ? 1 : progress) * 100}%"></div>
-    </div>
+    <div><ProgressBar percent={Math.round((state.Finished ? 1 : progress) * 1000) / 10} label="Progress" /></div>
   </div>
 {/if}
 
@@ -81,7 +84,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    border-radius: 26px;
+    border-radius: var(--r-card);
     background: var(--glass);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) var(--card-rim), transparent),
@@ -96,20 +99,15 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .time {
-    font: 600 27px/1 var(--display);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
-  }
   .paused .time {
-    color: var(--text-2);
+    opacity: 0.55;
   }
   .caption {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text-2);
-    font: 500 12px/1.2 var(--sans);
+    font: 540 var(--t-s)/1.2 var(--sans);
   }
   .buttons {
     display: flex;
@@ -124,11 +122,11 @@
     height: 30px;
     padding: 0;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: transparent;
     color: var(--text-2);
     cursor: pointer;
-    transition: background-color 0.12s, color 0.12s;
+    transition: background-color var(--fast), color var(--fast);
     --wails-draggable: no-drag;
   }
   button:hover {
@@ -147,23 +145,11 @@
     white-space: nowrap;
     background: var(--chrome);
     color: var(--on-chrome);
-    font: 600 12px/1 var(--sans);
+    font: 620 var(--t-s)/1 var(--sans);
   }
   .next:hover {
     background: var(--chrome-hot);
     color: var(--on-chrome);
-  }
-  .track {
-    height: 4px;
-    border-radius: 2px;
-    background: var(--tile);
-    overflow: hidden;
-  }
-  .fill {
-    height: 100%;
-    border-radius: 2px;
-    background: var(--chrome);
-    transition: width 0.4s linear; /* a real width keeps the rounded end sharp; a stretched (scaleX) element smears it */
   }
   /* A finished period pulses its edge until it is dismissed; reduced motion holds it still (theme.css). */
   .finished {

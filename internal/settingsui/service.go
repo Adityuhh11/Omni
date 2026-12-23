@@ -161,6 +161,7 @@ type View struct {
 	// SelectionEffect is the arrow-key lift in the bar; Timer is the pomodoro's lengths.
 	SelectionEffect bool
 	Theme           string
+	Style           string
 	Ring            bool
 	Accent          string
 	Timer           config.Timer
@@ -178,7 +179,7 @@ func (s *Service) View() View {
 	return View{
 		Hotkey: c.Hotkey, DefaultHotkey: config.DefaultHotkey, Browser: c.Browser, SearchURL: c.SearchURL, Quicklinks: c.Quicklinks, Snippets: c.Snippets, Shortcuts: c.Shortcuts, ShortcutErrors: s.shortcutErrors(),
 		Roots: c.Roots, Off: c.Off, FileSearch: c.Search.Enabled, Pace: c.Search.Pace,
-		Autostart: s.o.Autostart(), CheckUpdates: c.CheckUpdates, BetaUpdates: c.BetaUpdates, SelectionEffect: c.UI.SelectionEffect, Theme: c.UI.Theme, Ring: c.UI.Ring, Accent: c.UI.Accent, Timer: c.Timer, UpdateFound: s.updateFound(), UpdateInstallable: s.updateInstallable(),
+		Autostart: s.o.Autostart(), CheckUpdates: c.CheckUpdates, BetaUpdates: c.BetaUpdates, SelectionEffect: c.UI.SelectionEffect, Theme: c.UI.Theme, Style: c.UI.Style, Ring: c.UI.Ring, Accent: c.UI.Accent, Timer: c.Timer, UpdateFound: s.updateFound(), UpdateInstallable: s.updateInstallable(),
 		ConfigPath: s.o.Store.Path(), LogDir: s.o.LogDir, Version: s.o.Version,
 	}
 }
@@ -227,13 +228,18 @@ func (s *Service) SetSelectionEffect(on bool) string {
 	return reason(s.o.Store.Update(func(c *config.Config) { c.UI.SelectionEffect = on }))
 }
 
-// Look is what every window wears: its theme, the ring, the accent. Each window asks once when it opens and then follows the
+// Look is what every window wears: its theme, style, ring and accent. Each window asks once when it opens and then follows the
 // "ui:look" event, which carries the same.
 func (s *Service) Look() config.UI { return s.o.Store.Get().UI }
 
 // SetTheme changes the colours of every window; a name that is not one of config.Themes is refused.
 func (s *Service) SetTheme(name string) string {
 	return reason(s.o.Store.Update(func(c *config.Config) { c.UI.Theme = name }))
+}
+
+// SetStyle changes the shape and movement of every window; a name that is not one of config.Styles is refused.
+func (s *Service) SetStyle(name string) string {
+	return reason(s.o.Store.Update(func(c *config.Config) { c.UI.Style = name }))
 }
 
 // SetRing shows or hides the metal ring around the bar and the chat's box.
@@ -260,6 +266,8 @@ func (s *Service) SetAccent(name string) string {
 type AppChoice struct {
 	ID   string
 	Name string
+	// Program is what a focus period knows it by when it is in front (config.Timer.BlockApps).
+	Program string
 }
 
 // QuickOpen is how the quick-open row under the empty bar is set.

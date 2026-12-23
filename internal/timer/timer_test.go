@@ -333,3 +333,28 @@ func TestParseDuration(t *testing.T) {
 		}
 	}
 }
+
+func TestTheWindowOffersTheSettingsLengthsAndStartsWhatWasSet(t *testing.T) {
+	h := newHarness()
+	h.cfg.PresetMinutes, h.cfg.FocusMinutes = []int{3, 9}, 50
+	s := NewService(h.Timer)
+	if c := s.Choices(); len(c.Presets) != 2 || c.Presets[1] != 9 || c.Focus != 50 || c.Rounds != h.cfg.Rounds {
+		t.Fatalf("choices = %+v", c)
+	}
+	s.Start(0, "")
+	if h.State().Active {
+		t.Fatal("a timer of no length started")
+	}
+	s.Start(95, "tea")
+	if st := h.State(); st.Total != 95 || st.Label != "tea" || st.Phase != Countdown {
+		t.Fatalf("state = %+v", st)
+	}
+	s.StartFocus(120)
+	if st := h.State(); st.Total != 120 || st.Phase != Focus || st.Rounds != 0 {
+		t.Fatalf("state = %+v", st)
+	}
+	s.StartPomodoro()
+	if st := h.State(); st.Total != 50*60 || st.Rounds != h.cfg.Rounds {
+		t.Fatalf("state = %+v", st)
+	}
+}

@@ -1,19 +1,32 @@
 <script lang="ts">
+  import { look } from "./look.svelte";
+
   interface Props {
     /** What is being waited for, in a word or two ("Warming up"). */
     text: string;
   }
   let { text }: Props = $props();
+
+  // The dot matrix: a ripple from the middle, each dot a beat after the ones nearer in.
+  const SIDE = 5;
+  const dots = Array.from({ length: SIDE * SIDE }, (_, i) => Math.hypot((i % SIDE) - 2, Math.floor(i / SIDE) - 2));
 </script>
 
-<!-- A chrome orb that turns, and the words under way: each letter breathes a beat after the last. -->
+<!-- The one sign for waiting, in every window: something that moves, and the words under way. -->
 <span class="loader" role="status" aria-live="polite" aria-label={text}>
-  <span class="orb" aria-hidden="true"></span>
-  <span class="words" aria-hidden="true">
-    {#each [...text] as letter, index}
-      <span style:animation-delay="{index * 0.09}s">{letter === " " ? " " : letter}</span>
-    {/each}
-  </span>
+  {#if look.style === "matrix"}
+    <span class="matrix" aria-hidden="true">
+      {#each dots as distance}<i style:animation-delay="{Math.round(distance * 170 - 1400)}ms"></i>{/each}
+    </span>
+    <span aria-hidden="true">{text}</span>
+  {:else}
+    <span class="orb" aria-hidden="true"></span>
+    <span class="words" aria-hidden="true">
+      {#each [...text] as letter, index}
+        <span style:animation-delay="{index * 0.09}s">{letter === " " ? " " : letter}</span>
+      {/each}
+    </span>
+  {/if}
 </span>
 
 <style>
@@ -22,25 +35,49 @@
     align-items: center;
     gap: 9px;
     color: var(--text-2);
-    font-size: 12.5px;
-    font-weight: 500;
+    font-size: var(--t-m);
+    font-weight: 540;
     letter-spacing: 0.01em;
     white-space: nowrap;
+  }
+  .matrix {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(5, 3px);
+    gap: 1.5px;
+  }
+  .matrix i {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--chrome);
+    opacity: 0.2;
+    animation: ripple 1.4s ease-in-out infinite;
   }
   .words span {
     display: inline-block;
     animation: breathe 1.8s ease-in-out infinite;
   }
   .orb {
+    --dim: color-mix(in srgb, var(--ink) 25%, var(--menu));
     flex: none;
     width: 14px;
     height: 14px;
     border-radius: 50%;
-    background: conic-gradient(from 0deg, #3b3e47, #f4f6fb 18%, #4a4d57 38%, #aeb3c0 58%, #3b3e47 78%, #f4f6fb);
+    background: conic-gradient(from 0deg, var(--dim), var(--ink) 18%, var(--dim) 38%, var(--text-2) 58%, var(--dim) 78%, var(--ink));
     -webkit-mask: radial-gradient(circle, transparent 3.6px, #000 4.2px);
     mask: radial-gradient(circle, transparent 3.6px, #000 4.2px);
-    box-shadow: 0 0 10px rgba(223, 228, 238, 0.35);
     animation: turn 1.5s linear infinite;
+  }
+  @keyframes ripple {
+    0%,
+    60%,
+    100% {
+      opacity: 0.2;
+    }
+    25% {
+      opacity: 1;
+    }
   }
   @keyframes breathe {
     0%,

@@ -99,10 +99,10 @@
     width: 100%;
     padding: 9px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text);
-    font: 450 13px/1.5 var(--mono);
+    font: 450 var(--t-m)/1.5 var(--mono);
     resize: vertical;
   }
   textarea:focus {
@@ -116,7 +116,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   label.item {
     cursor: pointer;

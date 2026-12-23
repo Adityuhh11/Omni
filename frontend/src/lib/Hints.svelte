@@ -44,15 +44,15 @@
     padding: 11px 24px 13px;
     border-top: 1px solid var(--line);
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   kbd {
     margin-right: 7px;
     padding: 2px 7px;
-    border-radius: 7px;
+    border-radius: var(--r-s);
     background: var(--tile);
     color: var(--text-2);
-    font: 500 10.5px var(--mono);
+    font: 540 var(--t-xs) var(--mono);
   }
   .index {
     flex: 1;
@@ -62,6 +62,6 @@
     text-overflow: ellipsis;
     text-align: right;
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
 </style>

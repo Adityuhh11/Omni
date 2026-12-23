@@ -10,6 +10,8 @@
   // svelte-ignore state_referenced_locally
   let theme = $state(view.Theme);
   // svelte-ignore state_referenced_locally
+  let style = $state(view.Style);
+  // svelte-ignore state_referenced_locally
   let accent = $state(view.Accent);
 
   // The bar the choice is for, one row tall, typing a word and left as it is.
@@ -25,7 +27,7 @@
 </div>
 
 <div class="group">
-  <LookPicker bind:theme bind:accent {onsaved} />
+  <LookPicker bind:style bind:theme bind:accent {onsaved} />
 </div>
 
 <style>

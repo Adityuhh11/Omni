@@ -86,8 +86,8 @@
     overflow-y: auto;
     padding: 5px;
     border: 1px solid var(--line);
-    border-radius: 18px;
-    background: #141416;
+    border-radius: var(--r-xl);
+    background: var(--menu);
     box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
   }
   .item {
@@ -97,7 +97,7 @@
     width: 100%;
     padding: 9px 10px;
     border: 0;
-    border-radius: 13px;
+    border-radius: var(--r-l);
     background: none;
     color: var(--text);
     text-align: left;
@@ -115,7 +115,7 @@
     place-items: center;
     width: 30px;
     height: 30px;
-    border-radius: 50%;
+    border-radius: var(--r-round);
     background: var(--tile);
     color: var(--text-2);
   }
@@ -127,20 +127,20 @@
     min-width: 0;
   }
   .name {
-    font: 560 13.5px/1.2 var(--sans);
+    font: 540 var(--t-l)/1.2 var(--sans);
   }
   .hint {
     color: var(--text-3);
-    font: 450 11.5px/1.35 var(--sans);
+    font: 450 var(--t-s)/1.35 var(--sans);
   }
   .switch {
     flex: none;
     position: relative;
     width: 30px;
     height: 18px;
-    border-radius: 9px;
+    border-radius: var(--r-pill);
     background: var(--lift);
-    transition: background-color 0.12s;
+    transition: background-color var(--fast);
   }
   .switch::after {
     content: "";
@@ -151,7 +151,7 @@
     height: 12px;
     border-radius: 50%;
     background: var(--text-2);
-    transition: transform 0.12s, background-color 0.12s;
+    transition: transform var(--fast), background-color var(--fast);
   }
   .switch.on {
     background: var(--chrome);

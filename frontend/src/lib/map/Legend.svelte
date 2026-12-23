@@ -60,7 +60,7 @@
     overflow-y: auto;
     padding: 8px;
     border: 1px solid var(--edge);
-    border-radius: 14px;
+    border-radius: var(--r-l);
     background: var(--panel);
     backdrop-filter: blur(12px);
   }
@@ -76,7 +76,7 @@
     width: 100%;
     padding: 5px 8px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--r-s);
     background: transparent;
     color: var(--ink-2);
     font: inherit;
@@ -110,7 +110,7 @@
   .dates,
   .note {
     color: var(--ink-3);
-    font: 400 11px var(--mono);
+    font: 450 var(--t-xs) var(--mono);
   }
   .total {
     margin: 0;
@@ -120,7 +120,7 @@
     width: 240px;
     height: 10px;
     margin: 6px 8px 4px;
-    border-radius: 5px;
+    border-radius: var(--r-xs);
   }
   .dates {
     display: flex;

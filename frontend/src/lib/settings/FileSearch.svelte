@@ -1,5 +1,6 @@
 <script lang="ts">
   import Fades from "../Fades.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
   import { onMount } from "svelte";
   import { Service as Atlas } from "../../../bindings/omni/internal/atlas";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
@@ -178,9 +179,7 @@
 
     {#if search.Installing}
       <div class="item stack">
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent} aria-label={search.StepName}>
-          <div class="fill" style:transform="scaleX({(search.Total > 0 ? percent : 4) / 100})"></div>
-        </div>
+        <ProgressBar percent={search.Total > 0 ? percent : null} label={search.StepName} />
         <span class="sub">
           Step {search.Step} of {search.Steps}: {search.StepName}{#if search.Total > 0}, {megabytes(search.Done)} of {megabytes(search.Total)} MB{/if}. It goes on if you close this window.
         </span>
@@ -212,9 +211,7 @@
       </div>
       {#if search.IndexState === "indexing" && search.IndexTotal > 0}
         <div class="item thin">
-          <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax={search.IndexTotal} aria-valuenow={search.IndexDone} aria-label="Files indexed in this folder">
-            <div class="fill" style:transform="scaleX({search.IndexDone / search.IndexTotal})"></div>
-          </div>
+          <ProgressBar percent={(search.IndexDone / search.IndexTotal) * 100} label="Files indexed in this folder" />
         </div>
       {/if}
     {/if}
@@ -450,20 +447,6 @@
     border-color: color-mix(in srgb, var(--chrome) 45%, transparent);
     background: var(--lift);
   }
-  .bar {
-    flex: 1;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--tile);
-    overflow: hidden;
-  }
-  .fill {
-    height: 100%;
-    border-radius: 3px;
-    background: var(--chrome);
-    transform-origin: left;
-    transition: transform 0.4s var(--ease);
-  }
   .item.thin {
     min-height: 0;
     padding-top: 0;
@@ -472,12 +455,12 @@
   .item.sub,
   .item.error {
     min-height: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .warn {
     margin: 0;
     color: var(--text);
-    font: 12.5px/1.45 var(--sans);
+    font: 450 var(--t-m)/1.45 var(--sans);
     background: color-mix(in srgb, var(--danger) 10%, transparent);
   }
   details > summary {
@@ -496,7 +479,7 @@
     border-right: 1.5px solid currentColor;
     border-bottom: 1.5px solid currentColor;
     transform: rotate(-45deg);
-    transition: transform 0.12s;
+    transition: transform var(--fast);
   }
   details[open] > summary::before {
     transform: rotate(45deg);
@@ -511,7 +494,7 @@
     margin: 0;
     padding-left: 18px;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--t-s);
     line-height: 1.5;
   }
   .draft .end {
@@ -530,7 +513,6 @@
     cursor: pointer;
   }
   @media (prefers-reduced-motion: reduce) {
-    .fill,
     details > summary::before {
       transition: none;
     }

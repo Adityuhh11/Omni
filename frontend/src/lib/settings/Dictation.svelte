@@ -1,5 +1,6 @@
 <script lang="ts">
   import Fades from "../Fades.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
   import HotkeyField from "./HotkeyField.svelte";
   import { onMount } from "svelte";
   import { Browser, Clipboard } from "@wailsio/runtime";
@@ -133,9 +134,7 @@
     </div>
     {#if fetchingChosen}
       <div class="item stack">
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent} aria-label={page.Step}>
-          <div class="fill" style:transform="scaleX({(page.Total > 0 ? percent : 4) / 100})"></div>
-        </div>
+        <ProgressBar percent={page.Total > 0 ? percent : null} label={page.Step} />
         <span class="sub">{page.Step}{#if page.Total > 0}, {megabytes(page.Done)} of {megabytes(page.Total)} MB{/if}. It goes on if you close this window.</span>
       </div>
     {:else if page.Supported && !chosen?.Installed}
@@ -364,9 +363,9 @@
     gap: 8px;
     padding-right: 10px;
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--r-l);
     background: color-mix(in srgb, var(--ink) 2.5%, transparent);
-    transition: border-color 0.15s, background-color 0.15s;
+    transition: border-color var(--fast), background-color var(--fast);
   }
   .model.ready:not(.in-use):hover {
     border-color: color-mix(in srgb, var(--ink) 16%, transparent);
@@ -384,7 +383,7 @@
     min-width: 0;
     padding: 14px 6px 14px 16px;
     border: 0;
-    border-radius: 14px;
+    border-radius: var(--r-l);
     background: transparent;
     color: inherit;
     text-align: left;
@@ -409,7 +408,7 @@
     box-sizing: border-box;
     border: 1.5px dashed var(--text-3);
     border-radius: 50%;
-    transition: border-color 0.15s, box-shadow 0.15s;
+    transition: border-color var(--fast), box-shadow var(--fast);
   }
   .model.ready .ring {
     border-style: solid;
@@ -430,23 +429,23 @@
     align-items: center;
     gap: 8px;
     color: var(--text);
-    font: 580 14px/1.25 var(--sans);
+    font: 620 var(--t-l)/1.25 var(--sans);
   }
   .tag {
     padding: 3px 7px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-2);
-    font: 550 10.5px/1 var(--sans);
+    font: 540 var(--t-xs)/1 var(--sans);
   }
   .line {
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.4;
   }
   .facts {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
     font-variant-numeric: tabular-nums;
   }
   .side {
@@ -463,11 +462,11 @@
     height: 30px;
     padding: 0;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: transparent;
     color: var(--text-3);
     cursor: pointer;
-    transition: background-color 0.12s, color 0.12s;
+    transition: background-color var(--fast), color var(--fast);
   }
   .more:hover,
   .more[aria-expanded="true"] {
@@ -489,11 +488,11 @@
     max-width: 260px;
     padding: 5px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: var(--glass-raised);
     backdrop-filter: var(--glass-blur);
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
-    animation: open 120ms var(--ease) backwards;
+    animation: open var(--fast) var(--ease) backwards;
   }
   @keyframes open {
     from {
@@ -504,10 +503,10 @@
   .menu button {
     padding: 8px 10px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--r-s);
     background: transparent;
     color: var(--text);
-    font: 500 13px/1.2 var(--sans);
+    font: 540 var(--t-m)/1.2 var(--sans);
     text-align: left;
     cursor: pointer;
   }
@@ -535,7 +534,7 @@
   .menu .note {
     padding: 6px 10px;
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
     line-height: 1.4;
   }
   .progress {
@@ -552,7 +551,7 @@
     height: 100%;
     background: var(--chrome);
     transform-origin: left;
-    transition: transform 0.4s linear;
+    transition: transform var(--slow) linear;
   }
   @media (prefers-reduced-motion: reduce) {
     .menu {

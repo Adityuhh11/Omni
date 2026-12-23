@@ -70,6 +70,7 @@
         role="option"
         aria-selected={index === selected}
         class:selected={index === selected}
+        data-pick={index === selected}
         onmousemove={() => (selected = index)}
         onclick={() => onrun(action.id)}
       >
@@ -91,7 +92,7 @@
     width: 290px;
     padding: 6px;
     border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-    border-radius: 16px;
+    border-radius: var(--r-l);
     background: var(--glass-raised);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
@@ -108,7 +109,7 @@
     outline: 0;
     background: transparent;
     color: var(--text);
-    font: 450 13px var(--sans);
+    font: 450 var(--t-m) var(--sans);
   }
   input::placeholder {
     color: var(--text-3);
@@ -125,8 +126,8 @@
     gap: 12px;
     height: 34px;
     padding: 0 10px;
-    border-radius: 10px;
-    font-size: 13px;
+    border-radius: var(--r-m);
+    font-size: var(--t-m);
   }
   li.selected {
     background: var(--lift);
@@ -139,6 +140,6 @@
   }
   kbd {
     color: var(--text-3);
-    font: 500 10.5px var(--mono);
+    font: 540 var(--t-xs) var(--mono);
   }
 </style>

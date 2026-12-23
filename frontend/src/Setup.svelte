@@ -210,8 +210,8 @@
     border-radius: 3px;
     background: var(--lift-keyed);
     transition:
-      width 360ms var(--ease),
-      background 360ms var(--ease);
+      width var(--slow) var(--ease),
+      background var(--slow) var(--ease);
   }
   .pips li.done {
     background: color-mix(in srgb, var(--chrome) 50%, transparent);
@@ -245,7 +245,7 @@
     flex-direction: column;
     gap: 2px;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .status .problem {
     color: var(--danger);

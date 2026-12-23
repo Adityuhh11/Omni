@@ -33,7 +33,7 @@
     inset: 0;
     display: flex;
     flex-direction: column;
-    border-radius: 26px;
+    border-radius: var(--r-card);
     background: var(--glass);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) var(--card-rim), transparent),
@@ -43,7 +43,7 @@
   /* Opening: each window is built fresh, so its page rises into the card as it loads. The card stays put (its glass is the
      system's); fill only backwards, so no opacity or transform is left on the text afterwards. */
   .card > :global(*) {
-    animation: rise 110ms var(--ease) backwards;
+    animation: rise var(--fast) var(--ease) backwards;
   }
   @keyframes rise {
     from {

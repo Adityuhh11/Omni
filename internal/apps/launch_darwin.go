@@ -24,6 +24,11 @@ func Launch(app App) error {
 // Path is the bundle of the app; every app on a Mac starts from one.
 func Path(app App) (string, bool) { return app.ID, true }
 
+// Program is what the running app calls itself, as internal/focus reads it.
+func Program(app App) string {
+	return app.Name
+}
+
 // RunAsAdministrator is not something macOS does; the bar does not offer it (CanRunAsAdministrator).
 func RunAsAdministrator(App) error {
 	return errors.New("macOS has no run as administrator for apps")

@@ -81,7 +81,7 @@
     min-height: 0;
     padding-bottom: 0;
     color: var(--text-3);
-    font: 500 11.5px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
   }
   .head + .item {
     border-top: 0;

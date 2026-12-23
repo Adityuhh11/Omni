@@ -203,7 +203,7 @@
   }
   .item.sub {
     min-height: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .where {
     display: inline-flex;
@@ -218,7 +218,7 @@
     border-right: 1.5px solid currentColor;
     border-bottom: 1.5px solid currentColor;
     transform: rotate(45deg);
-    transition: transform 0.15s var(--ease);
+    transition: transform var(--fast) var(--ease);
   }
   .chev.open {
     margin-top: 3px;
@@ -247,6 +247,6 @@
   .how > p.sub {
     margin: 0;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
 </style>

@@ -6,7 +6,7 @@
   import Icon from "../Icon.svelte";
   import FileDetails from "./FileDetails.svelte";
   import Offer from "./Offer.svelte";
-  import ProgressBar from "./ProgressBar.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
 
   interface Props {
     search: SearchView;
@@ -115,10 +115,10 @@
     align-items: center;
     gap: 6px;
     padding: 6px 11px 6px 9px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-2);
-    font: 560 12px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
   }
   .ready li :global(svg) {
     color: var(--chrome);
@@ -131,7 +131,7 @@
     align-items: center;
     gap: 6px;
     color: var(--text-3);
-    font: 560 12.5px/1 var(--sans);
+    font: 540 var(--t-m)/1 var(--sans);
   }
   .state.on {
     color: var(--chrome);

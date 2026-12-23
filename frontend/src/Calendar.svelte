@@ -9,6 +9,7 @@
   import Icon from "./lib/Icon.svelte";
   import "./lib/settings/forms.css";
   import "./lib/markdown.css";
+  import { time } from "./lib/format";
   import { render } from "./lib/markdown";
   import { colorOf, covers, fieldsOf, meetingName, moveStart, notesMarkdown, placeDay, sameDay, spanOf, weekDays, weekStart, type Fields } from "./lib/calendar";
 
@@ -138,7 +139,6 @@
     grid?.scrollTo({ top: hour * HOUR });
   }
 
-  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const span = (e: Shown) => {
     if (e.allDay) {
       const last = new Date(e.end.getTime() - 1);
@@ -398,7 +398,7 @@
   h1 {
     margin: 0;
     min-width: 0;
-    font: 620 18px/1.2 var(--sans);
+    font: 620 var(--t-2xl)/1.2 var(--sans);
     letter-spacing: -0.015em;
     white-space: nowrap;
   }
@@ -415,7 +415,7 @@
   .nav .btn.quiet {
     width: 32px;
     padding: 0;
-    font-size: 18px;
+    font-size: var(--t-2xl);
   }
   .legend {
     display: flex;
@@ -424,7 +424,7 @@
     padding: 0;
     list-style: none;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .legend li {
     display: flex;
@@ -442,7 +442,7 @@
   .problem {
     margin: 0 24px 8px;
     color: var(--danger);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
 
   /* Columns: a gutter for the hours, seven days, and room for the grid's scrollbar so the headers line up with it. */
@@ -471,7 +471,7 @@
     color: var(--text-3);
   }
   .weekday {
-    font: 560 11.5px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
     text-transform: uppercase;
     letter-spacing: 0.04em;
   }
@@ -480,9 +480,9 @@
     place-items: center;
     min-width: 26px;
     height: 26px;
-    border-radius: 13px;
+    border-radius: var(--r-round);
     color: var(--text-2);
-    font: 560 14px/1 var(--sans);
+    font: 540 var(--t-l)/1 var(--sans);
     font-variant-numeric: tabular-nums;
   }
   .day.today .weekday {
@@ -491,7 +491,7 @@
   .day.today .date {
     background: var(--chrome);
     color: var(--on-chrome);
-    font-weight: 650;
+    font-weight: 620;
   }
 
   .allday {
@@ -501,7 +501,7 @@
     align-self: center;
     padding-right: 8px;
     color: var(--text-3);
-    font-size: 10.5px;
+    font-size: var(--t-xs);
     text-align: right;
   }
   .slot {
@@ -515,10 +515,10 @@
     min-width: 0;
     padding: 3px 7px;
     border: 0;
-    border-radius: 6px;
+    border-radius: var(--r-xs);
     background: color-mix(in srgb, var(--c) 26%, transparent);
     color: var(--text);
-    font: 540 11.5px/1.3 var(--sans);
+    font: 540 var(--t-s)/1.3 var(--sans);
     text-align: left;
     white-space: nowrap;
     overflow: hidden;
@@ -534,7 +534,7 @@
     right: 8px;
     transform: translateY(-50%);
     color: var(--text-3);
-    font: 500 10.5px/1 var(--sans);
+    font: 540 var(--t-xs)/1 var(--sans);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
@@ -561,20 +561,20 @@
     padding: 4px 6px 4px 8px;
     overflow: hidden;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--r-s);
     background: color-mix(in srgb, var(--c) 22%, var(--plate));
     box-shadow: inset 2px 0 0 var(--c);
     color: var(--text);
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.12s;
+    transition: background-color var(--fast);
   }
   .event:hover,
   .event.on {
     background: color-mix(in srgb, var(--c) 34%, var(--plate));
   }
   .event.past {
-    opacity: 0.55;
+    opacity: 0.8;
   }
   .event.short {
     flex-direction: row;
@@ -583,14 +583,14 @@
   }
   .what {
     overflow: hidden;
-    font: 580 12px/1.25 var(--sans);
+    font: 620 var(--t-s)/1.25 var(--sans);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   .when {
     overflow: hidden;
     color: var(--text-2);
-    font: 500 11px/1.25 var(--sans);
+    font: 540 var(--t-xs)/1.25 var(--sans);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -622,7 +622,7 @@
   .hint {
     margin: 0 24px 8px;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .link {
     padding: 0;
@@ -653,7 +653,7 @@
     padding: 16px 14px 16px 18px;
     overflow-y: auto;
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: var(--r-l);
     background: var(--glass-raised);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
@@ -669,7 +669,7 @@
     margin: 2px 0 0;
     padding-left: 12px;
     border-left: 3px solid var(--c);
-    font: 620 16px/1.3 var(--sans);
+    font: 620 var(--t-xl)/1.3 var(--sans);
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
   }
@@ -686,7 +686,7 @@
     align-items: flex-start;
     gap: 10px;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.4;
     overflow-wrap: anywhere;
   }
@@ -725,7 +725,7 @@
     height: 34px;
     padding: 0 10px;
     border-left: 3px solid var(--c);
-    font: 620 15px/1 var(--sans);
+    font: 620 var(--t-xl)/1 var(--sans);
   }
   .when {
     display: grid;
@@ -738,7 +738,7 @@
   }
   .label-cell {
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .editor :is(input[type="date"], input[type="time"], textarea) {
     box-sizing: border-box;
@@ -746,12 +746,12 @@
     height: 34px;
     padding: 0 10px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text);
-    font: 450 13px/1 var(--sans);
+    font: 450 var(--t-m)/1 var(--sans);
     font-variant-numeric: tabular-nums;
-    transition: border-color 0.12s;
+    transition: border-color var(--fast);
   }
   .editor textarea {
     height: auto;
@@ -773,7 +773,7 @@
     align-items: center;
     gap: 10px;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     cursor: pointer;
   }
   .place {
@@ -792,10 +792,10 @@
   .soon {
     margin-left: 8px;
     padding: 1px 7px;
-    border-radius: 8px;
+    border-radius: var(--r-s);
     background: var(--tile);
     color: var(--text);
-    font: 560 11px/1.4 var(--sans);
+    font: 540 var(--t-xs)/1.4 var(--sans);
     white-space: nowrap;
   }
   .soon.live {
@@ -810,12 +810,12 @@
     height: 42px;
     padding: 0 14px;
     border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: color-mix(in srgb, var(--c) 18%, var(--plate));
     color: var(--text);
-    font: 600 13.5px/1 var(--sans);
+    font: 620 var(--t-l)/1 var(--sans);
     cursor: pointer;
-    transition: background-color 0.12s, border-color 0.12s;
+    transition: background-color var(--fast), border-color var(--fast);
   }
   .join:hover {
     border-color: color-mix(in srgb, var(--c) 70%, transparent);
@@ -829,7 +829,7 @@
     margin-left: auto;
     overflow: hidden;
     color: var(--text-3);
-    font: 500 11px/1 var(--mono);
+    font: 540 var(--t-xs)/1 var(--mono);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -837,7 +837,7 @@
     padding-top: 12px;
     border-top: 1px solid var(--line);
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.55;
     overflow-wrap: anywhere;
     user-select: text;
@@ -854,22 +854,22 @@
   .notes :global(:is(h1, h2, h3, h4, h5, h6)) {
     margin: 10px 0 4px;
     color: var(--text);
-    font: 620 13px/1.3 var(--sans);
+    font: 620 var(--t-m)/1.3 var(--sans);
   }
   .notes :global(strong) {
     color: var(--text);
-    font-weight: 600;
+    font-weight: 620;
   }
   .notes :global(code) {
     padding: 1px 4px;
-    border-radius: 5px;
+    border-radius: var(--r-xs);
     background: var(--tile);
-    font: 500 11.5px var(--mono);
+    font: 540 var(--t-s) var(--mono);
   }
   .notes :global(pre) {
     padding: 8px 10px;
     overflow-x: auto;
-    border-radius: 8px;
+    border-radius: var(--r-s);
     background: var(--tile);
   }
   .notes :global(pre code) {

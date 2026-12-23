@@ -1,4 +1,5 @@
 import "./theme.css";
+import "./styles/matrix.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import Notices from "./lib/Notices.svelte";
@@ -35,6 +36,8 @@ if (location.hash.startsWith("#setup")) {
   import("./Pill.svelte").then(({ default: Pill }) => mount(Pill, { target }));
 } else if (location.hash.startsWith("#dictation-history")) {
   import("./DictationHistory.svelte").then(({ default: DictationHistory }) => mount(DictationHistory, { target }));
+} else if (location.hash.startsWith("#timer-set")) {
+  import("./TimerSet.svelte").then(({ default: TimerSet }) => mount(TimerSet, { target }));
 } else if (location.hash.startsWith("#timer")) {
   import("./Timer.svelte").then(({ default: Timer }) => mount(Timer, { target }));
 } else if (location.hash.startsWith("#settings")) {

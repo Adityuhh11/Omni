@@ -7,12 +7,14 @@
   --glass: var(--plate);
   --glass-raised: var(--plate);
   --glass-blur: none;
+  /* A menu that opens over anything: always solid, a step lighter (or darker) than the plate, so its text reads in every theme. */
+  --menu: color-mix(in srgb, var(--ink) 8%, var(--plate));
   /* The lit top rim and the hairline edge, as strengths of --ink: the cards', the bar's, and the chat box's (none while the ring is its edge). */
   --card-rim: 16%;
   --card-edge: 10%;
   --bar-rim: 13%;
   --bar-edge: 4.5%;
-  --well: #0d0d0e;
+  --well: color-mix(in srgb, var(--ink) 5%, var(--plate));
   --well-edge: 0%;
   /* The colour that lifts and outlines things on the plate (white on a dark theme, near black on a light one); every tint
      below and in the components is this colour at some strength, so a theme only has to set its few colours. */
@@ -30,11 +32,40 @@
   --chrome-hot: #fff;
   --on-chrome: #000;
   --danger: #e0877f;
+  /* The accent by a name that nothing overrides, for a style that paints what is picked in it (styles/). */
+  --accent: var(--chrome);
+  --on-accent: var(--on-chrome);
+  --track: color-mix(in srgb, var(--ink) 14%, transparent); /* what is left of a progress bar */
+  /* The leaves of the timer's flip clock. */
+  --leaf: color-mix(in srgb, var(--ink) 11%, var(--menu));
+  --leaf-ink: var(--text);
+  --hinge: color-mix(in srgb, #000 70%, transparent);
 
   /* The window around the card is clear and only 20 px wider on each side, 12 above and 40 below: a
      shadow reaching further would be cut off in a hard straight edge. Blur minus spread stays under
      the margin on every side. */
   --shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+
+  /* One scale for the whole interface; a component names a step, never a number, so a style (styles/) can reshape every window here. */
+  --t-xs: 11px;
+  --t-s: 12px;
+  --t-m: 13px;
+  --t-l: 14px;
+  --t-xl: 16px;
+  --t-2xl: 20px;
+  --t-3xl: 28px;
+  --r-xs: 6px;
+  --r-s: 8px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --r-xl: 18px;
+  --r-card: 26px; /* the blur behind a card has the same corners (cardRadius in internal/settingsui/window.go) */
+  --r-box: 29px; /* the chat's box */
+  --r-pill: 999px;
+  --r-round: 50%;
+  --fast: 140ms;
+  --base: 220ms;
+  --slow: 320ms;
 
   --ring: 2.5px;
   --radius: 30px;
@@ -58,7 +89,7 @@ body {
   background: transparent;
   overflow: hidden;
   color: var(--text);
-  font: 450 14px/1.4 var(--sans);
+  font: 450 var(--t-l)/1.4 var(--sans);
   -webkit-font-smoothing: antialiased;
   user-select: none;
   cursor: default;
@@ -179,7 +210,7 @@ html[data-theme="cream"] {
   --ink: #1c1a16;
   --text: #2a2620;
   --text-2: #5a5346;
-  --text-3: #6f6757;
+  --text-3: #625b4c;
   --chrome: #2a2620;
   --chrome-hot: #000;
   --on-chrome: #f6f0e2;
@@ -192,7 +223,7 @@ html[data-theme="blush"] {
   --ink: #2b1716;
   --text: #33201f;
   --text-2: #664644;
-  --text-3: #7d5a57;
+  --text-3: #70504d;
   --chrome: #3b2423;
   --chrome-hot: #1c0d0c;
   --on-chrome: #f8e8e6;
@@ -248,6 +279,7 @@ html[data-theme="glass"] {
   --danger: #ff5a5f;
   /* What floats inside a card (a menu, an event's details) blurs what it covers itself, over a plate dense enough to read. */
   --glass-raised: rgba(22, 23, 27, 0.86);
+  --menu: #1c1d22;
   --glass-blur: blur(24px) saturate(150%);
   --radius: 27px; /* half the slim bar's height: a pill, which the blur behind it (panel.Glass) copies */
 }
@@ -317,7 +349,7 @@ html[data-theme="glass"]:not([data-bar-border="false"]) .composer:focus-within .
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chrome) 38%, transparent);
 }
 html[data-theme="glass"] .composer textarea {
-  font: 400 16.5px/1.4 var(--display);
+  font: 450 var(--t-xl)/1.4 var(--display);
   letter-spacing: -0.01em;
   caret-color: var(--chrome);
 }

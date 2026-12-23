@@ -24,11 +24,14 @@
   // svelte-ignore state_referenced_locally
   let ring = $state(view.Ring);
   // svelte-ignore state_referenced_locally
+  let style = $state(view.Style);
+  // svelte-ignore state_referenced_locally
   let accent = $state(view.Accent);
   // Settings reads the view again whenever its window is shown (a window made ahead of time was loaded before the last change), so the
   // look follows it; without this the picker keeps showing what was saved when the page first loaded.
   $effect(() => {
     theme = view.Theme;
+    style = view.Style;
     accent = view.Accent;
     ring = view.Ring;
     lift = view.SelectionEffect;
@@ -147,8 +150,8 @@
 
 <h3 class="group-title">Appearance</h3>
 <div class="group">
-  <LookPicker bind:theme bind:accent onsaved={flashSaved} />
-  {#if theme !== "glass"}
+  <LookPicker bind:style bind:theme bind:accent onsaved={flashSaved} />
+  {#if theme !== "glass" && style === "classic"}
     <label class="item">
       <span class="text">
         <span class="name">Metal ring</span>

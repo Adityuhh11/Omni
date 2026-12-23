@@ -1,8 +1,9 @@
 <script lang="ts">
   import Fades from "../Fades.svelte";
+  import { onMount } from "svelte";
   import { isMac } from "../platform";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
-  import type { View } from "../../../bindings/omni/internal/settingsui";
+  import type { AppChoice, View } from "../../../bindings/omni/internal/settingsui";
 
   let { view }: { view: View } = $props();
 
@@ -25,6 +26,15 @@
   let sites = $state((view.Timer.BlockSites ?? []).join("\n"));
   // svelte-ignore state_referenced_locally
   let apps = $state((view.Timer.BlockApps ?? []).join("\n"));
+  // An app is picked from the installed ones and put in the list by the name its program has.
+  let installed = $state<AppChoice[]>([]);
+  onMount(async () => (installed = (await Settings.QuickOpenApps()) ?? []));
+  const addable = $derived(installed.filter((a) => !lines(apps).some((l) => l.toLowerCase() === a.Program.toLowerCase())));
+  function addApp(select: HTMLSelectElement) {
+    apps = [...lines(apps), select.value].join("\n");
+    select.value = "";
+    save();
+  }
   const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
   let error = $state("");
   let saved = $state(false);
@@ -75,7 +85,13 @@
     <textarea id="block-sites" rows="4" bind:value={sites} onchange={save} disabled={!block} spellcheck="false" placeholder={"youtube.com\nreddit.com\nx.com"}></textarea>
   </div>
   <div class="item stack">
-    <label class="name" for="block-apps">Apps</label>
+    <div class="head">
+      <label class="name" for="block-apps">Apps</label>
+      <select aria-label="Add an app" disabled={!block} onchange={(e) => addApp(e.currentTarget)}>
+        <option value="">Add an app…</option>
+        {#each addable as app (app.ID)}<option value={app.Program}>{app.Name}</option>{/each}
+      </select>
+    </div>
     <textarea id="block-apps" rows="3" bind:value={apps} onchange={save} disabled={!block} spellcheck="false" placeholder={isMac ? "Discord\nSteam" : "discord.exe\nsteam.exe"}></textarea>
   </div>
 </div>
@@ -128,12 +144,18 @@
 <Fades bind:text={error} />
 
 <style>
+  .head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
   .unit {
     display: flex;
     align-items: center;
     gap: 8px;
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--t-m);
   }
   input[type="number"] {
     width: 72px;
@@ -152,10 +174,10 @@
     width: 100%;
     padding: 9px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text);
-    font: 450 13px/1.5 var(--mono);
+    font: 450 var(--t-m)/1.5 var(--mono);
     resize: vertical;
   }
   textarea:focus {

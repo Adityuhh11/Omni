@@ -610,10 +610,10 @@
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: 26px;
+    border-radius: var(--r-card);
     background: var(--night);
     color: var(--ink-1);
-    font: 400 13px/1.45 var(--sans);
+    font: 450 var(--t-m)/1.45 var(--sans);
   }
   /* The window has no title bar: this strip drags it, and the close button sits above it. */
   .drag {
@@ -665,7 +665,7 @@
     padding: 0 14px;
     height: 40px;
     border: 1px solid var(--edge);
-    border-radius: 20px;
+    border-radius: var(--r-pill);
     background: var(--panel);
     backdrop-filter: blur(12px);
   }
@@ -677,7 +677,7 @@
     background: transparent;
     color: var(--ink-1);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--t-l);
   }
   input::placeholder {
     color: var(--ink-3);
@@ -691,19 +691,19 @@
     display: flex;
     padding: 3px;
     border: 1px solid var(--edge);
-    border-radius: 20px;
+    border-radius: var(--r-pill);
     background: var(--panel);
   }
   .toggle button {
     height: 32px;
     padding: 0 14px;
     border: 0;
-    border-radius: 16px;
+    border-radius: var(--r-pill);
     background: transparent;
-    font: 500 12px var(--mono);
+    font: 540 var(--t-s) var(--mono);
     transition:
-      background-color 180ms var(--ease),
-      color 180ms var(--ease);
+      background-color var(--base) var(--ease),
+      color var(--base) var(--ease);
   }
   .toggle button.on {
     background: rgba(255, 255, 255, 0.12);
@@ -714,9 +714,9 @@
     height: 36px;
     padding: 0 16px;
     border: 1px solid var(--edge);
-    border-radius: 18px;
+    border-radius: var(--r-pill);
     background: var(--panel);
-    transition: transform 260ms var(--spring);
+    transition: transform var(--base) var(--spring);
   }
   .quiet:active,
   .primary:active {
@@ -727,21 +727,21 @@
     margin-top: 6px;
     background: var(--ink-1);
     color: var(--night);
-    font-weight: 500;
+    font-weight: 540;
   }
   .topic {
     position: absolute;
     transform: translate(-50%, -50%);
     color: var(--ink-1);
     font-family: var(--sans);
-    font-weight: 500;
+    font-weight: 540;
     white-space: nowrap;
     text-shadow:
       0 0 3px var(--night),
       0 0 8px var(--night),
       0 1px 2px var(--night);
     pointer-events: none;
-    transition: opacity 180ms var(--ease);
+    transition: opacity var(--base) var(--ease);
   }
   .card.pinned {
     top: 68px;
@@ -763,7 +763,7 @@
     bottom: 12px;
     margin: 0;
     color: var(--ink-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
     pointer-events: none;
   }
   .card {
@@ -771,10 +771,10 @@
     width: 320px;
     padding: 12px 14px;
     border: 1px solid var(--edge);
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: rgba(20, 21, 26, 0.94);
     pointer-events: none;
-    animation: appear 140ms var(--ease) backwards;
+    animation: appear var(--fast) var(--ease) backwards;
   }
   @keyframes appear {
     from {
@@ -787,18 +787,18 @@
   }
   .where {
     color: var(--ink-3);
-    font: 400 11px var(--mono);
+    font: 450 var(--t-xs) var(--mono);
     text-transform: lowercase;
   }
   .file {
     margin-top: 2px !important;
-    font-weight: 500;
+    font-weight: 540;
     overflow-wrap: anywhere;
   }
   .text {
     margin-top: 8px !important;
     color: var(--ink-2);
-    font-size: 12px;
+    font-size: var(--t-s);
     display: -webkit-box;
     -webkit-line-clamp: 6;
     line-clamp: 6;
@@ -809,7 +809,7 @@
   .hint {
     margin-top: 8px !important;
     color: var(--ink-3);
-    font-size: 11px;
+    font-size: var(--t-xs);
   }
   .marker {
     position: absolute;
@@ -841,7 +841,7 @@
   }
   .state h1 {
     margin: 0;
-    font: 500 22px var(--display);
+    font: 540 var(--t-2xl) var(--display);
     letter-spacing: -0.01em;
   }
   .state p {
@@ -850,7 +850,7 @@
     color: var(--ink-2);
   }
   .small {
-    font-size: 12px;
+    font-size: var(--t-s);
     color: var(--ink-3) !important;
   }
   .problem {
@@ -862,7 +862,7 @@
     left: 16px;
     margin: 0;
     padding: 8px 12px;
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--panel);
   }
   @media (prefers-reduced-motion: reduce) {

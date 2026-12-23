@@ -117,21 +117,21 @@
     box-sizing: border-box;
     padding: 0 14px 0 16px;
     overflow: hidden;
-    border-radius: 13px;
+    border-radius: var(--r-l);
     background: color-mix(in srgb, var(--plate) 94%, transparent);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
     color: var(--text);
     transition:
-      width 260ms var(--ease),
-      padding 260ms var(--ease),
-      opacity 160ms ease;
+      width var(--base) var(--ease),
+      padding var(--base) var(--ease),
+      opacity var(--fast) ease;
   }
   .pill.matrix {
     width: 224px;
     padding: 0;
-    animation: rise 200ms var(--ease) backwards;
+    animation: rise var(--base) var(--ease) backwards;
   }
   .pill.done {
     width: auto;
@@ -160,12 +160,12 @@
   }
   .count {
     color: var(--text-2);
-    font: 550 12px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
     font-variant-numeric: tabular-nums;
   }
   .check {
     color: var(--chrome);
-    animation: pop 240ms var(--spring) backwards;
+    animation: pop var(--base) var(--spring) backwards;
   }
   @keyframes pop {
     from {
@@ -187,7 +187,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font: 500 12.5px/1 var(--sans);
+    font: 540 var(--t-m)/1 var(--sans);
   }
   @media (prefers-reduced-motion: reduce) {
     .pill,

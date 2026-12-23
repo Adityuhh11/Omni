@@ -216,7 +216,7 @@
     min-height: 0;
     padding-top: 0;
     border-top: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .top {
     display: flex;
@@ -230,7 +230,7 @@
   }
   .item.sub {
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--t-m);
   }
   .search {
     display: flex;
@@ -238,7 +238,7 @@
     gap: 10px;
     padding: 0 6px 0 14px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text-3);
   }
@@ -253,7 +253,7 @@
     border: 0;
     outline: 0;
     background: transparent;
-    font: 450 14px/1 var(--sans);
+    font: 450 var(--t-l)/1 var(--sans);
   }
   .picks {
     display: flex;
@@ -267,7 +267,7 @@
     width: 100%;
     padding: 7px 10px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: transparent;
     color: var(--text);
     text-align: left;
@@ -293,9 +293,9 @@
   .kind {
     flex: none;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-3);
-    font: 500 11px/1.4 var(--mono);
+    font: 540 var(--t-xs)/1.4 var(--mono);
   }
 </style>

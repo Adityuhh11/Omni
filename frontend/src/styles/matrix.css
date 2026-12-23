@@ -1,0 +1,60 @@
+/* The Matrix style: one living material, dots. Words are always type on a flat ground and never lie on dots; what is alive (waiting, a voice,
+   progress, the timer's digits) is dots in the accent; everything else is still. It sets shape only, so it wears every theme and accent.
+   A component that draws dots itself asks lib/look.svelte.ts. */
+html[data-style="matrix"][data-theme] {
+  --r-xs: 3px;
+  --r-s: 4px;
+  --r-m: 6px;
+  --r-l: 8px;
+  --r-xl: 10px;
+  --r-box: 14px;
+  --r-pill: 6px;
+  --r-round: 8px;
+  /* No metal: a hairline edge, as with the ring turned off. */
+  --ring: 0px;
+  --bar-edge: 14%;
+  --well-edge: 14%;
+  --leaf: color-mix(in srgb, var(--ink) 6%, var(--menu));
+  --leaf-ink: var(--accent);
+  --hinge: color-mix(in srgb, #000 28%, transparent); /* it crosses the middle row of dots */
+  --progress-mask: radial-gradient(circle, #000 2.4px, transparent 2.9px) 0 0 / 8px 6px;
+}
+/* Glass keeps its own outline: the system's blur behind each card has those corners. */
+html[data-style="matrix"][data-theme]:not([data-theme="glass"]) {
+  --radius: 16px;
+  --r-card: 16px;
+}
+/* What is picked (a row, a page in the sidebar, a past chat) is a solid block of the accent with everything in it in the one colour that reads on
+   it, and a halftone edge in the margin where no text goes. */
+html[data-style="matrix"][data-theme] [data-pick="true"] {
+  --lift: var(--accent);
+  --lift-keyed: var(--accent);
+  --text: var(--on-accent);
+  --text-2: var(--on-accent);
+  --text-3: var(--on-accent);
+  --dim-text: var(--on-accent);
+  --dim-text-3: var(--on-accent);
+  --chrome: var(--on-accent);
+  --chrome-hot: var(--on-accent);
+  --on-chrome: var(--accent);
+  --danger: var(--on-accent);
+  --tile: color-mix(in srgb, var(--on-accent) 14%, transparent);
+  color: var(--on-accent);
+}
+/* The fill jumps instead of sliding: the row's text turns to the colour that reads on it at once. */
+html[data-style="matrix"][data-theme] .highlight.slide {
+  transition: none;
+}
+/* In the bar the picked row lies over one highlight that carries the fill (App.svelte); a small button has no margin to give. */
+html[data-style="matrix"][data-theme] :is(.highlight, [data-pick="true"]:not(.item, button)) {
+  --lift: var(--accent);
+  --lift-keyed: var(--accent);
+  box-shadow: none;
+  background-image:
+    radial-gradient(circle, var(--menu) 1.4px, transparent 1.8px), radial-gradient(circle, var(--menu) 0.9px, transparent 1.3px);
+  background-position:
+    right 0 center,
+    right 4px center;
+  background-size: 4px 4px;
+  background-repeat: repeat-y;
+}

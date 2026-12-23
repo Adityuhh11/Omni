@@ -31,6 +31,8 @@ type Extras struct {
 	OpenChat  func(id string)
 	// Timer is the countdown and the pomodoro.
 	Timer TimerControl
+	// OpenTimer shows the window where a timer is set by hand.
+	OpenTimer func()
 	// Calendar is the calendars, read from memory (calendar.go); OpenCalendar shows the calendar window and Join opens a
 	// meeting's address in the browser.
 	Calendar     CalendarBox

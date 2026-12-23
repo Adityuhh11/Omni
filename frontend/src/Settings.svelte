@@ -73,7 +73,7 @@
       {#if "heading" in s}
         {#if s.heading}<h2>{s.heading}</h2>{:else}<hr />{/if}
       {/if}
-      <button type="button" class:on={section === s.id} aria-current={section === s.id ? "page" : undefined} onclick={() => (section = s.id)}>
+      <button type="button" class:on={section === s.id} data-pick={section === s.id} aria-current={section === s.id ? "page" : undefined} onclick={() => (section = s.id)}>
         <Icon name={s.icon} size={18} />
         {s.label}
       </button>
@@ -152,14 +152,14 @@
   nav h1 {
     margin: 0 0 14px;
     padding: 0 12px;
-    font: 620 15px/1.2 var(--sans);
+    font: 620 var(--t-xl)/1.2 var(--sans);
     letter-spacing: -0.01em;
   }
   nav h2 {
     margin: 16px 0 4px;
     padding: 0 12px;
     color: var(--text-3);
-    font: 560 11.5px/1.2 var(--sans);
+    font: 540 var(--t-s)/1.2 var(--sans);
   }
   nav hr {
     width: calc(100% - 24px);
@@ -174,13 +174,13 @@
     height: 36px;
     padding: 0 12px;
     border: 0;
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: transparent;
     color: var(--text-2);
-    font: 500 13.5px/1 var(--sans);
+    font: 540 var(--t-l)/1 var(--sans);
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.12s, color 0.12s;
+    transition: background-color var(--fast), color var(--fast);
   }
   nav button:hover {
     background: var(--tile);
@@ -193,7 +193,7 @@
   nav button.on:hover {
     background: var(--lift);
     color: var(--text);
-    font-weight: 600;
+    font-weight: 620;
   }
   /* the page you are on: its icon wears the accent */
   nav button.on :global(svg) {
@@ -212,7 +212,7 @@
     max-width: 640px;
   }
   .pane {
-    animation: pane-in 100ms var(--ease) backwards;
+    animation: pane-in var(--fast) var(--ease) backwards;
   }
   @keyframes pane-in {
     from {

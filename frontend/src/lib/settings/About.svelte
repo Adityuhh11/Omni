@@ -179,13 +179,13 @@
   }
   .item.error {
     min-height: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .sub.mono {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   label.item {
     cursor: pointer;

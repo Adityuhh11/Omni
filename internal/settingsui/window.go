@@ -47,7 +47,9 @@ var (
 	calendarSpec = windowSpec{name: "calendar", title: "Omni Calendar", route: "calendar", width: 980, height: 660, minWidth: 720, minHeight: 460, card: true, warm: true}
 	// The map of the index: a card whose page is one canvas, larger than the calendar (more room, more map).
 	mapSpec   = windowSpec{name: "map", title: "Omni Map", route: "map", width: 1100, height: 760, minWidth: 640, minHeight: 440, card: true}
-	timerSpec = windowSpec{name: "timer", title: "Omni Timer", route: "timer", width: 264, height: 92, onTop: true, overlay: true}
+	timerSpec = windowSpec{name: "timer", title: "Omni Timer", route: "timer", width: 280, height: 104, onTop: true, overlay: true}
+	// Where a timer is set, by hand: it closes when the timer starts, and the overlay above takes over.
+	timerSetSpec = windowSpec{name: "timer-set", title: "Set a timer", route: "timer-set", width: 560, height: 430, minWidth: 440, minHeight: 400, card: true}
 	// Dictation's history is a list to search, like the notes' history, a little wider for where each one went.
 	dictationHistorySpec = windowSpec{name: "dictation-history", title: "Omni Dictation history", route: "dictation-history", width: 560, height: 600, minWidth: 380, minHeight: 320, card: true}
 	// The pill is wide enough for a short message when a dictation fails.
@@ -130,6 +132,9 @@ func NewMapWindow(app *application.App) *Window { return &Window{app: app, spec:
 
 // NewTimerWindow returns the Window of the timer overlay.
 func NewTimerWindow(app *application.App) *Window { return &Window{app: app, spec: timerSpec} }
+
+// NewTimerSetWindow returns the Window where a timer is set.
+func NewTimerSetWindow(app *application.App) *Window { return &Window{app: app, spec: timerSetSpec} }
 
 // NewDictationHistoryWindow returns the Window of the dictation history.
 func NewDictationHistoryWindow(app *application.App) *Window {

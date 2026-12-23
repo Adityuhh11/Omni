@@ -1,19 +1,32 @@
 <script lang="ts">
   import Fades from "../Fades.svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
-  import { ACCENTS, applyLook, THEMES } from "../theme";
+  import { ACCENTS, applyLook, STYLES, THEMES } from "../theme";
+  import { dotsOf } from "../dots";
   import ColorPicker from "./ColorPicker.svelte";
 
   interface Props {
-    /** The theme and accent in use; a change is applied to every window, saved, and reported here. */
+    /** The style, theme and accent in use; a change is applied to every window, saved, and reported here. */
+    style: string;
     theme: string;
     accent: string;
     /** Called after a change was saved. */
     onsaved?: () => void;
   }
-  let { theme = $bindable(), accent = $bindable(), onsaved = () => {} }: Props = $props();
+  let { style = $bindable(), theme = $bindable(), accent = $bindable(), onsaved = () => {} }: Props = $props();
 
   let error = $state("");
+
+  async function saveStyle(id: string) {
+    const before = style;
+    style = id;
+    applyLook({ Style: id });
+    error = await Settings.SetStyle(id);
+    if (error !== "") {
+      style = before;
+      applyLook({ Style: before });
+    } else onsaved();
+  }
 
   async function saveTheme(id: string) {
     const before = theme;
@@ -46,6 +59,25 @@
   const pickerStart = $derived(isCustom ? accent : (ACCENTS.find((a) => a.id === accent)?.swatch ?? "#f2601d"));
 </script>
 
+<div class="item stack">
+  <span class="name" id="style-label">Style</span>
+  <div class="tiles wide" role="radiogroup" aria-labelledby="style-label">
+    {#each STYLES as s (s.id)}
+      <button type="button" role="radio" aria-checked={style === s.id} class:on={style === s.id} onclick={() => saveStyle(s.id)}>
+        <!-- Each is drawn in its own shapes, whichever the page wears: a clock on a plate, with a row picked under it. -->
+        <span class="preview style {s.id}">
+          {#if s.id === "matrix"}
+            {#each "25" as digit}
+              <svg viewBox="-0.6 -0.6 5.2 7.2">{#each dotsOf(digit) as d}{#if d.lit}<circle cx={d.x} cy={d.y} r="0.44" />{/if}{/each}</svg>
+            {/each}
+          {:else}25{/if}
+          <b></b>
+        </span>
+        <span class="label">{s.label}</span>
+      </button>
+    {/each}
+  </div>
+</div>
 <div class="item stack">
   <span class="name" id="theme-label">Theme</span>
   <div class="tiles" role="radiogroup" aria-labelledby="theme-label">
@@ -99,6 +131,9 @@
     grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
     gap: 16px 10px;
   }
+  .tiles.wide {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
   .tiles button {
     display: flex;
     flex-direction: column;
@@ -107,7 +142,7 @@
     border: 0;
     background: transparent;
     color: var(--text-2);
-    font: 500 12.5px/1 var(--sans);
+    font: 540 var(--t-m)/1 var(--sans);
     text-align: left;
     cursor: pointer;
   }
@@ -119,8 +154,39 @@
     padding: 0 0 8px 11px;
     border-radius: 11px;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
-    font: 620 15px/1 var(--sans);
-    transition: transform 160ms var(--ease), box-shadow 160ms var(--ease);
+    font: 620 var(--t-xl)/1 var(--sans);
+    transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+  }
+  .preview.style {
+    align-items: center;
+    gap: 3px;
+    height: 64px;
+    padding: 0 12px;
+    background: var(--menu);
+    color: var(--text);
+    font-size: 26px;
+  }
+  .preview.style b {
+    flex: 1;
+    height: 22px;
+    margin-left: 12px;
+    border-radius: 11px;
+    background: color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+  .preview.style.classic {
+    border-radius: 14px;
+  }
+  .preview.style.matrix {
+    border-radius: 6px;
+    color: var(--accent);
+  }
+  .preview.style.matrix b {
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  .preview svg {
+    width: 20px;
+    fill: currentColor;
   }
   /* a stroke of the accent on each plate, as the bar's caret and edge wear it */
   .preview i {
@@ -137,7 +203,7 @@
   }
   .tiles button.on {
     color: var(--text);
-    font-weight: 600;
+    font-weight: 620;
   }
   .tiles button.on .preview {
     box-shadow:
@@ -175,7 +241,7 @@
     background: var(--dot);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent);
     cursor: pointer;
-    transition: transform 160ms var(--ease), box-shadow 160ms var(--ease);
+    transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
   }
   .swatches button:hover {
     transform: scale(1.1);

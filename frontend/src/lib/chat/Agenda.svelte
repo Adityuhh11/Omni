@@ -2,6 +2,7 @@
   import type { Source } from "../../../bindings/omni/internal/chat";
   import { Service as Calendars } from "../../../bindings/omni/internal/calendar";
   import Icon from "../Icon.svelte";
+  import { time } from "../format";
   import { colorOf, meetingName, sameDay } from "../calendar";
 
   // The calendar events an answer drew on, by day: the answer says what they mean, this shows them as they are.
@@ -25,7 +26,6 @@
     if (sameDay(d, tomorrow)) return "Tomorrow";
     return d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
   };
-  const time = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 </script>
 
 <div class="agenda" aria-label="Calendar events">
@@ -53,13 +53,13 @@
     margin-top: 10px;
     padding: 6px 12px 8px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: color-mix(in srgb, var(--ink) 2.5%, transparent);
   }
   .day {
     margin: 8px 0 4px;
     color: var(--text-3);
-    font: 560 11.5px/1.2 var(--sans);
+    font: 540 var(--t-s)/1.2 var(--sans);
   }
   ul {
     margin: 0;
@@ -78,13 +78,13 @@
     margin-top: 2px;
   }
   li.past {
-    opacity: 0.55;
+    opacity: 0.8;
   }
   .when {
     flex: none;
     width: 118px;
     color: var(--text-2);
-    font: 500 12px/1.3 var(--sans);
+    font: 540 var(--t-s)/1.3 var(--sans);
     font-variant-numeric: tabular-nums;
   }
   .what {
@@ -101,11 +101,11 @@
   }
   .title {
     color: var(--text);
-    font: 560 13px/1.3 var(--sans);
+    font: 540 var(--t-m)/1.3 var(--sans);
   }
   .cal {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   .join {
     display: inline-flex;
@@ -115,10 +115,10 @@
     height: 26px;
     padding: 0 10px;
     border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
-    border-radius: 13px;
+    border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--c) 16%, transparent);
     color: var(--text);
-    font: 560 12px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
     cursor: pointer;
   }
   .join:hover {

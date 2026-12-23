@@ -48,6 +48,7 @@
   {id}
   class="item"
   class:selected
+  data-pick={selected}
   class:child={match}
   role="option"
   aria-selected={selected}
@@ -98,7 +99,7 @@
     gap: 14px;
     margin: 0 8px;
     padding: 10px 12px;
-    border-radius: 16px;
+    border-radius: var(--r-l);
     outline: none;
   }
   .item.selected {
@@ -111,7 +112,7 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 13px;
+    border-radius: var(--r-l);
     background: var(--tile);
     color: var(--text-2);
     overflow: hidden;
@@ -121,7 +122,7 @@
     background: color-mix(in srgb, var(--ink) 8%, transparent);
   }
   .pdf {
-    font: 600 11px/1 var(--mono);
+    font: 620 var(--t-xs)/1 var(--mono);
     letter-spacing: 0.06em;
   }
   .tile img {
@@ -151,8 +152,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text);
-    font-size: 14.5px;
-    font-weight: 520;
+    font-size: var(--t-l);
+    font-weight: 540;
     letter-spacing: -0.005em;
   }
   .folder {
@@ -161,12 +162,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text-3);
-    font: 400 11.5px var(--mono);
+    font: 450 var(--t-s) var(--mono);
   }
   .detail {
     margin-top: 4px;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.45;
     overflow: hidden;
     display: -webkit-box;
@@ -180,7 +181,7 @@
   .where {
     margin-right: 8px;
     color: var(--text-3);
-    font: 400 11px var(--mono);
+    font: 450 var(--t-xs) var(--mono);
   }
   mark {
     background: none;
@@ -201,18 +202,18 @@
   }
   .tag {
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-2);
-    font: 500 10.5px var(--mono);
+    font: 540 var(--t-xs) var(--mono);
   }
   .more {
     flex: none;
     align-self: center;
     padding: 2px 9px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-2);
-    font: 500 11px var(--mono);
+    font: 540 var(--t-xs) var(--mono);
   }
 </style>

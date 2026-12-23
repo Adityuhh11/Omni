@@ -1,5 +1,6 @@
 <script lang="ts">
   import Fades from "../Fades.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { OmniAI } from "../../../bindings/omni/internal/settingsui";
@@ -176,9 +177,7 @@
     </div>
     {#if !page.Custom.On && page.Installing}
       <div class="item stack">
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent} aria-label={page.StepName}>
-          <div class="fill" style:transform="scaleX({(page.Total > 0 ? percent : 4) / 100})"></div>
-        </div>
+        <ProgressBar percent={page.Total > 0 ? percent : null} label={page.StepName} />
         <span class="sub">
           Step {page.Step} of {page.Steps}: {page.StepName}{#if page.Total > 0}, {megabytes(page.Done)} of {megabytes(page.Total)} MB{/if}. It goes on if you close this window.
         </span>
@@ -436,19 +435,6 @@
   .dot.bad {
     background: var(--danger);
   }
-  .bar {
-    height: 6px;
-    border-radius: 3px;
-    background: var(--tile);
-    overflow: hidden;
-  }
-  .fill {
-    height: 100%;
-    border-radius: 3px;
-    background: var(--chrome);
-    transform-origin: left;
-    transition: transform 0.4s var(--ease);
-  }
   .link {
     padding: 0;
     border: 0;
@@ -481,10 +467,10 @@
     width: 100%;
     padding: 9px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text);
-    font: 450 13px/1.5 var(--mono);
+    font: 450 var(--t-m)/1.5 var(--mono);
     resize: vertical;
   }
   textarea:focus {
@@ -496,17 +482,17 @@
   }
   .item .error {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .item.sub,
   .item.error {
     min-height: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .warn {
     margin: 0;
     color: var(--text);
-    font: 12.5px/1.45 var(--sans);
+    font: 450 var(--t-m)/1.45 var(--sans);
     background: color-mix(in srgb, var(--danger) 10%, transparent);
   }
   input[type="radio"] {
@@ -518,10 +504,5 @@
   }
   label.item {
     cursor: pointer;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .fill {
-      transition: none;
-    }
   }
 </style>
