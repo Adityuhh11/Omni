@@ -36,7 +36,7 @@
     flex: 1;
     height: 15px;
     background: radial-gradient(circle, var(--accent) 1px, transparent 1.5px) 0 0 / 5px 5px;
-    opacity: 0.55;
+    opacity: 0.28;
     -webkit-mask: linear-gradient(to right, transparent, #000);
     mask: linear-gradient(to right, transparent, #000);
   }

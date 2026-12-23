@@ -2,8 +2,8 @@
 
 /** How long a ring lives, and how fast and how thick it is. */
 export const LIFE_MS = 900;
-const SPEED = 0.62; // pixels a millisecond
-const BAND = 20;
+const SPEED = 0.4; // pixels a millisecond
+const BAND = 34;
 
 /** How lit a dot is, 0 to 1, `distance` pixels from where the ring started `age` milliseconds ago. */
 export function ring(distance: number, age: number): number {

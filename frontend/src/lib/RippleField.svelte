@@ -14,7 +14,8 @@
   let { input, text, busy, running }: Props = $props();
 
   const PITCH = 7;
-  const UNLIT = 0.28;
+  const UNLIT = 0.14;
+  const LIT = 0.42; // it is seen from the corner of the eye while reading what was typed
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   let canvas: HTMLCanvasElement;
   let rings: number[] = [];
@@ -54,9 +55,9 @@
       for (let r = 0; r < rows; r++) {
         const y = top + r * PITCH;
         const lit = rings.reduce((most, start) => Math.max(most, ring(Math.hypot(x - from, y - h / 2), now - start)), sweep);
-        ctx.globalAlpha = (UNLIT + (1 - UNLIT) * lit) * there;
+        ctx.globalAlpha = (UNLIT + (LIT - UNLIT) * lit) * there;
         ctx.beginPath();
-        ctx.arc(x, y, 1.1 + 1.2 * lit, 0, 2 * Math.PI);
+        ctx.arc(x, y, 1 + 0.4 * lit, 0, 2 * Math.PI);
         ctx.fill();
       }
     }
@@ -68,7 +69,7 @@
     void text;
     if (!running) return;
     from = measure();
-    if (!still.matches) rings = [...rings.slice(-5), performance.now()];
+    if (!still.matches) rings = [...rings.slice(-2), performance.now()];
     frame ||= requestAnimationFrame(draw);
   });
   $effect(() => {
