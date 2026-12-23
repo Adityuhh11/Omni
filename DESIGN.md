@@ -11,7 +11,7 @@ dropped; they read as stray lines or turned the plate grey). The premium comes f
 from the ring. It is opaque, so it stays black whatever is behind the panel. The interface has one accent hue,
 ember orange until the person picks another (emphasis is weight and brightness); the only other colour is the ring, a metal that changes every time the panel closes.
 
-Three choices in Settings, General change this, and every window follows at once (`ui:look`):
+Choices in Settings, Look change this, and every window follows at once (`ui:look`):
 
 - **Glass theme**: Liquid Glass, the owner's pick of the two glass studies (2026-11-26; the first Glass, a frosted plate with floating
   lights, is gone). A clear plate over a blur of what is behind the window. On a Mac the system's `NSGlassEffectView` (macOS 26+) under the
@@ -52,15 +52,23 @@ A **style** is the shape and movement of every window; a theme and an accent are
 living thing moves, only when it means something.
 
 - **Classic**: rounded plates, the metal ring, a lift under what is picked. The rest of this document describes it.
-- **Matrix**: one material, dots. What is alive is dots in the accent: the waiting sign, the voice, progress, the timer's digits, the ring round an
-  empty window's icon. Corners are tight, there is no metal, and what is picked (a result, a page in the sidebar, a past chat) is a solid
-  block of the accent with a halftone edge. **Words never lie on dots**: text is ordinary type on a flat ground, and the halftone stays in the
-  margin. On the accent, everything takes the one colour that reads on it (`--on-accent`).
+- **Matrix**: a terminal made of dots. Titles are drawn in a 5 by 7 dot matrix in the accent (`lib/DotText.svelte`; a title with a letter that has no
+  drawing, such as a month in another alphabet, stays ordinary type) and run on in dots to the end of the header. What works (rows, buttons, the sidebar) is
+  set in the fixed-width face, corners are nearly square, there is no metal, and what is picked is a solid block of the accent. What is alive is
+  light over dots: the end of the search bar, where each key sends a ring out from the last letter and a search sweeps
+  (`lib/RippleField.svelte`; at rest it draws no frames), the waiting sign, the voice, progress, the timer's digits. **Words never lie on
+  dots**: the dots start clear of the last letter, and text to read at length (an answer, a note, an explanation) keeps the reading face
+  (`--read`). On the accent, everything takes the one colour that reads on it (`--on-accent`). A first Matrix changed only corners and the picked
+  row (2026-12-23) and was dropped: it read as Classic with square corners.
+
+A box and what sits in it have corners that follow each other: the chat's box is `--r-box`, its buttons are 6 px in from the edge, so their
+`--r-round` is about that much less.
 
 How a style is made, so that the next one is cheap: components name steps of a scale and never numbers (`--t-*` text, `--r-*` corners, `--fast`,
 `--base`, `--slow`, in `theme.css`), and mark what is picked with `data-pick`. A style is then one file of tokens (`styles/matrix.css`), its name
 in `config.Styles` and `lib/theme.ts`, and a drawing in each shared component that has a living part and asks `lib/look.svelte.ts` which style
-is on: `Loader` (waiting), `Leaf` (a digit), `Empty` (nothing here). No window has rules for a style of its own.
+is on: `Loader` (waiting), `Leaf` (a digit), `Empty` (nothing here), `DotText` (a title), and
+the search bar's `RippleField`. No window has rules for a style of its own.
 
 ## Shape and motion
 
@@ -159,7 +167,9 @@ name or a control, 620 for a title.
 - **Settings pages:** a page is titled groups (`.group-title`, `.group`) of rows (`.item`): the name on the left, its control on the
   right, a line under the name (`.sub`) only when it changes a decision (what is sent, what is deleted, how much space), a hint for
   the whole group under it (`.group-note`). On and off is a switch (`input.switch`), never a checkbox. The sidebar is in three parts
-  (General; Features; Intelligence) and About. The shared styles are in `lib/settings/forms.css`.
+  (General and Look; Features; Intelligence) and About. A field above it finds a setting by its name or by other words for it (Ctrl+F;
+  `lib/settings/find.ts`): picking one opens its page, scrolls to it and lights it for a moment. What few people change waits in a closed
+  `details` at the end of its page (memory, storage, the API), which finding a setting opens. The shared styles are in `lib/settings/forms.css`.
 - **Calendar window:** a week grid (an hour is 46 px), today's date in a chrome disc and a thin red line at the time now, events
   as tinted blocks with a 2 px bar of their calendar's colour. The calendar colours are the one exception to "no accent hue":
   they tell calendars apart, so they are data, and they are muted metals (`lib/calendar.ts`) from the ring's family.

@@ -142,7 +142,7 @@
   .text {
     margin: 0 0 8px;
     padding-right: 64px;
-    font: 450 var(--t-l)/1.5 var(--sans);
+    font: 450 var(--t-l)/1.5 var(--read);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     user-select: text;

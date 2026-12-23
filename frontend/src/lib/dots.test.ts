@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { COLS, dotsOf, ROWS } from "./dots.ts";
+import { COLS, dotsOf, lineOf, ROWS } from "./dots.ts";
 
 test("every character the timer shows is drawn, and can be told from the others", () => {
   const seen = new Set<string>();
@@ -15,4 +15,13 @@ test("every character the timer shows is drawn, and can be told from the others"
 
 test("a character without a drawing is an empty matrix", () => {
   assert.ok(dotsOf("?").every((d) => !d.lit));
+});
+
+test("a line of dots is as wide as its letters, and unknown letters are left to ordinary type", () => {
+  assert.equal(lineOf("I")?.width, 3, "a narrow letter is set narrow");
+  assert.equal(lineOf("AI")?.width, 5 + 1 + 3);
+  assert.equal(lineOf("a i")?.width, 5 + 1 + 3 + 3, "small letters are drawn as capitals");
+  assert.equal(lineOf("AI")?.path.match(/M/g)?.length, dotsOf("A").concat(dotsOf("I")).filter((d) => d.lit).length);
+  assert.equal(lineOf("Décembre"), null);
+  assert.equal(lineOf(""), null);
 });

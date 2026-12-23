@@ -43,7 +43,7 @@
 </script>
 
 {#if state?.Active}
-  <div class="timer" use:glass={26} class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
+  <div class="timer" use:glass class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
     <div class="top">
       <span class="time" style:--h="{face.length > 5 ? 35 : 44}px"><FlipClock text={face} /></span>
       <div class="buttons">

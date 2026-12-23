@@ -20,7 +20,7 @@
 </script>
 
 <h2>Pick your look</h2>
-<p class="lede">The bar and this window follow your choice. Settings, General changes it later.</p>
+<p class="lede">The bar and this window follow your choice. Settings, Look changes it later.</p>
 
 <div class="preview">
   <DemoBar scenes={[scene]} autoplay={false} chips={false} height={130} />

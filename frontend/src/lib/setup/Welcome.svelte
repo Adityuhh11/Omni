@@ -1,9 +1,10 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import DemoBar from "./DemoBar.svelte";
 </script>
 
 <div class="hero">
-  <h1>Meet Omni</h1>
+  <h1><DotText text="Meet Omni" /></h1>
   <p>One key opens anything. Here is what you can type.</p>
 </div>
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   interface Props {
-    name: "code" | "text" | "image" | "video" | "audio" | "file" | "app" | "web" | "tag" | "pin" | "clip" | "snippet" | "settings" | "calc" | "system" | "note" | "timer" | "chat" | "plus" | "history" | "close" | "brain" | "send" | "stop" | "link" | "search" | "spark" | "info" | "calendar" | "clock" | "place" | "camera" | "check" | "mic";
+    name: "code" | "text" | "image" | "video" | "audio" | "file" | "app" | "web" | "tag" | "pin" | "clip" | "snippet" | "settings" | "calc" | "system" | "note" | "timer" | "chat" | "plus" | "history" | "close" | "brain" | "send" | "stop" | "link" | "search" | "spark" | "info" | "calendar" | "clock" | "place" | "camera" | "check" | "mic" | "look";
     size?: number;
   }
   let { name, size = 20 }: Props = $props();
@@ -30,6 +30,7 @@
     brain: "M12 5.2v13.6 M9.6 4.4A2.9 2.9 0 0 0 6.9 7a2.9 2.9 0 0 0-1.7 2.6 2.8 2.8 0 0 0 .8 2.1 2.9 2.9 0 0 0 .5 4.7A2.8 2.8 0 0 0 9.5 19.6 2.6 2.6 0 0 0 12 18.2 M14.4 4.4A2.9 2.9 0 0 1 17.1 7a2.9 2.9 0 0 1 1.7 2.6 2.8 2.8 0 0 1-.8 2.1 2.9 2.9 0 0 1-.5 4.7 2.8 2.8 0 0 1-3.5 3.2A2.6 2.6 0 0 1 12 18.2 M8.5 10.2h1.7 M13.8 13.6h1.7",
     send: "M12 19V6 M6.5 11.5 12 6l5.5 5.5",
     stop: "M8 8h8v8H8z",
+    look: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z M12 4v16 M12 8h6.5 M12 12h8 M12 16h6.5",
     timer: "M12 7a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M12 11v4l2.4 1.4 M10 3.5h4 M12 3.5V7",
     link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
     search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z M16 16l4 4",

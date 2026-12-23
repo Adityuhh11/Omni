@@ -4,6 +4,7 @@
   import { Service as Timer } from "../bindings/omni/internal/timer";
   import type { Choices } from "../bindings/omni/internal/timer";
   import Card from "./lib/Card.svelte";
+  import DotText from "./lib/DotText.svelte";
   import FlipClock from "./lib/FlipClock.svelte";
   import Icon from "./lib/Icon.svelte";
   import RoundButton from "./lib/RoundButton.svelte";
@@ -100,7 +101,7 @@
   <main>
     <header>
       <span class="badge" aria-hidden="true"><Icon name="timer" size={16} /></span>
-      <h1>Set a timer</h1>
+      <h1><DotText text="Set a timer" field /></h1>
       <RoundButton icon="close" label="Close" onclick={() => Window.Close()} />
     </header>
 

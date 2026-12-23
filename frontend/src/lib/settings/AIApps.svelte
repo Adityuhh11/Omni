@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Clipboard } from "@wailsio/runtime";
@@ -34,7 +35,7 @@
   }
 </script>
 
-<h2>AI apps</h2>
+<h2><DotText text="AI apps" /></h2>
 
 {#if page}
   <h3 class="group-title">MCP server</h3>

@@ -22,6 +22,8 @@
   import Fades from "./lib/Fades.svelte";
   import Loader from "./lib/Loader.svelte";
   import { nextMetal, ringsFor } from "./lib/palettes";
+  import { look } from "./lib/look.svelte";
+  import RippleField from "./lib/RippleField.svelte";
   import { currentLook, hasRing, onLook } from "./lib/theme";
   import ResultRow from "./lib/ResultRow.svelte";
   import { actionsFor, available, type Way } from "./lib/actions";
@@ -77,7 +79,7 @@
   let keyingTimer: ReturnType<typeof setTimeout> | undefined;
   const KEYING_MS = 900;
   let instant = 0;
-  let input: HTMLInputElement;
+  let input = $state() as HTMLInputElement;
   let content: HTMLElement;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let token = 0;
@@ -740,27 +742,30 @@
 
 <Fades bind:text={problem} />
 <main bind:this={row} style:--row-w="{showQuick ? Math.max(0, windowWidth - SIDE * 2) : cardWidth}px" style:--row-h="{cardHeight}px" role="presentation" onpointermove={shine}>
-  <div class="card" class:ringed class:typing class:alone={!showQuick} style:max-width={showQuick ? null : `${BAR_WIDTH}px`} style:height="{cardHeight}px" use:glass={theme === "glass" ? 27 : 30} bind:this={card} bind:clientWidth={cardWidth}>
+  <div class="card" class:ringed class:typing class:alone={!showQuick} style:max-width={showQuick ? null : `${BAR_WIDTH}px`} style:height="{cardHeight}px" use:glass bind:this={card} bind:clientWidth={cardWidth}>
     {#if ringed}<LiquidRing speed={typing || pending ? 1.5 : 0.6} running={active} metal={rings[metal] ?? rings[0]} />{/if}
     <div class="surface">
       {#if lit}{@render light()}{/if}
       <div class="content" class:acting={target || picker} class:shut bind:this={content}>
         <header class="bar">
           <span class="glass"><SearchGlyph size={22} busy={pending} /></span>
-          <input
-            bind:this={input}
-            bind:value={query}
-            oninput={onInput}
-            type="text"
-            placeholder={searchWhat}
-            spellcheck="false"
-            autocomplete="off"
-            role="combobox"
-            aria-label={searchWhat}
-            aria-expanded={showPanel}
-            aria-controls="results"
-            aria-activedescendant={current ? optionId(selected) : undefined}
-          />
+          <span class="typing">
+            <input
+              bind:this={input}
+              bind:value={query}
+              oninput={onInput}
+              type="text"
+              placeholder={searchWhat}
+              spellcheck="false"
+              autocomplete="off"
+              role="combobox"
+              aria-label={searchWhat}
+              aria-expanded={showPanel}
+              aria-controls="results"
+              aria-activedescendant={current ? optionId(selected) : undefined}
+            />
+            {#if look.style === "matrix"}<RippleField {input} text={query} busy={pending} running={active} />{/if}
+          </span>
           {#if waiting}
             <span class="status" transition:fade={{ duration: 160 }}><Loader text={waiting} /></span>
           {:else if chip}
@@ -928,9 +933,14 @@
   :global(html[data-theme="glass"]) .bar:focus-within .glass {
     color: var(--chrome);
   }
-  input {
+  .typing {
+    position: relative;
     flex: 1;
     min-width: 0;
+    height: 100%;
+  }
+  input {
+    width: 100%;
     height: 100%;
     padding: 0;
     border: 0;

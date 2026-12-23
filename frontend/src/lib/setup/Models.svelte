@@ -167,7 +167,7 @@
     margin-top: 1px;
     box-sizing: border-box;
     border: 1.5px dashed var(--text-3);
-    border-radius: 50%;
+    border-radius: var(--r-round);
     transition:
       border-color var(--fast),
       box-shadow 0.15s;

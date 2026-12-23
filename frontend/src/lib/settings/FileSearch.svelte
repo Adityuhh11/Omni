@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import ProgressBar from "../ProgressBar.svelte";
   import { onMount } from "svelte";
@@ -151,7 +152,7 @@
   }
 </script>
 
-<h2>File search</h2>
+<h2><DotText text="File search" /></h2>
 
 {#if search}
   <h3 class="group-title">Finds files by what they contain. It runs on this computer; nothing leaves it</h3>
@@ -366,59 +367,61 @@
 {/if}
 
 {#if search && !search.Installing}
-  <h3 class="group-title">Storage</h3>
-  <div class="group">
-    {#if (running && (map?.Installed || map?.State === "ready")) || removingMap === "removing"}
-      <div class="item">
-        <span class="text">
-          <span class="name">Remove the map</span>
-          <span class="sub">
-            {removingMap === "removing"
-              ? "Removing. File search restarts and is back in a few seconds."
-              : "The map of your index and its layout library (about 150 MB). File search restarts to let go of it; search is back in a few seconds. Opening the map later offers to install it again."}
+  <details>
+    <summary class="group-title">Storage</summary>
+    <div class="group">
+      {#if (running && (map?.Installed || map?.State === "ready")) || removingMap === "removing"}
+        <div class="item">
+          <span class="text">
+            <span class="name">Remove the map</span>
+            <span class="sub">
+              {removingMap === "removing"
+                ? "Removing. File search restarts and is back in a few seconds."
+                : "The map of your index and its layout library (about 150 MB). File search restarts to let go of it; search is back in a few seconds. Opening the map later offers to install it again."}
+            </span>
           </span>
-        </span>
-        <span class="end">
-          {#if removingMap === "asking"}
-            <button type="button" class="btn danger" onclick={removeMap}>Remove and restart</button>
-            <button type="button" class="btn quiet" onclick={() => (removingMap = "")}>Keep</button>
-          {:else}
-            <button type="button" class="btn" disabled={removingMap === "removing"} onclick={() => (removingMap = "asking")}>Remove…</button>
-          {/if}
-        </span>
-      </div>
-    {/if}
-    {#if search.Installed}
+          <span class="end">
+            {#if removingMap === "asking"}
+              <button type="button" class="btn danger" onclick={removeMap}>Remove and restart</button>
+              <button type="button" class="btn quiet" onclick={() => (removingMap = "")}>Keep</button>
+            {:else}
+              <button type="button" class="btn" disabled={removingMap === "removing"} onclick={() => (removingMap = "asking")}>Remove…</button>
+            {/if}
+          </span>
+        </div>
+      {/if}
+      {#if search.Installed}
+        <div class="item">
+          <span class="text">
+            <span class="name">Delete the downloaded files</span>
+            <span class="sub">The engine and models. The index stays and works again after a new download.</span>
+          </span>
+          <span class="end">
+            {#if removingFiles}
+              <button type="button" class="btn danger" onclick={removeFiles}>Delete</button>
+              <button type="button" class="btn quiet" onclick={() => (removingFiles = false)}>Keep</button>
+            {:else}
+              <button type="button" class="btn" onclick={() => (removingFiles = true)}>Delete…</button>
+            {/if}
+          </span>
+        </div>
+      {/if}
       <div class="item">
         <span class="text">
-          <span class="name">Delete the downloaded files</span>
-          <span class="sub">The engine and models. The index stays and works again after a new download.</span>
+          <span class="name">Remove everything</span>
+          <span class="sub">The engine, models and index; forgets the folders and options; turns file search off.</span>
         </span>
         <span class="end">
-          {#if removingFiles}
-            <button type="button" class="btn danger" onclick={removeFiles}>Delete</button>
-            <button type="button" class="btn quiet" onclick={() => (removingFiles = false)}>Keep</button>
+          {#if removingAll}
+            <button type="button" class="btn danger" onclick={removeEverything}>Delete everything</button>
+            <button type="button" class="btn quiet" onclick={() => (removingAll = false)}>Keep</button>
           {:else}
-            <button type="button" class="btn" onclick={() => (removingFiles = true)}>Delete…</button>
+            <button type="button" class="btn danger" onclick={() => (removingAll = true)}>Remove…</button>
           {/if}
         </span>
       </div>
-    {/if}
-    <div class="item">
-      <span class="text">
-        <span class="name">Remove everything</span>
-        <span class="sub">The engine, models and index; forgets the folders and options; turns file search off.</span>
-      </span>
-      <span class="end">
-        {#if removingAll}
-          <button type="button" class="btn danger" onclick={removeEverything}>Delete everything</button>
-          <button type="button" class="btn quiet" onclick={() => (removingAll = false)}>Keep</button>
-        {:else}
-          <button type="button" class="btn danger" onclick={() => (removingAll = true)}>Remove…</button>
-        {/if}
-      </span>
     </div>
-  </div>
+  </details>
 {/if}
 
 <style>
@@ -463,30 +466,6 @@
     font: 450 var(--t-m)/1.45 var(--sans);
     background: color-mix(in srgb, var(--danger) 10%, transparent);
   }
-  details > summary {
-    list-style: none;
-    cursor: pointer;
-  }
-  details > summary::-webkit-details-marker {
-    display: none;
-  }
-  details > summary::before {
-    content: "";
-    display: inline-block;
-    width: 5px;
-    height: 5px;
-    margin: 0 8px 2px 1px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(-45deg);
-    transition: transform var(--fast);
-  }
-  details[open] > summary::before {
-    transform: rotate(45deg);
-  }
-  details > summary:hover {
-    color: var(--text-2);
-  }
   .draft {
     background: var(--lift);
   }
@@ -511,10 +490,5 @@
   }
   label.item {
     cursor: pointer;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    details > summary::before {
-      transition: none;
-    }
   }
 </style>

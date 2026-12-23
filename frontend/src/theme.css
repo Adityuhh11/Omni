@@ -77,7 +77,9 @@
   /* The system's own typeface (SF Pro on a Mac, Segoe UI Variable on Windows): nothing to bundle, and it reads as part of the system. It
      picks its Text or Display cut by size (font-optical-sizing, below), as the system's own controls do. */
   --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sans-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sans: var(--sans-system);
+  --read: var(--sans); /* text to read at length: an answer, a note, an explanation */
   --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace;
 
   color-scheme: dark;

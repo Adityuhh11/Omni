@@ -215,6 +215,7 @@ main .item .name {
 }
 main .item .sub {
   color: var(--text-3);
+  font-family: var(--read);
   font-size: var(--t-s);
   line-height: 1.4;
 }
@@ -231,6 +232,7 @@ main .item > select {
 }
 main .group-note {
   margin: 8px 2px 0;
+  font-family: var(--read);
   color: var(--text-3);
   font-size: var(--t-s);
   line-height: 1.45;
@@ -263,7 +265,7 @@ main input[type="checkbox"].switch::after {
   left: 2px;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
+  border-radius: var(--r-round);
   background: var(--text);
   transition: transform var(--fast) var(--ease);
 }
@@ -297,4 +299,29 @@ main kbd {
   color: var(--text);
   font: 540 var(--t-s)/1.2 var(--mono);
   text-align: center;
+}
+/* What few people change waits behind its heading; finding a setting (Settings.svelte) opens it. */
+main details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+main details > summary::-webkit-main details-marker {
+  display: none;
+}
+main details > summary::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin: 0 8px 2px 1px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--fast);
+}
+main details[open] > summary::before {
+  transform: rotate(45deg);
+}
+main details > summary:hover {
+  color: var(--text-2);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { isMac } from "../platform";
   import { onMount } from "svelte";
@@ -44,7 +45,7 @@
 </script>
 
 <div class="head-row">
-  <h2>Clipboard</h2>
+  <h2><DotText text="Clipboard" /></h2>
   <p class="ok" aria-live="polite">{saved ? "Saved" : ""}</p>
 </div>
 

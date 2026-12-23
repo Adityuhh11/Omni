@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { isMac } from "../platform";
@@ -67,7 +68,7 @@
 </script>
 
 <div class="head-row">
-  <h2>Focus &amp; timer</h2>
+  <h2><DotText text="Focus & timer" /></h2>
   <p class="ok" aria-live="polite">{saved ? "Saved" : ""}</p>
 </div>
 

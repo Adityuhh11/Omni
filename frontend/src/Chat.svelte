@@ -7,6 +7,7 @@
   import { Service as Files } from "../bindings/omni/internal/files";
   import "./lib/settings/forms.css";
   import Card from "./lib/Card.svelte";
+  import DotText from "./lib/DotText.svelte";
   import History from "./lib/History.svelte";
   import Loader from "./lib/Loader.svelte";
   import LiquidRing from "./lib/LiquidRing.svelte";
@@ -351,7 +352,7 @@
 <Card>
   <main>
     <header>
-      <h1>Omni AI</h1>
+      <h1><DotText text="Omni AI" field /></h1>
       <div class="tools">
         <RoundButton icon="plus" label="New chat" title={`New chat (${combo("Ctrl+N")})`} onclick={newChat} />
         <RoundButton icon="history" label="Past chats" title={`Past chats (${combo("Ctrl+H")})`} on={historyOpen} pressed={historyOpen} onclick={showHistory} />
@@ -413,7 +414,7 @@
       <div class="log" bind:this={log} onscroll={onScroll} role="log" aria-live="polite" aria-label="Conversation">
         {#if messages.length === 0 && !live}
           <div class="empty">
-            <p class="hello">Ask anything.</p>
+            <p class="hello"><DotText text="Ask anything" /></p>
             <p class="note">It runs on this computer. It is a small model: check anything that matters.</p>
           </div>
         {/if}
@@ -614,6 +615,7 @@
   }
   .note {
     margin: 0;
+    font-family: var(--read);
     color: var(--text-3);
     font-size: var(--t-m);
     line-height: 1.5;
@@ -632,6 +634,7 @@
     padding: 9px 14px;
     border-radius: var(--r-xl) var(--r-xl) var(--r-xs) var(--r-xl);
     background: var(--lift);
+    font-family: var(--read);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     line-height: 1.5;
@@ -640,6 +643,7 @@
     align-items: stretch;
   }
   .prose {
+    font-family: var(--read);
     line-height: 1.58;
     overflow-wrap: anywhere;
   }
@@ -873,7 +877,7 @@
   .pills {
     position: absolute;
     bottom: calc(100% + 6px);
-    left: 16px;
+    left: calc(var(--r-box) * 0.55); /* clear of the box's corner, whatever it is */
     display: flex;
     gap: 6px;
   }
@@ -970,7 +974,7 @@
     resize: none;
     background: transparent;
     color: var(--text);
-    font: 450 var(--t-l)/1.45 var(--sans);
+    font: 450 var(--t-l)/1.45 var(--read);
     user-select: text;
   }
   textarea::placeholder {

@@ -152,7 +152,7 @@
     align-items: flex-end;
     height: 52px;
     padding: 0 0 8px 11px;
-    border-radius: 11px;
+    border-radius: var(--r-m);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent);
     font: 620 var(--t-xl)/1 var(--sans);
     transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
@@ -237,7 +237,7 @@
     height: 26px;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--r-round);
     background: var(--dot);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 20%, transparent);
     cursor: pointer;

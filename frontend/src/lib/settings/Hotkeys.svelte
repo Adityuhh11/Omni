@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { OmniAI, Service as Settings } from "../../../bindings/omni/internal/settingsui";
@@ -116,7 +117,7 @@
 </script>
 
 <div class="head-row">
-  <h2>Hotkeys</h2>
+  <h2><DotText text="Hotkeys" /></h2>
 </div>
 
 <h3 class="group-title">Open Omni from anywhere</h3>

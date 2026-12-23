@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import ProgressBar from "../ProgressBar.svelte";
   import { onMount } from "svelte";
@@ -140,7 +141,7 @@
   }
 </script>
 
-<h2>Omni AI</h2>
+<h2><DotText text="Omni AI" /></h2>
 
 {#if page}
   <h3 class="group-title">
@@ -258,30 +259,6 @@
   <h3 class="group-title">Behaviour</h3>
   <div class="group">
     {#if !page.Custom.On}
-      <div class="item">
-        <label class="name" for="ai-load">Load the model</label>
-        <select id="ai-load" value={page.Load} onchange={(e) => behaviour({ load: e.currentTarget.value })}>
-          {#each page.Loads ?? [] as choice}<option value={choice}>{loadLabels[choice] ?? choice}</option>{/each}
-        </select>
-      </div>
-      <div class="item">
-        <span class="text">
-          <label class="name" for="ai-unload">Unload it after</label>
-          <span class="sub">Frees about 1.2 GB of graphics memory</span>
-        </span>
-        <select id="ai-unload" value={String(page.UnloadAfterMinutes)} onchange={(e) => behaviour({ minutes: Number(e.currentTarget.value) })}>
-          {#each page.UnloadChoices ?? [] as minutes}<option value={String(minutes)}>{minutesLabel(minutes)}</option>{/each}
-        </select>
-      </div>
-      <div class="item">
-        <span class="text">
-          <label class="name" for="ai-context">Context</label>
-          <span class="sub">Longer chats forget their oldest messages</span>
-        </span>
-        <select id="ai-context" value={String(page.ContextTokens)} onchange={(e) => behaviour({ context: Number(e.currentTarget.value) })}>
-          {#each page.ContextChoices ?? [] as tokens}<option value={String(tokens)}>{contextLabel(tokens)}</option>{/each}
-        </select>
-      </div>
       <label class="item">
         <span class="text">
           <span class="name">Think before answering</span>
@@ -393,7 +370,53 @@
     </div>
   </div>
 
-  {#if page.Installed && !page.Installing}
+  {#if !page.Custom.On}
+    <details>
+      <summary class="group-title">Memory and storage</summary>
+      <div class="group">
+        <div class="item">
+          <label class="name" for="ai-load">Load the model</label>
+          <select id="ai-load" value={page.Load} onchange={(e) => behaviour({ load: e.currentTarget.value })}>
+            {#each page.Loads ?? [] as choice}<option value={choice}>{loadLabels[choice] ?? choice}</option>{/each}
+          </select>
+        </div>
+        <div class="item">
+          <span class="text">
+            <label class="name" for="ai-unload">Unload it after</label>
+            <span class="sub">Frees about 1.2 GB of graphics memory</span>
+          </span>
+          <select id="ai-unload" value={String(page.UnloadAfterMinutes)} onchange={(e) => behaviour({ minutes: Number(e.currentTarget.value) })}>
+            {#each page.UnloadChoices ?? [] as minutes}<option value={String(minutes)}>{minutesLabel(minutes)}</option>{/each}
+          </select>
+        </div>
+        <div class="item">
+          <span class="text">
+            <label class="name" for="ai-context">Context</label>
+            <span class="sub">Longer chats forget their oldest messages</span>
+          </span>
+          <select id="ai-context" value={String(page.ContextTokens)} onchange={(e) => behaviour({ context: Number(e.currentTarget.value) })}>
+            {#each page.ContextChoices ?? [] as tokens}<option value={String(tokens)}>{contextLabel(tokens)}</option>{/each}
+          </select>
+        </div>
+        {#if page.Installed && !page.Installing}
+          <div class="item">
+            <span class="text">
+              <span class="name">Remove the model</span>
+              <span class="sub">Turns Omni AI off and deletes the model and its program (about 1 GB). Chats stay.</span>
+            </span>
+            <span class="end">
+              {#if confirming === "remove"}
+                <button type="button" class="btn danger" onclick={remove}>Delete</button>
+                <button type="button" class="btn quiet" onclick={() => (confirming = "")}>Keep</button>
+              {:else}
+                <button type="button" class="btn" onclick={() => (confirming = "remove")}>Remove…</button>
+              {/if}
+            </span>
+          </div>
+        {/if}
+      </div>
+    </details>
+  {:else if page.Installed && !page.Installing}
     <h3 class="group-title">Storage</h3>
     <div class="group">
       <div class="item">

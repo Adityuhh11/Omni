@@ -131,7 +131,7 @@
   }
   .hint {
     color: var(--text-3);
-    font: 450 var(--t-s)/1.35 var(--sans);
+    font: 450 var(--t-s)/1.35 var(--read);
   }
   .switch {
     flex: none;
@@ -149,7 +149,7 @@
     left: 3px;
     width: 12px;
     height: 12px;
-    border-radius: 50%;
+    border-radius: var(--r-round);
     background: var(--text-2);
     transition: transform var(--fast), background-color var(--fast);
   }

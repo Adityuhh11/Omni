@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import ProgressBar from "../ProgressBar.svelte";
   import HotkeyField from "./HotkeyField.svelte";
@@ -104,7 +105,7 @@
 
 <svelte:window onclick={closeMenu} onkeydown={closeMenu} />
 
-<h2>Dictation</h2>
+<h2><DotText text="Dictation" /></h2>
 
 {#if page}
   <h3 class="group-title">Speak into any program: nothing you say leaves this computer</h3>
@@ -232,25 +233,6 @@
         </span>
       {/if}
     </div>
-    <div class="item">
-      <label class="name" for="dictation-device">Run the model on</label>
-      <select id="dictation-device" value={page.Device} onchange={(e) => run(() => Dictation.SetDevice(e.currentTarget.value))}>
-        <option value="auto">The graphics card if there is one</option>
-        <option value="cpu">The processor</option>
-      </select>
-    </div>
-    {#if page.Device === "cpu" && chosen?.GPUOnly}
-      <p class="item warn">{chosen.Name} is slow on the processor: a sentence can take several seconds. Parakeet Light is quick there.</p>
-    {/if}
-    <div class="item">
-      <span class="text">
-        <label class="name" for="dictation-unload">Unload it after</label>
-        <span class="sub">Frees its memory; the next dictation loads it again in about a second</span>
-      </span>
-      <select id="dictation-unload" value={String(page.UnloadAfterMinutes)} onchange={(e) => run(() => Dictation.SetUnload(Number(e.currentTarget.value)))}>
-        {#each page.UnloadChoices ?? [] as minutes}<option value={String(minutes)}>{minutesLabel(minutes)}</option>{/each}
-      </select>
-    </div>
   </div>
 
   <h3 class="group-title">History</h3>
@@ -282,55 +264,76 @@
     </div>
   </div>
 
-  <h3 class="group-title">Build on it</h3>
-  <div class="group">
-    <div class="item">
-      <span class="text">
-        <span class="name">Your scripts</span>
-        <span class="sub">A script with an <span class="mono">@omni.dictation</span> line gets what you say, and what it prints is pasted (SCRIPTS.md)</span>
-      </span>
-      <button type="button" class="btn" onclick={() => run(() => OmniAI.OpenScriptsFolder())}>Open folder</button>
-    </div>
-    <label class="item">
-      <span class="text">
-        <span class="name">Transcription for other programs</span>
-        <span class="sub">The speech model as an OpenAI-style API, for programs on this computer only, behind a key</span>
-      </span>
-      <input type="checkbox" class="switch" checked={page.API} onchange={(e) => run(() => Dictation.SetAPI(e.currentTarget.checked))} />
-    </label>
-    {#if page.API}
+  <details>
+    <summary class="group-title">Performance, scripts and API</summary>
+    <div class="group">
       <div class="item">
-        <span class="name">Address</span>
-        <span class="end">
-          <span class="mono">{page.APIAddress}</span>
-          <button type="button" class="btn quiet" onclick={() => copy("address", page!.APIAddress)}>{copied === "address" ? "Copied" : "Copy"}</button>
+        <label class="name" for="dictation-device">Run the model on</label>
+        <select id="dictation-device" value={page.Device} onchange={(e) => run(() => Dictation.SetDevice(e.currentTarget.value))}>
+          <option value="auto">The graphics card if there is one</option>
+          <option value="cpu">The processor</option>
+        </select>
+      </div>
+      {#if page.Device === "cpu" && chosen?.GPUOnly}
+        <p class="item warn">{chosen.Name} is slow on the processor: a sentence can take several seconds. Parakeet Light is quick there.</p>
+      {/if}
+      <div class="item">
+        <span class="text">
+          <label class="name" for="dictation-unload">Unload it after</label>
+          <span class="sub">Frees its memory; the next dictation loads it again in about a second</span>
         </span>
+        <select id="dictation-unload" value={String(page.UnloadAfterMinutes)} onchange={(e) => run(() => Dictation.SetUnload(Number(e.currentTarget.value)))}>
+          {#each page.UnloadChoices ?? [] as minutes}<option value={String(minutes)}>{minutesLabel(minutes)}</option>{/each}
+        </select>
       </div>
       <div class="item">
         <span class="text">
-          <span class="name">Key</span>
-          <span class="sub">Kept in the system credential store</span>
+          <span class="name">Your scripts</span>
+          <span class="sub">A script with an <span class="mono">@omni.dictation</span> line gets what you say, and what it prints is pasted (SCRIPTS.md)</span>
         </span>
-        <span class="end">
-          <span class="mono key">{showKey && apiKey ? apiKey : "•••••••••••••"}</span>
-          <button type="button" class="btn quiet" onclick={async () => { if (!showKey) await key(); showKey = !showKey; }}>{showKey ? "Hide" : "Show"}</button>
-          <button type="button" class="btn quiet" onclick={() => copy("key", key())}>{copied === "key" ? "Copied" : "Copy"}</button>
-          {#if renewing}
-            <button type="button" class="btn danger" onclick={newKey}>New key</button>
-            <button type="button" class="btn quiet" onclick={() => (renewing = false)}>Keep</button>
-          {:else}
-            <button type="button" class="btn quiet" onclick={() => (renewing = true)}>New key…</button>
-          {/if}
-        </span>
+        <button type="button" class="btn" onclick={() => run(() => OmniAI.OpenScriptsFolder())}>Open folder</button>
       </div>
-      {#if page.APIProblem}<p class="item error">{page.APIProblem}</p>{/if}
-    {/if}
-  </div>
-  <p class="group-note">
-    A tool written for OpenAI's speech-to-text takes Omni's address and key instead, and sends WAV files to
-    <span class="mono">/audio/transcriptions</span>. Claude Desktop, Cursor and other AI apps can transcribe recordings and search your
-    dictations too: switch on Dictation under AI apps.
-  </p>
+      <label class="item">
+        <span class="text">
+          <span class="name">Transcription for other programs</span>
+          <span class="sub">The speech model as an OpenAI-style API, for programs on this computer only, behind a key</span>
+        </span>
+        <input type="checkbox" class="switch" checked={page.API} onchange={(e) => run(() => Dictation.SetAPI(e.currentTarget.checked))} />
+      </label>
+      {#if page.API}
+        <div class="item">
+          <span class="name">Address</span>
+          <span class="end">
+            <span class="mono">{page.APIAddress}</span>
+            <button type="button" class="btn quiet" onclick={() => copy("address", page!.APIAddress)}>{copied === "address" ? "Copied" : "Copy"}</button>
+          </span>
+        </div>
+        <div class="item">
+          <span class="text">
+            <span class="name">Key</span>
+            <span class="sub">Kept in the system credential store</span>
+          </span>
+          <span class="end">
+            <span class="mono key">{showKey && apiKey ? apiKey : "•••••••••••••"}</span>
+            <button type="button" class="btn quiet" onclick={async () => { if (!showKey) await key(); showKey = !showKey; }}>{showKey ? "Hide" : "Show"}</button>
+            <button type="button" class="btn quiet" onclick={() => copy("key", key())}>{copied === "key" ? "Copied" : "Copy"}</button>
+            {#if renewing}
+              <button type="button" class="btn danger" onclick={newKey}>New key</button>
+              <button type="button" class="btn quiet" onclick={() => (renewing = false)}>Keep</button>
+            {:else}
+              <button type="button" class="btn quiet" onclick={() => (renewing = true)}>New key…</button>
+            {/if}
+          </span>
+        </div>
+        {#if page.APIProblem}<p class="item error">{page.APIProblem}</p>{/if}
+      {/if}
+    </div>
+    <p class="group-note">
+      A tool written for OpenAI's speech-to-text takes Omni's address and key instead, and sends WAV files to
+      <span class="mono">/audio/transcriptions</span>. Claude Desktop, Cursor and other AI apps can transcribe recordings and search your
+      dictations too: switch on Dictation under AI apps.
+    </p>
+  </details>
 {/if}
 
 <style>
@@ -407,7 +410,7 @@
     margin-top: 1px;
     box-sizing: border-box;
     border: 1.5px dashed var(--text-3);
-    border-radius: 50%;
+    border-radius: var(--r-round);
     transition: border-color var(--fast), box-shadow var(--fast);
   }
   .model.ready .ring {

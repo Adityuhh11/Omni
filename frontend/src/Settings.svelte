@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, tick } from "svelte";
   import { Service as Settings } from "../bindings/omni/internal/settingsui";
   import type { View } from "../bindings/omni/internal/settingsui";
   import "./lib/settings/forms.css";
@@ -13,7 +13,10 @@
   import Clipboard from "./lib/settings/Clipboard.svelte";
   import DictationSettings from "./lib/settings/Dictation.svelte";
   import FileSearch from "./lib/settings/FileSearch.svelte";
+  import DotText from "./lib/DotText.svelte";
+  import { find, type Found } from "./lib/settings/find";
   import General from "./lib/settings/General.svelte";
+  import Look from "./lib/settings/Look.svelte";
   import OmniAI from "./lib/settings/OmniAI.svelte";
   import Quicklinks from "./lib/settings/Quicklinks.svelte";
   import Hotkeys from "./lib/settings/Hotkeys.svelte";
@@ -23,6 +26,7 @@
   // The sidebar is in three parts; a section with a heading starts a part.
   const SECTIONS = [
     { id: "general", label: "General", icon: "settings" },
+    { id: "look", label: "Look", icon: "look" },
     { id: "quicklinks", label: "Quicklinks", icon: "link", heading: "Features" },
     { id: "snippets", label: "Snippets", icon: "snippet" },
     { id: "hotkeys", label: "Hotkeys", icon: "app" },
@@ -50,6 +54,50 @@
     if (next) section = next.id;
   };
 
+  // Finding a setting: what was typed takes the place of the list of pages, and picking one opens its page and points at it.
+  const NAMES = Object.fromEntries(SECTIONS.map((s) => [s.id, s.label]));
+  let typed = $state("");
+  let at = $state(0);
+  let field: HTMLInputElement;
+  let page: HTMLElement;
+  const found = $derived(find(typed, NAMES));
+
+  async function show(setting: Found) {
+    typed = "";
+    section = setting.page as typeof section;
+    // A page reads its settings after it opens, so what is looked for may take a moment to be there.
+    for (let tries = 0; tries < 20; tries++) {
+      await tick();
+      const name = [...page.querySelectorAll<HTMLElement>(".name, .group-title")].find((e) => e.textContent?.trim() === setting.name);
+      if (name) {
+        name.closest("details")?.setAttribute("open", "");
+        const row = name.closest<HTMLElement>(".item") ?? name;
+        row.scrollIntoView({ block: "center" });
+        row.classList.add("found");
+        setTimeout(() => row.classList.remove("found"), 1600);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  function onSearchKey(event: KeyboardEvent) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (found.length > 0) at = (at + (event.key === "ArrowDown" ? 1 : found.length - 1)) % found.length;
+    } else if (event.key === "Enter" && found[at]) show(found[at]);
+    else if (event.key === "Escape" && typed) typed = "";
+    else return;
+    event.preventDefault();
+  }
+
+  function onKeydown(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      field.focus();
+      field.select();
+    }
+  }
+
   onMount(() => {
     document.documentElement.dataset.surface = "card";
     reload();
@@ -63,12 +111,38 @@
   });
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 <Card>
 <div class="settings">
   <div class="drag" aria-hidden="true"></div>
   <div class="close"><RoundButton icon="close" label="Close" onclick={() => Window.Close()} /></div>
   <nav aria-label="Settings sections">
-    <h1>Settings</h1>
+    <h1><DotText text="Settings" /></h1>
+    <label class="search">
+      <Icon name="search" size={15} />
+      <input
+        bind:this={field}
+        bind:value={typed}
+        oninput={() => (at = 0)}
+        onkeydown={onSearchKey}
+        type="text"
+        placeholder="Find a setting"
+        aria-label="Find a setting"
+        spellcheck="false"
+        autocomplete="off"
+      />
+    </label>
+    {#if typed.trim()}
+      {#each found as setting, i (setting.page + setting.name)}
+        <button type="button" class="result" data-pick={i === at} onmousemove={() => (at = i)} onclick={() => show(setting)}>
+          <span>{setting.name}</span>
+          <span class="where">{NAMES[setting.page]}</span>
+        </button>
+      {:else}
+        <p class="nothing">No setting is called that.</p>
+      {/each}
+    {:else}
     {#each SECTIONS as s (s.id)}
       {#if "heading" in s}
         {#if s.heading}<h2>{s.heading}</h2>{:else}<hr />{/if}
@@ -78,14 +152,17 @@
         {s.label}
       </button>
     {/each}
+    {/if}
   </nav>
-  <main>
+  <main bind:this={page}>
     {#if view}
       <!-- A page of its own for each section, so a change of section rises in like a window does. -->
       {#key section}
         <div class="pane">
           {#if section === "general"}
             <General {view} />
+          {:else if section === "look"}
+            <Look {view} />
           {:else if section === "quicklinks"}
             <Quicklinks {view} />
           {:else if section === "snippets"}
@@ -121,7 +198,7 @@
     position: relative;
     display: grid;
     flex: 1;
-    grid-template-columns: 196px minmax(0, 1fr);
+    grid-template-columns: 212px minmax(0, 1fr);
     min-height: 0;
     color: var(--text);
   }
@@ -154,6 +231,72 @@
     padding: 0 12px;
     font: 620 var(--t-xl)/1.2 var(--sans);
     letter-spacing: -0.01em;
+  }
+  .search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    margin-bottom: 10px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-m);
+    background: var(--tile);
+    color: var(--text-3);
+    transition: border-color var(--fast);
+  }
+  .search:focus-within {
+    border-color: color-mix(in srgb, var(--chrome) 45%, transparent);
+    color: var(--chrome);
+  }
+  .search input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: 450 var(--t-m)/1 var(--sans);
+  }
+  .search input::placeholder {
+    color: var(--text-3);
+  }
+  nav .result {
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+    height: auto;
+    padding: 9px 12px;
+    font: 540 var(--t-m)/1.25 var(--sans);
+  }
+  nav .result[data-pick="true"] {
+    background: var(--lift);
+    color: var(--text);
+  }
+  .where {
+    color: var(--text-3);
+    font-size: var(--t-s);
+    font-weight: 450;
+  }
+  .nothing {
+    margin: 6px 12px;
+    color: var(--text-3);
+    font-size: var(--t-m);
+    line-height: 1.4;
+  }
+  /* The setting that was looked for is lit for a moment. */
+  main :global(.found) {
+    animation: found 1.6s var(--ease);
+  }
+  @keyframes found {
+    0%,
+    60% {
+      background: color-mix(in srgb, var(--chrome) 22%, transparent);
+    }
   }
   nav h2 {
     margin: 16px 0 4px;

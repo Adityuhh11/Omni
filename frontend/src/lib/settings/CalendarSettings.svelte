@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
@@ -90,7 +91,7 @@
 </script>
 
 <div class="head-row">
-  <h2>Calendar</h2>
+  <h2><DotText text="Calendar" /></h2>
   <button type="button" class="btn" onclick={() => Calendar.OpenCalendar()}>Open the calendar</button>
 </div>
 

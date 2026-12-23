@@ -1,5 +1,6 @@
 <script lang="ts" generics="T extends { Modified: number }">
   import { type ComponentProps, type Snippet, tick } from "svelte";
+  import DotText from "./DotText.svelte";
   import Empty from "./Empty.svelte";
   import Fades from "./Fades.svelte";
   import Icon from "./Icon.svelte";
@@ -92,7 +93,7 @@
     {#if title}
       <div class="title">
         <span class="badge" aria-hidden="true"><Icon name={icon} size={16} /></span>
-        <h1>{title}</h1>
+        <h1><DotText text={title} field /></h1>
         {@render tools?.()}
         <RoundButton icon="close" label="Close" onclick={onclose} />
       </div>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "./lib/DotText.svelte";
   import Fades from "./lib/Fades.svelte";
   import { onMount, tick } from "svelte";
   import { Browser, Window } from "@wailsio/runtime";
@@ -209,7 +210,7 @@
   <main class="cal">
     <header>
       <div class="drag" aria-hidden="true"></div>
-      <h1>{title}</h1>
+      <h1><DotText text={title} /></h1>
       <div class="nav">
         <button type="button" class="btn quiet" onclick={() => move(-1)} aria-label="Previous week" title="Previous week (←)">‹</button>
         <button type="button" class="btn" onclick={() => move(0)} disabled={thisWeek && sameDay(start, weekStart(now))} title="This week (T)">Today</button>
@@ -574,7 +575,7 @@
     background: color-mix(in srgb, var(--c) 34%, var(--plate));
   }
   .event.past {
-    opacity: 0.8;
+    opacity: 0.9;
   }
   .event.short {
     flex-direction: row;

@@ -17,9 +17,9 @@ func TestTypingSettingsOffersThePagesAndOnlyTheStartOfATitleCounts(t *testing.T)
 		return strings.Join(out, "|")
 	}
 	for typed, want := range map[string]string{
-		"settings":         "Omni Settings|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
-		"set":              "Omni Settings|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
-		"omni":             "Omni Settings|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
+		"settings":         "Omni Settings|Omni Settings: Look|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
+		"set":              "Omni Settings|Omni Settings: Look|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
+		"omni":             "Omni Settings|Omni Settings: Look|Omni Settings: Quicklinks|Omni Settings: Snippets|Omni Settings: File search|Omni Settings: Clipboard|Omni Settings: Focus & timer|Omni Settings: Calendar|Omni Settings: Omni AI|Omni Settings: About",
 		"omni settings om": "Omni Settings: Omni AI",
 		"settings file":    "Omni Settings: File search",
 		"Settings: Clip":   "Omni Settings: Clipboard",

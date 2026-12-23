@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import type { View } from "../../../bindings/omni/internal/settingsui";
@@ -40,7 +41,7 @@
 </script>
 
 <div class="head-row">
-  <h2>Quicklinks</h2>
+  <h2><DotText text="Quicklinks" /></h2>
   <p class="ok" aria-live="polite">{saved ? "Saved" : ""}</p>
 </div>
 
