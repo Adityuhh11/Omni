@@ -34,35 +34,23 @@
     left: var(--words-at, 60px);
     transition: transform 420ms var(--ease);
   }
+  /* A thread and a breath of light: it is beside the words all the time one types, so it is seen last. */
   i {
     position: absolute;
     bottom: 0;
-    left: -190px;
-    width: 380px;
-    height: 34px;
+    left: -130px;
+    width: 260px;
+    height: 20px;
     background:
-      linear-gradient(90deg, transparent, var(--chrome) 42% 58%, transparent) 0 100% / 100% 1.5px no-repeat,
-      radial-gradient(
-        22% 40% at 50% 100%,
-        color-mix(in srgb, var(--chrome) 80.0%, transparent) 0%,
-        color-mix(in srgb, var(--chrome) 74.7%, transparent) 15%,
-        color-mix(in srgb, var(--chrome) 60.3%, transparent) 30%,
-        color-mix(in srgb, var(--chrome) 40.6%, transparent) 45%,
-        color-mix(in srgb, var(--chrome) 21.0%, transparent) 60%,
-        color-mix(in srgb, var(--chrome) 6.7%, transparent) 75%,
-        color-mix(in srgb, var(--chrome) 0.9%, transparent) 88%,
-        color-mix(in srgb, var(--chrome) 0%, transparent) 100%
-      ),
+      linear-gradient(90deg, transparent, color-mix(in srgb, var(--chrome) 60%, transparent) 50%, transparent) 0 100% / 100% 1px no-repeat,
       radial-gradient(
         50% 100% at 50% 100%,
-        color-mix(in srgb, var(--chrome) 44.0%, transparent) 0%,
-        color-mix(in srgb, var(--chrome) 41.1%, transparent) 15%,
-        color-mix(in srgb, var(--chrome) 33.2%, transparent) 30%,
-        color-mix(in srgb, var(--chrome) 22.3%, transparent) 45%,
-        color-mix(in srgb, var(--chrome) 11.5%, transparent) 60%,
-        color-mix(in srgb, var(--chrome) 3.7%, transparent) 75%,
-        color-mix(in srgb, var(--chrome) 0.5%, transparent) 88%,
-        color-mix(in srgb, var(--chrome) 0%, transparent) 100%
+        color-mix(in srgb, var(--chrome) 20.0%, transparent) 0%,
+        color-mix(in srgb, var(--chrome) 17.7%, transparent) 20%,
+        color-mix(in srgb, var(--chrome) 11.9%, transparent) 40%,
+        color-mix(in srgb, var(--chrome) 5.2%, transparent) 60%,
+        color-mix(in srgb, var(--chrome) 0.9%, transparent) 80%,
+        color-mix(in srgb, var(--chrome) 0.0%, transparent) 100%
       );
   }
   .busy {

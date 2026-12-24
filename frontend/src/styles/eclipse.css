@@ -14,7 +14,7 @@ html[data-style="eclipse"][data-theme] {
   --hinge: transparent;
   --colon: 0.24;
   /* The bar stands before its own light. The reach stays inside the window's margins (see --shadow in theme.css). */
-  --shadow: 0 9px 26px -6px color-mix(in srgb, var(--accent) 30%, transparent), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow: 0 9px 26px -6px color-mix(in srgb, var(--accent) 14%, transparent), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
 /* Dawn over the top edge of every card that has no sun of its own. */
 html[data-style="eclipse"][data-surface="card"] .card:not(:has(.planet, .corona))::before {
@@ -66,11 +66,9 @@ html[data-style="eclipse"][data-surface="card"] :is(h1, .hello, :is(.pane, .scre
 html[data-style="eclipse"][data-surface="card"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) :is(h1, .hello, :is(.pane, .screen) h2) {
   font-weight: 400;
 }
-/* One light to a window: what is picked is a quiet plate with a thread of light at its foot. A glow of its own fights the sun under the words and
-   the icons beside it. */
+/* One light to a window: what is picked is a quiet plate. A light of its own fights the one under the words and the icons beside it. */
 html[data-style="eclipse"][data-theme] :is(.highlight, .demo .item.selected, [data-pick="true"]:not(.item)) {
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent) 40% 60%, transparent) 50% 100% / 56% 1px no-repeat
-    color-mix(in srgb, var(--ink) var(--pick, 7%), transparent);
+  background: color-mix(in srgb, var(--ink) var(--pick, 7%), transparent);
   box-shadow: none;
 }
 /* In a list of plates the picked one has to stand out from its neighbours. */

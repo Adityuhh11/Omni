@@ -63,14 +63,14 @@ living thing moves, only when it means something.
   row (2026-12-23) and was dropped: it read as Classic with square corners.
 - **Eclipse**: every window is a dark body and the accent is the light behind it. The sun is never shown whole except where time is told; what
   shows is its edge. Light comes over the top of a card, at the place the sun has at that hour (`lib/sun.ts`: left at six in the morning, right at
-  six in the evening); a low sun stands on the line under the search bar's words, always below the last letter (`lib/Horizon.svelte`); what is
-  picked is a horizon with the light under it; an empty chat is the limb of a planet (`lib/Planet.svelte`). The timer is a sun with the moon
+  six in the evening); a thread and a breath of light lie on the line under the search bar's words, always below the last letter
+  (`lib/Horizon.svelte`; a bright sun there was too much beside words one is typing); an empty chat is the limb of a planet (`lib/Planet.svelte`). The timer is a sun with the moon
   crossing it, total when the time is up; setting one lights the ring of an eclipse as far as the time goes round an hour; the voice is the
   corona round a black pill, spilling a little over its edge so that it is seen on a white desktop, thin in silence, flaring with the voice and running round while the words are written down (`lib/Corona.svelte`, one
   shader for a disc and a capsule). Titles are thin capitals set wide, digits thin and without leaves. **Light falls away without an edge**, like
   (1 - r²)³: plain two-stop gradients showed their shape. It is wherever it is for a reason, so nothing glows for decoration, and it lies beneath
-  words, not over them. **One light to a window**: a card with a sun of its own (a planet, a corona) has no dawn, a picked row is a quiet plate with
-  a thread of light at its foot, and today in the calendar is a plain ring beside the hour's sun. Backlit rows, glowing buttons and a second glow
+  words, not over them. **One light to a window**: a card with a sun of its own (a planet, a corona) has no dawn, a picked row is a quiet plate,
+  and today in the calendar is a plain ring beside the hour's sun. Backlit rows, glowing buttons and a second glow
   behind the chat's box were tried and fought each other. **It moves as light does**: the moon is placed at every frame from the milliseconds
   left, and the voice, heard 20 times a second, is followed by an eased value (`lib/ease.ts`), never drawn as it comes. On a light theme it is the accent's colour as a stain, with no white core.
 
