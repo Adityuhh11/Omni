@@ -102,7 +102,7 @@
     bottom: 0;
   }
   .bare {
-    width: calc(var(--h) * 0.56);
+    width: calc(var(--h) * 0.45);
     perspective: none;
     font-weight: 300;
   }

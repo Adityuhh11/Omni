@@ -12,11 +12,12 @@ html[data-style="eclipse"][data-theme] {
   --leaf: transparent;
   --leaf-ink: var(--text);
   --hinge: transparent;
+  --colon: 0.24;
   /* The bar stands before its own light. The reach stays inside the window's margins (see --shadow in theme.css). */
-  --shadow: 0 9px 26px -6px color-mix(in srgb, var(--accent) 48%, transparent), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow: 0 9px 26px -6px color-mix(in srgb, var(--accent) 30%, transparent), 0 2px 6px rgba(0, 0, 0, 0.4);
 }
-/* Dawn over the top edge of every card. */
-html[data-style="eclipse"][data-surface="card"] .card::before {
+/* Dawn over the top edge of every card that has no sun of its own. */
+html[data-style="eclipse"][data-surface="card"] .card:not(:has(.planet, .corona))::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -65,21 +66,16 @@ html[data-style="eclipse"][data-surface="card"] :is(h1, .hello, :is(.pane, .scre
 html[data-style="eclipse"][data-surface="card"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) :is(h1, .hello, :is(.pane, .screen) h2) {
   font-weight: 400;
 }
-/* What is picked is a horizon with the light under it. */
+/* One light to a window: what is picked is a quiet plate with a thread of light at its foot. A glow of its own fights the sun under the words and
+   the icons beside it. */
 html[data-style="eclipse"][data-theme] :is(.highlight, .demo .item.selected, [data-pick="true"]:not(.item)) {
-  background-color: color-mix(in srgb, var(--accent) 7%, transparent);
-  background-image:
-    linear-gradient(90deg, transparent 4%, var(--accent) 34% 66%, transparent 96%), radial-gradient(62% 80% at 50% 118%, color-mix(in srgb, var(--accent) 62%, transparent), transparent);
-  background-position:
-    0 100%,
-    0 0;
-  background-size:
-    100% 1.5px,
-    100% 100%;
-  background-repeat: no-repeat;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent) 40% 60%, transparent) 50% 100% / 56% 1px no-repeat
+    color-mix(in srgb, var(--ink) var(--pick, 7%), transparent);
   box-shadow: none;
 }
+/* In a list of plates the picked one has to stand out from its neighbours. */
 html[data-style="eclipse"][data-theme] [data-pick="true"] {
+  --pick: 15%;
   --text-3: var(--text-2);
 }
 /* A line of light with the sun at its head. */
@@ -102,30 +98,21 @@ html[data-style="eclipse"][data-theme] .progress .fill::after {
   background: var(--accent);
   box-shadow: 0 0 12px 1px var(--accent);
 }
-/* The filled button and a switch that is on are lit. */
-html[data-style="eclipse"][data-theme] :is(.btn.primary:not(:disabled), .switch:checked, .switch.on) {
-  box-shadow: 0 0 18px -3px color-mix(in srgb, var(--accent) 80%, transparent);
-}
 /* The chat's box and a field with the keyboard have the light behind them. */
 html[data-style="eclipse"][data-theme] .composer .plate {
   transition: box-shadow var(--slow) var(--ease);
 }
 html[data-style="eclipse"][data-theme] .composer:focus-within .plate {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent),
-    0 5px 30px -8px color-mix(in srgb, var(--accent) 60%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 html[data-style="eclipse"][data-theme] .bubble {
-  background:
-    radial-gradient(90% 70% at 50% 120%, color-mix(in srgb, var(--accent) 40%, transparent), transparent),
-    color-mix(in srgb, var(--ink) 7%, transparent);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
 }
 /* The calendar: today is a total eclipse, and the hour is where the sun stands. */
 html[data-style="eclipse"][data-theme] .day.today .date {
   background: var(--menu);
   box-shadow:
-    0 0 0 1.5px var(--accent),
-    0 0 14px 1px var(--accent);
+    0 0 0 1.5px var(--accent);
   color: var(--text);
 }
 html[data-style="eclipse"][data-theme] .now {
@@ -138,7 +125,5 @@ html[data-style="eclipse"][data-theme] .now::before {
   width: 9px;
   height: 9px;
   background: var(--accent);
-  box-shadow:
-    0 0 10px 1px var(--accent),
-    0 0 30px 6px color-mix(in srgb, var(--accent) 50%, transparent);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--accent) 70%, transparent);
 }

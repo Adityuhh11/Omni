@@ -25,6 +25,7 @@
   import { look } from "./lib/look.svelte";
   import Horizon from "./lib/Horizon.svelte";
   import RippleField from "./lib/RippleField.svelte";
+  import { caretAt } from "./lib/textWidth";
   import { currentLook, hasRing, onLook } from "./lib/theme";
   import ResultRow from "./lib/ResultRow.svelte";
   import { actionsFor, available, type Way } from "./lib/actions";
@@ -142,7 +143,7 @@
   // shadow margins. The card animates to its new height in CSS; the window jumps to the larger of the
   // old and new height at once (so nothing is clipped mid-motion) and shrinks after the motion.
   let contentHeight = $state(0);
-  const cardHeight = $derived(contentHeight > 0 ? Math.ceil(contentHeight + RING * 2) : BAR_HEIGHT + RING * 2);
+  const cardHeight = $derived(contentHeight > 0 ? Math.ceil(contentHeight + look.ring * 2) : BAR_HEIGHT + RING * 2);
   const windowHeight = $derived(cardHeight + MARGIN_TOP + MARGIN_BOTTOM);
   let appliedHeight = 0;
   let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -749,6 +750,7 @@
       {#if lit}{@render light()}{/if}
       <div class="content" class:acting={target || picker} class:shut bind:this={content}>
         <header class="bar">
+          {#if look.style === "eclipse"}<Horizon end={caretAt(input, query)} busy={pending} open={showPanel} />{/if}
           <span class="glass"><SearchGlyph size={22} busy={pending} /></span>
           <span class="typing">
             <input
@@ -765,7 +767,6 @@
               aria-controls="results"
               aria-activedescendant={current ? optionId(selected) : undefined}
             />
-            {#if look.style === "eclipse"}<Horizon {input} text={query} busy={pending} open={showPanel} />{/if}
             {#if look.style === "matrix"}<RippleField {input} text={query} busy={pending} running={active} />{/if}
           </span>
           {#if waiting}
@@ -912,11 +913,12 @@
     min-height: 270px;
   }
   .bar {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 14px;
     box-sizing: border-box;
-    height: 60px;
+    height: calc(var(--bar-h, 60px) + 2 * (2.5px - var(--ring))); /* a look without the ring gives its room to the bar: what lies at its foot is at the card's edge */
     /* The display font sits its letters high in the line, so the content is eased down to look centred. */
     padding: 3px 24px 0 24px;
     /* The bar is moved by holding it anywhere but the text field; the panel remembers where it was left. */
@@ -1166,7 +1168,8 @@
     top: var(--ring); /* the card is still as tall as a ringed one: keep the bar in its middle */
   }
   :global(html[data-theme="glass"]) .bar {
-    height: 50px;
+    --bar-h: 50px;
+    --words-at: 54px;
     gap: 12px;
     padding: 0 20px;
   }

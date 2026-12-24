@@ -66,10 +66,13 @@ living thing moves, only when it means something.
   six in the evening); a low sun stands on the line under the search bar's words, always below the last letter (`lib/Horizon.svelte`); what is
   picked is a horizon with the light under it; an empty chat is the limb of a planet (`lib/Planet.svelte`). The timer is a sun with the moon
   crossing it, total when the time is up; setting one lights the ring of an eclipse as far as the time goes round an hour; the voice is the
-  corona round a black pill, thin in silence, flaring with the voice and running round while the words are written down (`lib/Corona.svelte`, one
+  corona round a black pill, spilling a little over its edge so that it is seen on a white desktop, thin in silence, flaring with the voice and running round while the words are written down (`lib/Corona.svelte`, one
   shader for a disc and a capsule). Titles are thin capitals set wide, digits thin and without leaves. **Light falls away without an edge**, like
   (1 - r²)³: plain two-stop gradients showed their shape. It is wherever it is for a reason, so nothing glows for decoration, and it lies beneath
-  words, not over them. On a light theme it is the accent's colour as a stain, with no white core.
+  words, not over them. **One light to a window**: a card with a sun of its own (a planet, a corona) has no dawn, a picked row is a quiet plate with
+  a thread of light at its foot, and today in the calendar is a plain ring beside the hour's sun. Backlit rows, glowing buttons and a second glow
+  behind the chat's box were tried and fought each other. **It moves as light does**: the moon is placed at every frame from the milliseconds
+  left, and the voice, heard 20 times a second, is followed by an eased value (`lib/ease.ts`), never drawn as it comes. On a light theme it is the accent's colour as a stain, with no white core.
 
 A box and what sits in it have corners that follow each other: the chat's box is `--r-box`, its buttons are 6 px in from the edge, so their
 `--r-round` is about that much less.

@@ -413,7 +413,7 @@
         <button type="button" class="btn primary" onclick={() => Chat.OpenSettings()}>Open Settings</button>
       </div>
     {:else}
-      {#if look.style === "eclipse" && messages.length === 0 && !live}<Planet />{/if}
+      {#if look.style === "eclipse" && messages.length === 0 && !live && !historyOpen}<Planet />{/if}
       <div class="log" bind:this={log} onscroll={onScroll} role="log" aria-live="polite" aria-label="Conversation">
         {#if messages.length === 0 && !live}
           <div class="empty">
@@ -1021,10 +1021,11 @@
     z-index: 3;
     display: flex;
     flex-direction: column;
-    border-radius: 0 0 var(--r-card) var(--r-card);
-    background: var(--glass-raised);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+  }
+  /* The conversation steps aside for it: a plate over it would cut off whatever light falls on the card. */
+  .history ~ :is(.log, .dock, .unavailable) {
+    opacity: 0;
+    pointer-events: none;
   }
   .entry {
     display: flex;

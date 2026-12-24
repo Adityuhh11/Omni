@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { getShaderColorFromString, ShaderMount } from "@paper-design/shaders";
   import { coronaShader } from "./coronaShader";
+  import { toward } from "./ease";
   import { onLook } from "./theme";
 
   interface Props {
@@ -11,18 +12,20 @@
     radius: number;
     /** How far the light may go. */
     reach: number;
-    /** 0 a thin ring, 1 a flare. */
-    level?: number;
+    /** How far it spills in over the body's edge, where this is laid over the body. */
+    spill?: number;
+    /** 0 a thin ring, 1 a flare; asked for at every frame, with the time since the last. */
+    level?: (ms: number) => number;
     /** The share of the outline that is lit, from the top; all of it if left out. */
     arc?: number;
-    /** The body is the sun, and a moon has crossed this much of it. */
-    moon?: number;
+    /** The body is the sun, and a moon has crossed this much of it; asked for at every frame. */
+    moon?: () => number;
     /** The light runs round: something is being worked out. */
     sweep?: boolean;
-    /** Whether it moves; still, it is one picture that costs nothing until it changes. */
+    /** Whether time passes; if not, it settles into one picture and costs nothing. */
     running?: boolean;
   }
-  let { width, height, radius, reach, level = 0, arc = -1, moon = -1, sweep = false, running = false }: Props = $props();
+  let { width, height, radius, reach, spill = 0, level, arc = -1, moon, sweep = false, running = false }: Props = $props();
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let host: HTMLDivElement;
@@ -33,19 +36,17 @@
     const style = getComputedStyle(document.documentElement);
     return { u_color: getShaderColorFromString(style.getPropertyValue("--chrome").trim()), u_core: style.colorScheme === "light" ? 0 : 0.6 };
   };
-  const shape = $derived({
-    u_half: [width / 2, height / 2],
-    u_radius: radius,
-    u_reach: reach,
-    u_level: level,
-    u_arc: arc,
-    u_moon: moon,
-    u_sweep: sweep ? 1 : 0,
-  });
+  const body = $derived({ u_half: [width / 2, height / 2], u_radius: radius, u_reach: reach, u_spill: spill });
+
+  // One loop draws it, on the screen's own clock. The library's is left standing (speed 0): it reads another clock each time a value is set,
+  // and the two together stutter.
+  let clock = 0;
+  let flow = 0;
+  let at = { arc: untrack(() => arc), moon: untrack(() => moon?.() ?? -1), sweep: 0 };
 
   onMount(() => {
     try {
-      mount = new ShaderMount(host, coronaShader, { ...light(), ...shape }, undefined, 0, 4000, 1.5, 900_000);
+      mount = new ShaderMount(host, coronaShader, { ...light(), ...body, u_clock: 0, u_flow: 0, u_level: 0, u_arc: at.arc, u_moon: at.moon, u_sweep: 0 }, undefined, 0, 0, 2, 900_000);
     } catch (error) {
       console.warn("corona unavailable:", error); // no WebGL2: a still glow stands in (below)
       lost = true;
@@ -56,8 +57,36 @@
       mount?.dispose();
     };
   });
-  $effect(() => mount?.setUniforms(shape));
-  $effect(() => mount?.setSpeed(running && !still ? 1 : 0));
+  $effect(() => mount?.setUniforms(body));
+
+  $effect(() => {
+    const drawn = mount;
+    if (!drawn) return;
+    const to = { arc, sweep: sweep ? 1 : 0 };
+    const moving = running && !still;
+    let last = 0;
+    let wait = 0;
+    let frame = requestAnimationFrame(function step(now) {
+      const ms = last ? Math.min(now - last, 100) : 16;
+      last = now;
+      const shown = level?.(ms) ?? 0;
+      const crossed = moon?.() ?? -1;
+      const eased = still ? 1e9 : ms;
+      at = { arc: to.arc < 0 ? -1 : toward(at.arc, to.arc, eased, 160), moon: crossed < 0 ? -1 : toward(at.moon, crossed, eased, 260), sweep: toward(at.sweep, to.sweep, eased, 200) };
+      if (moving) {
+        clock += ms / 1000;
+        flow += (ms / 1000) * (0.35 + 1.3 * shown);
+      }
+      drawn.setUniforms({ u_clock: clock, u_flow: flow, u_level: shown, u_arc: at.arc, u_moon: at.moon, u_sweep: at.sweep });
+      const settled = Math.abs(at.arc - to.arc) < 1e-4 && Math.abs(at.moon - crossed) < 1e-4 && Math.abs(at.sweep - to.sweep) < 1e-3;
+      if (moving || !settled) frame = requestAnimationFrame(step);
+      else if (running) wait = setTimeout(() => (frame = requestAnimationFrame(step)), 1000); // no motion wanted, but the time still tells
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(wait);
+    };
+  });
 </script>
 
 <div class="corona" class:lost bind:this={host} aria-hidden="true" style:width="{width + 2 * reach}px" style:height="{height + 2 * reach}px" style:--reach="{reach}px" style:--r="{radius}px"></div>

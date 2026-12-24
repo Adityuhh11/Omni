@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Horizon from "../Horizon.svelte";
+  import { look } from "../look.svelte";
+  import { widthOf } from "../textWidth";
   import { fade } from "svelte/transition";
   import EntryRow from "../EntryRow.svelte";
   import Icon from "../Icon.svelte";
@@ -57,14 +60,16 @@
     playing = false;
     index = i;
   }
+  let words = $state<HTMLElement>();
 </script>
 
 <div class="demo" style:height="{height}px">
-  <div class="halo" aria-hidden="true"></div>
+  {#if look.style !== "eclipse"}<div class="halo" aria-hidden="true"></div>{/if}
   <div class="stage" aria-hidden="true">
     <div class="bar">
+      {#if look.style === "eclipse" && words}<Horizon end={widthOf(words, scene.query.slice(0, typed))} {open} />{/if}
       <span class="glyph"><SearchGlyph size={22} /></span>
-      <span class="text">
+      <span class="text" bind:this={words}>
         {#if typed === 0}<span class="placeholder">Search apps, files and the web</span>{/if}{scene.query.slice(0, typed)}<i class="caret"></i>
       </span>
     </div>
@@ -132,6 +137,8 @@
       var(--shadow);
   }
   .bar {
+    position: relative;
+    z-index: 0;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -148,7 +155,7 @@
     overflow: hidden;
     white-space: pre;
     color: var(--text);
-    font: 450 var(--t-2xl)/1 var(--display);
+    font: 450 var(--t-2xl)/1.4 var(--display);
     letter-spacing: -0.01em;
   }
   .placeholder {

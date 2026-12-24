@@ -60,7 +60,7 @@
   $effect(() => {
     void text;
     if (!running) return;
-    from = input ? widthOf(input, text) : 0;
+    from = input ? widthOf(input, text || input.placeholder) : 0;
     if (!still.matches) rings = [...rings.slice(-2), performance.now()];
     frame ||= requestAnimationFrame(draw);
   });

@@ -39,7 +39,7 @@
   let clockWidth = $state(0);
   let clockHeight = $state(0);
   const eclipse = $derived(look.style === "eclipse");
-  const disc = $derived(Math.round(Math.min(clockHeight * 0.96, clockWidth * 0.7)));
+  const disc = $derived(Math.round(Math.min(clockHeight * 0.8, clockWidth * 0.7)));
   const pad = (n: number) => String(n).padStart(2, "0");
   const about = $derived.by(() => {
     if (kind === "focus") return "The sites and apps you listed in Settings stay away until it ends";
@@ -118,8 +118,8 @@
       {/each}
     </div>
 
-    <div class="clock" class:fixed bind:clientWidth={clockWidth} bind:clientHeight={clockHeight} style:--h={eclipse ? `${disc * 0.29}px` : null}>
-      {#if eclipse && disc > 0}<Corona width={disc} height={disc} radius={disc / 2} reach={70} level={0.3} arc={Math.min(1, length / 3600)} running />{/if}
+    <div class="clock" class:fixed bind:clientWidth={clockWidth} bind:clientHeight={clockHeight} style:--h={eclipse ? `${disc * 0.34}px` : null}>
+      {#if eclipse && disc > 0}<Corona width={disc} height={disc} radius={disc / 2} reach={36} level={() => 0.3} arc={Math.min(1, length / 3600)} running />{/if}
       {#each PLACES as { unit, name, max }, i (unit)}
         {#if i > 0}<span class="colon" aria-hidden="true"><i></i><i></i></span>{/if}
         <div
@@ -260,7 +260,7 @@
   .colon {
     display: grid;
     gap: calc(var(--h) * 0.18);
-    margin: 0 calc(var(--h) * 0.04);
+    margin: 0 calc(var(--h) * (var(--colon, 0.14) - 0.1));
   }
   .colon i {
     width: calc(var(--h) * 0.075);

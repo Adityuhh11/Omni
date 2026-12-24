@@ -87,7 +87,7 @@
     content: "";
     position: absolute;
     inset: -10px -40px 0;
-    background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--chrome) 20%, transparent), transparent 62%);
+    background: radial-gradient(48% 40% at 50% 40%, color-mix(in srgb, var(--chrome) 20%, transparent), transparent);
     opacity: 0.9;
     pointer-events: none;
     will-change: opacity;

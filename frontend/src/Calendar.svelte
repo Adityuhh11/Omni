@@ -574,6 +574,9 @@
   .event.on {
     background: color-mix(in srgb, var(--c) 34%, var(--plate));
   }
+  .event.past .when {
+    color: var(--text);
+  }
   .event.past {
     opacity: 0.9;
   }

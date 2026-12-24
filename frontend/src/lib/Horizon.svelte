@@ -1,17 +1,13 @@
 <script lang="ts">
-  import { widthOf } from "./textWidth";
-
   interface Props {
-    /** The field the words are typed in. */
-    input: HTMLInputElement | undefined;
-    text: string;
+    /** How far along the words the light stands, in px from where they start (--words-at, from the bar's edge). */
+    end: number;
     /** A search is in flight: the light runs along the horizon. */
-    busy: boolean;
+    busy?: boolean;
     /** The results are open under the bar, so its lower corners are not round. */
     open: boolean;
   }
-  let { input, text, busy, open }: Props = $props();
-  const end = $derived(input ? widthOf(input, text) : 0);
+  let { end, busy = false, open }: Props = $props();
 </script>
 
 <!-- The search bar's living part in the Eclipse style: a low sun on the line under the words, always where the last letter is. It is moved by
@@ -23,10 +19,10 @@
 <style>
   .horizon {
     position: absolute;
-    inset: 0 0 0 -60px; /* from the bar's own edge, past the glyph */
+    inset: 0; /* the whole bar: light that is cut off anywhere before its edge looks broken */
     z-index: -1;
     overflow: hidden;
-    border-radius: 0 0 0 calc(var(--radius) - var(--ring));
+    border-radius: 0 0 calc(var(--radius) - var(--ring)) calc(var(--radius) - var(--ring));
     pointer-events: none;
   }
   .open {
@@ -35,7 +31,7 @@
   .at {
     position: absolute;
     bottom: 0;
-    left: 60px;
+    left: var(--words-at, 60px);
     transition: transform 420ms var(--ease);
   }
   i {

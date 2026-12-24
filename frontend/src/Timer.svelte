@@ -14,8 +14,13 @@
   let state = $state<State | null>(null);
 
   const progress = $derived(state && state.Total > 0 ? 1 - state.Remaining / state.Total : 0);
-  // The moon moves a five hundredth of the way at a time: a still picture between two of them, so a timer that runs for an hour costs nothing.
-  const moon = $derived(state?.Finished ? 1 : Math.round(progress * 500) / 500);
+  // Where the moon is now, to the millisecond: the state is read four times a second, and time goes on in between.
+  let readAt = 0;
+  const moon = () => {
+    if (!state || state.Finished || state.Total <= 0) return state?.Finished ? 1 : 0;
+    const left = state.LeftMS - (state.Running ? performance.now() - readAt : 0);
+    return Math.min(1, Math.max(0, 1 - left / (state.Total * 1000)));
+  };
   const eclipse = $derived(look.style === "eclipse");
   const heading = $derived.by(() => {
     if (!state) return "";
@@ -26,15 +31,18 @@
   const face = $derived(state?.Finished ? "DONE" : clock(state?.Remaining ?? 0));
   const caption = $derived.by(() => {
     if (!state) return "";
-    if (state.Finished) return `${heading} · ${state.Label}`;
+    if (state.Finished) return state.Next ? state.Label : `${heading} · ${state.Label}`; // the clock says DONE already
     const round = state.Rounds > 0 && state.Phase === "focus" ? ` · ${state.Round} of ${state.Rounds}` : "";
+    if (state.Paused && eclipse) return "Paused"; // the sun takes the room of the rest
     const where = state.Paused ? "Paused · " : "";
     return `${where}${state.Label}${round}`;
   });
 
   async function refresh() {
     try {
-      state = await Timer.State();
+      const next = await Timer.State();
+      readAt = performance.now();
+      state = next;
     } catch {
       // the program is closing the window; the next look finds nothing to show
     }
@@ -49,7 +57,7 @@
 
 {#if state?.Active}
   <div class="timer" use:glass class:eclipse class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
-    {#if eclipse}<span class="sun" aria-hidden="true"><Corona width={116} height={116} radius={58} reach={44} {moon} running={state.Finished} /></span>{/if}
+    {#if eclipse}<span class="sun" aria-hidden="true"><Corona width={116} height={116} radius={58} reach={44} {moon} running={!state.Paused} /></span>{/if}
     <div class="top">
       <span class="time" style:--h="{face.length > 5 ? (eclipse ? 34 : 35) : 44}px"><FlipClock text={face} /></span>
       <div class="buttons">
@@ -186,7 +194,7 @@
     color: var(--on-chrome);
   }
   /* A finished period pulses its edge until it is dismissed; reduced motion holds it still (theme.css). */
-  .finished {
+  .finished:not(.eclipse) {
     animation: pulse 1.4s ease-in-out infinite;
   }
   @keyframes pulse {

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fade } from "svelte/transition";
   import { Events } from "@wailsio/runtime";
   import Corona from "./lib/Corona.svelte";
   import { wordCount } from "./lib/dictation";
+  import { Glow } from "./lib/ease";
   import { look } from "./lib/look.svelte";
   import { edgeFade, lift, ROWS, sweepDot, voiceDot } from "./lib/matrix";
   import { HALF, Wave } from "./lib/wave";
@@ -34,18 +36,15 @@
 
   const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : look.style === "eclipse" ? "eclipse" : "matrix");
 
-  // Eclipse: the pill is a dark body and the voice is the light behind it, quick to flare and slow to fall.
-  let flare = $state(0);
+  // Eclipse: the pill is a dark body and the voice is the light behind it, which never quite stands still.
+  const glow = new Glow();
   let loud = 0;
-  $effect(() => {
-    if (shape !== "eclipse") return;
-    let frame = requestAnimationFrame(function step() {
-      if (performance.now() - heard > 250) loud = 0;
-      flare += (loud - flare) * (loud > flare ? 0.35 : 0.08);
-      frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  });
+  let breath = 0;
+  function flare(ms: number) {
+    if (performance.now() - heard > 250) loud = 0;
+    breath += ms / 1000;
+    return 0.16 + 0.04 * Math.sin(breath * 1.6) + 0.8 * glow.step(loud, ms);
+  }
 
   // The matrix is drawn by hand, sixty times a second while it shows: every dot is always there, faint, and lights in the accent.
   // Listening, the middle row rests lit and the voice lights the columns from the middle, sent out to both ends as it fades;
@@ -99,10 +98,7 @@
 </script>
 
 <div class="stage">
-  {#if shape === "eclipse"}
-    <span class="light"><Corona width={148} height={44} radius={22} reach={33} level={0.12 + 0.88 * flare} sweep={phase === "transcribing"} running /></span>
-  {/if}
-  <div class="pill {shape}" class:failed={phase === "failed"} role="status" aria-live="polite">
+  <div class="pill {shape}" class:body={look.style === "eclipse"} class:failed={phase === "failed"} role="status" aria-live="polite">
     {#if shape === "eclipse"}
       <span class="live">{phase === "listening" ? "Listening" : "Writing it down"}</span>
     {:else if shape === "matrix"}
@@ -115,6 +111,10 @@
       <span class="message">{message}</span>
     {/if}
   </div>
+  <!-- Over the pill: the light spills a little onto its edge, so it is seen on a white desktop as well. -->
+  {#if shape === "eclipse"}
+    <span class="light" out:fade={{ duration: reduced ? 0 : 260 }}><Corona width={148} height={44} radius={22} reach={33} spill={7} level={flare} sweep={phase === "transcribing"} running /></span>
+  {/if}
 </div>
 
 <style>
@@ -161,11 +161,7 @@
     animation: rise var(--slow) var(--ease) backwards;
   }
   .pill.eclipse {
-    width: 148px;
-    border-radius: 22px;
-    background: var(--body);
-    box-shadow: none;
-    animation: rise var(--base) var(--ease) backwards;
+    animation: rise var(--slow) var(--ease) backwards;
   }
   .live {
     position: absolute;
@@ -192,6 +188,16 @@
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent);
+  }
+  /* Eclipse: one body from the first word to the check, so the light round it never stands off its edge. */
+  .pill.body {
+    min-width: 148px;
+    border-radius: 22px;
+    background: var(--body);
+    transition: opacity var(--base) ease;
+  }
+  .pill.body:not(.failed) {
+    box-shadow: none;
   }
   @keyframes rise {
     from {
