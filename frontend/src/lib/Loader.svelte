@@ -23,8 +23,8 @@
     <span class="sun" aria-hidden="true"></span>
     <span aria-hidden="true">{text}</span>
   {:else}
-    <span class="orb" aria-hidden="true"></span>
-    <span class="words" aria-hidden="true">
+    {#if look.style !== "loud"}<span class="orb" aria-hidden="true"></span>{/if}
+    <span class="words" class:loud={look.style === "loud"} aria-hidden="true">
       {#each [...text] as letter, index}
         <span style:animation-delay="{index * 0.09}s">{letter === " " ? " " : letter}</span>
       {/each}
@@ -87,6 +87,25 @@
   .words span {
     display: inline-block;
     animation: breathe 1.8s ease-in-out infinite;
+  }
+  .loud {
+    font-family: var(--display);
+    font-size: var(--t-xl);
+  }
+  .loud span {
+    animation-name: swell;
+    animation-duration: 1.3s;
+  }
+  @keyframes swell {
+    0%,
+    100% {
+      font-weight: 200;
+      font-stretch: 70%;
+    }
+    50% {
+      font-weight: 900;
+      font-stretch: 130%;
+    }
   }
   .orb {
     --dim: color-mix(in srgb, var(--ink) 25%, var(--menu));

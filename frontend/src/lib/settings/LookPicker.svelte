@@ -71,6 +71,7 @@
               <svg viewBox="-0.6 -0.6 5.2 7.2">{#each dotsOf(digit) as d}{#if d.lit}<circle cx={d.x} cy={d.y} r="0.44" />{/if}{/each}</svg>
             {/each}
           {:else if s.id === "eclipse"}<i class="sun"></i>
+          {:else if s.id === "loud"}<em>25</em>
           {:else}25{/if}
           <b></b>
         </span>
@@ -133,7 +134,7 @@
     gap: 16px 10px;
   }
   .tiles.wide {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
   }
   .tiles button {
     display: flex;
@@ -195,6 +196,18 @@
     background:
       linear-gradient(90deg, transparent, var(--accent) 35% 65%, transparent) 0 100% / 100% 1.5px no-repeat,
       radial-gradient(60% 90% at 50% 115%, color-mix(in srgb, var(--accent) 70%, transparent), transparent);
+  }
+  .preview.style.loud {
+    border-radius: 0;
+  }
+  .preview.style.loud b {
+    display: none;
+  }
+  .preview em {
+    width: 100%;
+    font: 900 40px/1 "Anybody", var(--sans-system);
+    font-stretch: 150%;
+    text-align: center;
   }
   .preview .sun {
     position: static;

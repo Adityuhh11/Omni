@@ -63,7 +63,7 @@
   let words = $state<HTMLElement>();
 </script>
 
-<div class="demo" style:height="{height}px">
+<div class="demo" style:height="{height + (look.style === "loud" ? 46 : 0)}px">
   {#if look.style !== "eclipse"}<div class="halo" aria-hidden="true"></div>{/if}
   <div class="stage" aria-hidden="true">
     <div class="bar">

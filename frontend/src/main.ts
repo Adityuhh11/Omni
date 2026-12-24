@@ -1,6 +1,7 @@
 import "./theme.css";
 import "./styles/matrix.css";
 import "./styles/eclipse.css";
+import "./styles/loud.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 import Notices from "./lib/Notices.svelte";

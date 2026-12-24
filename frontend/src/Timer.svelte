@@ -8,6 +8,7 @@
   import { clock } from "./lib/format";
   import { glass } from "./lib/glass";
   import { look } from "./lib/look.svelte";
+  import Tank from "./lib/Tank.svelte";
 
   const POLL_MS = 250;
 
@@ -22,6 +23,7 @@
     return Math.min(1, Math.max(0, 1 - left / (state.Total * 1000)));
   };
   const eclipse = $derived(look.style === "eclipse");
+  const loud = $derived(look.style === "loud");
   const heading = $derived.by(() => {
     if (!state) return "";
     if (state.Finished) return state.Phase === "countdown" ? "Time’s up" : state.Next ? "Done" : "All done";
@@ -56,10 +58,10 @@
 </script>
 
 {#if state?.Active}
-  <div class="timer" use:glass class:eclipse class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
+  <div class="timer" use:glass class:eclipse class:loud class:last={state.Running && state.Remaining <= 60} class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
     {#if eclipse}<span class="sun" aria-hidden="true"><Corona width={116} height={116} radius={58} reach={44} {moon} running={!state.Paused} /></span>{/if}
     <div class="top">
-      <span class="time" style:--h="{face.length > 5 ? (eclipse ? 34 : 35) : 44}px"><FlipClock text={face} /></span>
+      <span class="time" style:--h="{face.length > 5 ? (eclipse ? 34 : 35) : 44}px">{#if loud}<Tank text={face} left={state.Finished ? 1 : 1 - progress} still={!state.Running} />{:else}<FlipClock text={face} />{/if}</span>
       <div class="buttons">
         {#if state.Finished}
           {#if state.Next}
@@ -85,7 +87,7 @@
       </div>
     </div>
     <div class="caption">{caption}</div>
-    {#if !eclipse}<div><ProgressBar percent={Math.round((state.Finished ? 1 : progress) * 1000) / 10} label="Progress" /></div>{/if}
+    {#if !eclipse && !loud}<div><ProgressBar percent={Math.round((state.Finished ? 1 : progress) * 1000) / 10} label="Progress" /></div>{/if}
   </div>
 {/if}
 
@@ -141,6 +143,35 @@
     top: 50%;
     left: 12px;
   }
+  /* Loud: the digits are the window. */
+  .loud {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    gap: 3px 6px;
+    padding: 6px 14px 4px;
+  }
+  .loud .top {
+    display: contents;
+  }
+  .loud .time {
+    --wide: calc(100vw - 28px);
+    grid-column: 1 / -1;
+  }
+  .loud .caption {
+    order: 1;
+  }
+  .loud .buttons {
+    order: 2;
+  }
+  .loud button {
+    height: 26px;
+  }
+  /* The last minute, and the end, are the accent's. */
+  .loud:is(.last, .finished) {
+    --leaf-ink: var(--accent);
+  }
   .paused .time {
     opacity: 0.55;
   }
@@ -194,7 +225,7 @@
     color: var(--on-chrome);
   }
   /* A finished period pulses its edge until it is dismissed; reduced motion holds it still (theme.css). */
-  .finished:not(.eclipse) {
+  .finished:not(.eclipse, .loud) {
     animation: pulse 1.4s ease-in-out infinite;
   }
   @keyframes pulse {

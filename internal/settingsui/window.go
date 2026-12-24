@@ -52,8 +52,8 @@ var (
 	timerSetSpec = windowSpec{name: "timer-set", title: "Set a timer", route: "timer-set", width: 560, height: 430, minWidth: 440, minHeight: 400, card: true}
 	// Dictation's history is a list to search, like the notes' history, a little wider for where each one went.
 	dictationHistorySpec = windowSpec{name: "dictation-history", title: "Omni Dictation history", route: "dictation-history", width: 560, height: 600, minWidth: 380, minHeight: 320, card: true}
-	// The pill is wide enough for a short message when a dictation fails.
-	pillSpec = windowSpec{name: "pill", title: "Omni Dictation", route: "pill", width: 360, height: 72, onTop: true, overlay: true, passive: true}
+	// The pill is wide enough for a short message when a dictation fails, and holds two lines of words in the Loud style.
+	pillSpec = windowSpec{name: "pill", title: "Omni Dictation", route: "pill", width: 480, height: 116, onTop: true, overlay: true, passive: true}
 )
 
 // cardRadius is the corners of the card the page draws on a clear window (lib/Card.svelte, Timer.svelte); the blur behind it has the same.

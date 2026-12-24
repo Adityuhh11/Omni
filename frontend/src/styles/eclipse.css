@@ -70,7 +70,7 @@ html[data-style="eclipse"][data-surface="card"] :is(h1, .hello, :is(.pane, .scre
   text-transform: uppercase;
 }
 /* Thin dark strokes on a light plate look thinner than light ones on a dark plate. */
-html[data-style="eclipse"][data-surface="card"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) :is(h1, .hello, :is(.pane, .screen) h2) {
+html[data-style="eclipse"][data-surface="card"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) :is(h1, .hello, :is(.pane, .screen) h2) {
   font-weight: 400;
 }
 /* One light to a window: what is picked is a quiet plate. A light of its own fights the one under the words and the icons beside it. */

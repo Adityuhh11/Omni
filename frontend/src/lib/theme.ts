@@ -12,6 +12,7 @@ export const THEMES: readonly { id: string; label: string; plate: string; text: 
   { id: "burgundy", label: "Burgundy", plate: "#1a0609", text: "#f3e4e6" },
   { id: "sand", label: "Sand", plate: "#17100a", text: "#f3e6d0" },
   { id: "cream", label: "Cream", plate: "#f6f0e2", text: "#2a2620" },
+  { id: "yellow", label: "Yellow", plate: "#ffdb1f", text: "#111000" },
   { id: "blush", label: "Blush", plate: "#f8e8e6", text: "#33201f" },
   { id: "coral", label: "Coral", plate: "#f1c9c2", text: "#3a1512" },
   { id: "glass", label: "Glass", plate: "linear-gradient(135deg, #5b6170, #1a1c24 55%, #3a3550)", text: "#ffffff" },
@@ -23,6 +24,7 @@ export const STYLES: readonly { id: string; label: string }[] = [
   { id: "classic", label: "Classic" },
   { id: "matrix", label: "Matrix" },
   { id: "eclipse", label: "Eclipse" },
+  { id: "loud", label: "Loud" },
 ];
 
 /** The accents, as the picker shows them, the default first. Same names as `config.Accents`; "none" is the chrome. A person may also pick any

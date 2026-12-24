@@ -1,0 +1,198 @@
+/* The Loud style: only letters. No boxes, no icons, no lines; what matters is large, heavy and wide, and everything else goes quiet. The type itself is
+   what moves: it is pulled wide when picked (lib/Fit.svelte), drains with the time (lib/Tank.svelte) and is as heavy as a word was said
+   (lib/Shout.svelte). Text to read at length stays in the reading face. It sets no colours of its own. */
+@font-face {
+  font-family: "Anybody";
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+  src: url("@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2") format("woff2-variations");
+}
+html[data-style="loud"][data-theme] {
+  --read: var(--sans-system);
+  --display: "Anybody", var(--sans-system);
+  --r-xs: 0px;
+  --r-s: 0px;
+  --r-m: 0px;
+  --r-l: 0px;
+  --r-xl: 0px;
+  --r-pill: 0px;
+  --r-round: 0px;
+  --r-box: 0px;
+  --r-card: 0px;
+  --radius: 0px;
+  --ring: 0px;
+  --bar-edge: 0%;
+  --bar-rim: 0%;
+  --card-edge: 0%;
+  --card-rim: 0%;
+  --well-edge: 0%;
+  --line: transparent;
+  --leaf: transparent;
+  --leaf-ink: var(--text);
+  --hinge: transparent;
+  --colon: 0.22;
+  --colon-dot: 0.13;
+}
+/* A Mac's Liquid Glass has corners of its own (cardRadius in internal/settingsui/window.go). */
+html[data-style="loud"][data-theme="glass"][data-system="mac"] {
+  --radius: 27px;
+  --r-card: 26px;
+}
+/* What works is set in the loud face, at its everyday weight. */
+html[data-style="loud"] :is(.btn, .kinds button, .presets button, nav button, .chip, .next) {
+  font-family: var(--display);
+  font-weight: 600;
+}
+html[data-style="loud"] :is(.btn, .next) {
+  padding-top: 2px; /* its letters stand high in their line */
+}
+html[data-style="loud"] .btn.primary {
+  font-weight: 900;
+  font-stretch: 120%;
+}
+/* Titles. */
+html[data-style="loud"][data-surface="card"] :is(h1, .hello, :is(.pane, .screen) h2) {
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: 130%;
+  letter-spacing: -0.02em;
+}
+html[data-style="loud"][data-surface="card"] h1 {
+  font-size: 22px;
+}
+html[data-style="loud"][data-surface="card"] .hello {
+  font-size: clamp(38px, 8.6vw, 72px);
+  line-height: 0.92;
+}
+html[data-style="loud"][data-surface="card"] .hero h1 {
+  font-size: 60px;
+}
+html[data-style="loud"][data-surface="card"] :is(.pane, .screen) h2 {
+  font-size: 46px;
+  line-height: 1;
+}
+html[data-style="loud"] :is(.badge, .empty .sign, nav button svg) {
+  display: none;
+}
+html[data-style="loud"] .empty .title {
+  max-width: 12ch;
+  font: 900 44px/0.95 var(--display);
+  font-stretch: 120%;
+  letter-spacing: -0.02em;
+}
+/* The search bar: thin while it waits, black once it is told something. */
+html[data-style="loud"][data-theme] .bar input {
+  font-weight: 900;
+  font-stretch: 115%;
+}
+html[data-style="loud"] .bar input::placeholder {
+  font-weight: 300;
+  font-stretch: 100%;
+}
+html[data-style="loud"] .demo .bar .text {
+  font-weight: 900;
+  font-stretch: 115%;
+}
+html[data-style="loud"] .bar :is(.glass, .glyph) {
+  display: none;
+}
+/* Results are lines of type. The picked one is pulled across the whole bar (EntryRow, ResultRow); no plate marks it. */
+html[data-style="loud"] :is(.results, .demo) .item {
+  align-items: baseline;
+  padding: 7px 16px;
+}
+html[data-style="loud"] :is(.results, .demo) .item > :is(.tile, .indent) {
+  display: none;
+}
+html[data-style="loud"] :is(.results, .demo) .item .name {
+  color: var(--text-2);
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 400;
+}
+html[data-style="loud"] :is(.results, .demo) .item.selected {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 8px 16px 12px;
+  background: none;
+  box-shadow: none;
+}
+html[data-style="loud"] :is(.results, .demo) .item.selected :is(.body, .name) {
+  width: 100%;
+  max-width: none;
+  color: var(--text);
+}
+html[data-style="loud"] :is(.results, .demo) .item.selected :is(.tags, .pin, .more, .kind) {
+  align-self: flex-start;
+}
+html[data-style="loud"] :is(.results, .demo) .item.selected .title {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+html[data-style="loud"] .highlight {
+  display: none;
+}
+/* In a list, a sidebar or a row of choices, the picked one is the heavy one. */
+html[data-style="loud"][data-theme] [data-pick="true"]:not(.item),
+html[data-style="loud"][data-theme] nav button.on {
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-weight: 900;
+  font-stretch: 125%;
+  animation: heavier 260ms cubic-bezier(0.2, 1.3, 0.3, 1);
+}
+@keyframes heavier {
+  from {
+    font-weight: 400;
+    font-stretch: 70%;
+  }
+}
+html[data-style="loud"] .past .row {
+  background: none;
+}
+html[data-style="loud"] .past .row:not([data-pick="true"]) {
+  --text: var(--text-3);
+  color: var(--text-3);
+}
+html[data-style="loud"] .past .row :is(.title, .name) {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 400;
+}
+html[data-style="loud"] .past .row[data-pick="true"] :is(.title, .name) {
+  font-weight: 900;
+  font-stretch: 120%;
+}
+html[data-style="loud"] main .group {
+  border: 0;
+  background: none;
+}
+html[data-style="loud"] main .group > .item {
+  padding-right: 0;
+  padding-left: 0;
+}
+/* A question to the assistant is said, not boxed. */
+html[data-style="loud"] .bubble {
+  padding: 0;
+  background: none;
+  font: 900 22px/1.12 var(--display);
+  font-stretch: 110%;
+  text-align: right;
+}
+html[data-style="loud"][data-theme] .progress {
+  height: 10px;
+}
+html[data-style="loud"] .day.today .weekday,
+html[data-style="loud"] .day.today .date {
+  background: none;
+  color: var(--text);
+  font: 900 26px/1 var(--display);
+  font-stretch: 120%;
+}
+html[data-style="loud"] .event {
+  font-family: var(--display);
+}

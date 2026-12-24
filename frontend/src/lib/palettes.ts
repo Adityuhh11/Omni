@@ -55,6 +55,13 @@ const RINGS: Record<string, readonly Metal[]> = {
     { name: "ink", back: "#3d4a63", tint: "#cfd9ee" },
     { name: "brass", back: "#a07a2a", tint: "#f6e2a0" },
   ],
+  yellow: [
+    { name: "ink", back: "#1f1b00", tint: "#fff3a6" },
+    { name: "tape", back: "#5c4e00", tint: "#fff7c2" },
+    { name: "tomato", back: "#b3261e", tint: "#ffd9a0" },
+    { name: "cobalt", back: "#1f3fae", tint: "#dfe6ff" },
+    { name: "grape", back: "#5b2a86", tint: "#f0dcff" },
+  ],
   blush: [
     { name: "rose", back: "#c2556f", tint: "#ffd3de" },
     { name: "plum", back: "#8a4a73", tint: "#f3d3e8" },

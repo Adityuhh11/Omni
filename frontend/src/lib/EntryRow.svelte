@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Item as Entry } from "../../bindings/omni/internal/palette";
+  import Fit from "./Fit.svelte";
   import Icon from "./Icon.svelte";
+  import { look } from "./look.svelte";
 
   interface Props {
     entry: Entry;
@@ -39,7 +41,7 @@
     {/if}
   </span>
   <div class="body">
-    <span class="name">{entry.Title}</span>
+    <span class="name">{#if selected && look.style === "loud"}<Fit text={entry.Title} max={74} />{:else}{entry.Title}{/if}</span>
   </div>
   {#if pinned}<span class="pin" title="Pinned"><Icon name="pin" size={14} /></span>{/if}
   {#if tags.length > 0}

@@ -34,6 +34,8 @@ Choices in Settings, Look change this, and every window follows at once (`ui:loo
   without repainting, and measure a new effect on its own before keeping it. The panel is 840 wide: with the quick-open tiles the bar fills what they leave (611 px beside three), without them it is the 680 px it was before the tiles, in the middle. The quick-open tiles are the bar's height, plain panes of the same glass with the accent hairline; they do not grow
   on hover, which would pull them off the glass behind them.
 - **Sand** (`#17100a`), a desert at night: warm dark brown with bone-coloured text, with its own rings (dune, spice, dust, copper, twilight).
+- **Yellow** (`#ffdb1f`), a loud light theme with black type, with its own rings (ink, tape, tomato, cobalt, grape). It counts as a light theme:
+  accents wear their deep shade on it.
 - **Burgundy** (`#1a0609`), a deep dark red among the dark themes, with its own rings (garnet, ruby, wine, rose gold, ember).
 - **The ring** can be switched off: the bar and the chat's box then have a plain hairline edge and the plate fills the card.
 - **An accent** takes the place of the chrome where it marks something: focus, the caret, the bar's icon and edge, filled buttons,
@@ -77,15 +79,24 @@ living thing moves, only when it means something.
   thread under the words it was no eclipse any more. **It moves as light does**: the moon is placed at every frame from the milliseconds
   left, and the voice, heard 30 times a second, is followed by an eased value (`lib/ease.ts`), never drawn as it comes. On a light theme it is
   the accent's colour as a stain, with no white core.
+- **Loud**: only letters. No boxes, icons or lines; what matters is large, heavy and wide and everything else goes quiet. It is set in Anybody, a
+  typeface that stretches from half to one and a half times its width and from thin to black (the one face Omni ships, Latin only; other
+  alphabets fall back to the system's), and the type is what moves. The picked result is pulled across the whole bar (`lib/Fit.svelte`: size
+  first, then width; every line is given the same height, so the list does not jump), and in a list or a sidebar the picked one is simply the
+  heavy one. The timer's digits are a tank that drains (`lib/Tank.svelte`), in the accent for the last minute. The voice pill shows what is
+  said while it is said, each word as heavy, wide and large as it was loud against the words before it (`lib/loud.ts`, `lib/Shout.svelte`), the
+  last two lines of it. Until the first word, and where words do not come live (Whisper, a computer without a graphics card), the letters of
+  LISTENING are the meter. Text to read at length keeps the reading face.
 
 A box and what sits in it have corners that follow each other: the chat's box is `--r-box`, its buttons are 6 px in from the edge, so their
 `--r-round` is about that much less.
 
 How a style is made, so that the next one is cheap: components name steps of a scale and never numbers (`--t-*` text, `--r-*` corners, `--fast`,
-`--base`, `--slow`, in `theme.css`), and mark what is picked with `data-pick`. A style is then one file of tokens (`styles/matrix.css`, `styles/eclipse.css`), its name
+`--base`, `--slow`, in `theme.css`), and mark what is picked with `data-pick`. A style is then one file of tokens (`styles/matrix.css`, `styles/eclipse.css`, `styles/loud.css`), its name
 in `config.Styles` and `lib/theme.ts`, and a drawing in each shared component that has a living part and asks `lib/look.svelte.ts` which style
 is on: `Loader` (waiting), `Leaf` (a digit), `Empty` (nothing here), `DotText` (a title), and
-the search bar's `RippleField` or `Horizon`. `Timer`, `TimerSet` and `Pill` ask as well, since the clock and the voice are drawings. No window has rules for a style of its own.
+the search bar's `RippleField` or `Horizon`. `Timer`, `TimerSet` and `Pill` ask as well, since the clock and the voice are drawings, and the two
+kinds of result row, whose picked name Loud stretches. No window has rules for a style of its own.
 
 ## Shape and motion
 

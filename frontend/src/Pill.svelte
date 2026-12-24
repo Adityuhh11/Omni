@@ -5,12 +5,14 @@
   import FirstLight from "./lib/FirstLight.svelte";
   import { wordCount } from "./lib/dictation";
   import { look } from "./lib/look.svelte";
+  import { heft } from "./lib/loud";
+  import Shout from "./lib/Shout.svelte";
   import { edgeFade, lift, ROWS, sweepDot, voiceDot } from "./lib/matrix";
   import { HALF, Wave } from "./lib/wave";
 
   // What internal/dictation's Service reports, as the "dictation:status" event carries it. The window is cloaked by Go
   // when there is nothing to show (cmd/omni/dictation.go), so this page only draws what the phase is.
-  type Status = { Phase: "idle" | "listening" | "transcribing" | "done" | "failed"; Level: number; Text: string; Message: string };
+  type Status = { Phase: "idle" | "listening" | "transcribing" | "done" | "failed"; Level: number; Words: { Text: string; Loud: number }[] | null; Heard: number; Text: string; Message: string };
 
   let phase = $state<Status["Phase"]>("idle");
   let message = $state("");
@@ -19,7 +21,23 @@
   const wave = new Wave();
   let heard = 0; // when the microphone was last heard from, so a silence that sends nothing still lets the wave settle
 
+  // Loud: the words so far, each as heavy as it was said when it came. Go tells the last of them; the rest are kept here, so the lines above
+  // do not move.
+  let said = $state<{ text: string; heft: number; loud: number; after: number }[]>([]);
+  function hear(words: { Text: string; Loud: number }[], heard: number) {
+    const first = heard - words.length;
+    if (first > said.length) return; // some were missed: they come with none
+    const fresh = said.length;
+    words.forEach((w, i) => {
+      const at = first + i;
+      const before = said.slice(0, at).map((x) => x.loud);
+      if (at >= said.length - 1) said[at] = { text: w.Text, loud: w.Loud, heft: heft(w.Loud, before), after: said[at]?.after ?? (at - fresh) * 110 }; // the last one may still be growing
+    });
+  }
+
   function show(st: Status) {
+    if (st.Words?.length) return hear(st.Words, st.Heard);
+    if (st.Phase === "listening" && phase !== "listening") said = [];
     if (st.Phase === "listening") {
       loud = lift(st.Level);
       if (phase === "listening") wave.hear(loud);
@@ -33,7 +51,7 @@
 
   onMount(() => Events.On("dictation:status", (e) => show(e.data as Status)));
 
-  const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : look.style === "eclipse" ? "eclipse" : "matrix");
+  const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : look.style === "eclipse" || look.style === "loud" ? look.style : "matrix");
 
   // How loud the voice is now; a silence sends nothing.
   let loud = 0;
@@ -91,10 +109,12 @@
 </script>
 
 <div class="stage">
-  <div class="pill {shape}" class:body={look.style === "eclipse"} class:failed={phase === "failed"} role="status" aria-live="polite">
+  <div class="pill {shape}" class:body={look.style === "eclipse"} class:shout={look.style === "loud"} class:failed={phase === "failed"} role="status" aria-live="polite">
     {#if shape === "eclipse"}
       <span class="dawn" out:fade={{ duration: reduced ? 0 : 260 }}><FirstLight {voice} writing={phase === "transcribing"} /></span>
       <span class="live">{phase === "listening" ? "Listening" : "Writing it down"}</span>
+    {:else if shape === "loud"}
+      <Shout {voice} words={said} writing={phase === "transcribing"} />
     {:else if shape === "matrix"}
       <canvas bind:this={canvas} style:width="{W}px" style:height="{H}px" aria-label={phase === "listening" ? "Listening" : "Writing it down"}></canvas>
     {:else if shape === "done"}
@@ -184,6 +204,36 @@
     border-radius: 22px;
     background: var(--body);
     transition: opacity var(--base) ease;
+  }
+  /* Loud: a plain plate as large as its words. */
+  .pill.shout {
+    height: auto;
+    min-height: 44px;
+    max-width: calc(100vw - 28px);
+    padding: 9px 18px 5px;
+    background: var(--body);
+    box-shadow: none;
+    font-family: var(--display);
+    transition: opacity var(--base) ease;
+  }
+  .pill.shout .check {
+    display: none;
+  }
+  .pill.shout :is(.count, .message) {
+    color: var(--text);
+    font: 900 24px/1.25 var(--display);
+    font-stretch: 125%;
+    animation: louder 300ms cubic-bezier(0.2, 1.3, 0.3, 1);
+  }
+  .pill.shout .message {
+    font-size: 15px;
+    white-space: normal;
+  }
+  @keyframes louder {
+    from {
+      font-weight: 200;
+      font-stretch: 50%;
+    }
   }
   @keyframes rise {
     from {

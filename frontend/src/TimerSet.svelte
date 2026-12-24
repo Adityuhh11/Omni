@@ -263,7 +263,7 @@
     margin: 0 calc(var(--h) * (var(--colon, 0.14) - 0.1));
   }
   .colon i {
-    width: calc(var(--h) * 0.075);
+    width: calc(var(--h) * var(--colon-dot, 0.075));
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--leaf-ink);

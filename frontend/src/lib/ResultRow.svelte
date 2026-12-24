@@ -2,7 +2,9 @@
   import type { Match, Row } from "../../bindings/omni/internal/search";
   import { moreCount } from "./flatten";
   import { highlight, tidy } from "./highlight";
+  import Fit from "./Fit.svelte";
   import Icon from "./Icon.svelte";
+  import { look } from "./look.svelte";
   import { shortFolder } from "./path";
 
   interface Props {
@@ -72,7 +74,7 @@
   <div class="body">
     {#if !match}
       <div class="title">
-        <span class="name">{@render marked(row.Name)}</span>
+        <span class="name">{#if selected && look.style === "loud"}<Fit text={row.Name} max={74} />{:else}{@render marked(row.Name)}{/if}</span>
         <span class="folder" title={row.Folder}>{shortFolder(row.Folder, 2)}</span>
       </div>
     {/if}

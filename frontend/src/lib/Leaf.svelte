@@ -39,8 +39,8 @@
 {/snippet}
 
 <!-- A leaf of a flip clock: the top half falls away with the old character on it and the bottom half lands with the new one. -->
-<span class="leaf" class:bare={look.style === "eclipse"} aria-hidden="true">
-  {#if look.style === "eclipse"}
+<span class="leaf" class:bare={look.style === "eclipse" || look.style === "loud"} class:loud={look.style === "loud"} aria-hidden="true">
+  {#if look.style === "eclipse" || look.style === "loud"}
     <!-- No leaf: the new digit brightens in place, and is never gone: a clock that blinks every second is all one sees. -->
     {#key turn}<span class="face" class:dawn={turn > 0}>{now}</span>{/key}
   {:else}
@@ -108,6 +108,19 @@
   }
   .bare::after {
     content: none;
+  }
+  .loud {
+    width: calc(var(--h) * 0.58);
+    font-weight: 900;
+  }
+  .loud .dawn {
+    animation: pull 300ms cubic-bezier(0.2, 1.3, 0.3, 1);
+  }
+  @keyframes pull {
+    from {
+      font-weight: 200;
+      font-stretch: 50%;
+    }
   }
   .dawn {
     animation: dawn 420ms ease-out;

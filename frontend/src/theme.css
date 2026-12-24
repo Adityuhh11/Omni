@@ -231,6 +231,19 @@ html[data-theme="cream"] {
   --danger: #b3392f;
   color-scheme: light;
 }
+html[data-theme="yellow"] {
+  --ring-fallback: linear-gradient(135deg, #1a1700, #fff3a6 45%, #1a1700 70%, #8a7600);
+  --plate: #ffdb1f;
+  --ink: #111000;
+  --text: #111000;
+  --text-2: #423900;
+  --text-3: #574b00;
+  --chrome: #111000;
+  --chrome-hot: #000;
+  --on-chrome: #ffdb1f;
+  --danger: #b00f2e;
+  color-scheme: light;
+}
 html[data-theme="blush"] {
   --ring-fallback: linear-gradient(135deg, #c2556f, #ffd3de 45%, #c2556f 70%, #e79bb0);
   --plate: #f8e8e6;
@@ -267,12 +280,12 @@ html[data-accent="violet"] { --chrome: #bba6ff; --chrome-hot: #d6caff; --on-chro
 html[data-accent="green"] { --chrome: #7fdcae; --chrome-hot: #aeeccc; --on-chrome: #032115; }
 html[data-accent="amber"] { --chrome: #f4c071; --chrome-hot: #f8d7a3; --on-chrome: #2b1a02; }
 html[data-accent="rose"] { --chrome: #f59ab6; --chrome-hot: #f9c1d2; --on-chrome: #33061a; }
-html[data-accent="ember"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #c2410c; --chrome-hot: #9a3412; --on-chrome: #fff; }
-html[data-accent="blue"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #1f56c4; --chrome-hot: #123e96; --on-chrome: #fff; }
-html[data-accent="violet"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #5b3cc4; --chrome-hot: #432a96; --on-chrome: #fff; }
-html[data-accent="green"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #17784c; --chrome-hot: #0f5636; --on-chrome: #fff; }
-html[data-accent="amber"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #8f5a00; --chrome-hot: #6b4300; --on-chrome: #fff; }
-html[data-accent="rose"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #b0264f; --chrome-hot: #851a3a; --on-chrome: #fff; }
+html[data-accent="ember"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #c2410c; --chrome-hot: #9a3412; --on-chrome: #fff; }
+html[data-accent="blue"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #1f56c4; --chrome-hot: #123e96; --on-chrome: #fff; }
+html[data-accent="violet"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #5b3cc4; --chrome-hot: #432a96; --on-chrome: #fff; }
+html[data-accent="green"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #17784c; --chrome-hot: #0f5636; --on-chrome: #fff; }
+html[data-accent="amber"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #8f5a00; --chrome-hot: #6b4300; --on-chrome: #fff; }
+html[data-accent="rose"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #b0264f; --chrome-hot: #851a3a; --on-chrome: #fff; }
 /* With an accent, the selected row carries a little of it. */
 html[data-accent]:not([data-accent="none"]) {
   --lift: color-mix(in srgb, var(--chrome) 14%, transparent);

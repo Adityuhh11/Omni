@@ -13,8 +13,8 @@ const SETTINGS: Record<string, readonly [name: string, words?: string][]> = {
     ["Forget my usage history", "privacy clear ranking"],
   ],
   look: [
-    ["Style", "design matrix classic eclipse appearance dots"],
-    ["Theme", "dark light mode colour color black cream sand glass"],
+    ["Style", "design matrix classic eclipse loud appearance dots"],
+    ["Theme", "dark light mode colour color black cream yellow sand glass"],
     ["Accent", "colour color highlight"],
     ["Metal ring", "border edge animation"],
     ["Bar edge", "border glass"],
