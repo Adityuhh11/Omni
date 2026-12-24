@@ -1,6 +1,6 @@
 /* The Eclipse style: every window is a dark body and the accent is the light behind it. The sun itself is never shown, only its edge: over the top of
-   a card (where it stands says the time of day, lib/sun.ts), on the horizon under what is typed (lib/Horizon.svelte), under what is picked, round the
-   voice (Pill.svelte) and behind the timer's moon (Timer.svelte, TimerSet.svelte). Titles are thin capitals set wide. Light never lies over words
+   a card (where it stands says the time of day, lib/sun.ts), on the horizon under what is typed (lib/Horizon.svelte), at the foot of the
+   voice's pill (lib/FirstLight.svelte) and behind the timer's moon (Timer.svelte, TimerSet.svelte). Titles are thin capitals set wide. Light never lies over words
    strongly enough to be read through: it comes from below them or beyond them. It sets no colours of its own. */
 html[data-style="eclipse"][data-theme] {
   --ring: 0px;

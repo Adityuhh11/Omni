@@ -119,7 +119,7 @@
     </div>
 
     <div class="clock" class:fixed bind:clientWidth={clockWidth} bind:clientHeight={clockHeight} style:--h={eclipse ? `${disc * 0.34}px` : null}>
-      {#if eclipse && disc > 0}<Corona width={disc} height={disc} radius={disc / 2} reach={36} level={() => 0.3} arc={Math.min(1, length / 3600)} running />{/if}
+      {#if eclipse && disc > 0}<Corona width={disc} height={disc} radius={disc / 2} reach={36} level={0.3} arc={Math.min(1, length / 3600)} running />{/if}
       {#each PLACES as { unit, name, max }, i (unit)}
         {#if i > 0}<span class="colon" aria-hidden="true"><i></i><i></i></span>{/if}
         <div
