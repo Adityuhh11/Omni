@@ -44,6 +44,10 @@ void main() {
   vec2 m = u_half - u_radius;
   vec2 q = abs(p) - m;
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius; // distance from the outline, below 0 inside
+  if (d > u_reach || (u_moon < 0.0 && d < -2.0 - 3.0 * u_spill)) { // nothing here: most of a pill's inside, and the corners
+    fragColor = vec4(0.0);
+    return;
+  }
   float s = along(p, u_half, u_radius);
   float around = 4.0 * (m.x + m.y) + TAU * u_radius;
 

@@ -41,7 +41,7 @@
 <!-- A leaf of a flip clock: the top half falls away with the old character on it and the bottom half lands with the new one. -->
 <span class="leaf" class:bare={look.style === "eclipse"} aria-hidden="true">
   {#if look.style === "eclipse"}
-    <!-- No leaf: the new digit comes out of the shadow, from one side to the other. -->
+    <!-- No leaf: the new digit brightens in place, and is never gone: a clock that blinks every second is all one sees. -->
     {#key turn}<span class="face" class:dawn={turn > 0}>{now}</span>{/key}
   {:else}
   <span class="half top">{@render face(now)}</span>
@@ -110,20 +110,11 @@
     content: none;
   }
   .dawn {
-    -webkit-mask: linear-gradient(100deg, #000 40%, transparent 60%) 100% 0 / 300% 100%;
-    mask: linear-gradient(100deg, #000 40%, transparent 60%) 100% 0 / 300% 100%;
-    animation: dawn 460ms ease-out forwards;
+    animation: dawn 420ms ease-out;
   }
   @keyframes dawn {
-    to {
-      -webkit-mask-position: 0 0;
-      mask-position: 0 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .dawn {
-      -webkit-mask: none;
-      mask: none;
+    from {
+      opacity: 0.4;
     }
   }
   /* The hinge. */

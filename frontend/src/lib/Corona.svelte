@@ -27,6 +27,10 @@
   }
   let { width, height, radius, reach, spill = 0, level, arc = -1, moon, sweep = false, running = false }: Props = $props();
 
+  // Light that only drifts is drawn this often: nobody sees more of it, and at a screen's full 145 frames a second a timer took a quarter of a
+  // laptop's graphics chip. What moves fast (a voice, a lap, a hand turning the clock) gets every frame.
+  const DRIFT_MS = 30;
+
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let host: HTMLDivElement;
   let mount = $state.raw<ShaderMount>();
@@ -46,7 +50,7 @@
 
   onMount(() => {
     try {
-      mount = new ShaderMount(host, coronaShader, { ...light(), ...body, u_clock: 0, u_flow: 0, u_level: 0, u_arc: at.arc, u_moon: at.moon, u_sweep: 0 }, undefined, 0, 0, 2, 900_000);
+      mount = new ShaderMount(host, coronaShader, { ...light(), ...body, u_clock: 0, u_flow: 0, u_level: 0, u_arc: at.arc, u_moon: at.moon, u_sweep: 0 }, undefined, 0, 0, 1, 900_000);
     } catch (error) {
       console.warn("corona unavailable:", error); // no WebGL2: a still glow stands in (below)
       lost = true;
@@ -65,8 +69,14 @@
     const to = { arc, sweep: sweep ? 1 : 0 };
     const moving = running && !still;
     let last = 0;
+    let before = 0;
+    let quick = true;
     let wait = 0;
     let frame = requestAnimationFrame(function step(now) {
+      if (last && !quick && now - last < DRIFT_MS) {
+        frame = requestAnimationFrame(step);
+        return;
+      }
       const ms = last ? Math.min(now - last, 100) : 16;
       last = now;
       const shown = level?.(ms) ?? 0;
@@ -78,6 +88,8 @@
         flow += (ms / 1000) * (0.35 + 1.3 * shown);
       }
       drawn.setUniforms({ u_clock: clock, u_flow: flow, u_level: shown, u_arc: at.arc, u_moon: at.moon, u_sweep: at.sweep });
+      quick = Math.abs(shown - before) > 0.0025 || Math.abs(at.arc - to.arc) > 0.001 || (crossed >= 0 && Math.abs(at.moon - crossed) > 0.03) || at.sweep > 0.01;
+      before = shown;
       const settled = Math.abs(at.arc - to.arc) < 1e-4 && Math.abs(at.moon - crossed) < 1e-4 && Math.abs(at.sweep - to.sweep) < 1e-3;
       if (moving || !settled) frame = requestAnimationFrame(step);
       else if (running) wait = setTimeout(() => (frame = requestAnimationFrame(step)), 1000); // no motion wanted, but the time still tells
