@@ -14,7 +14,7 @@
 
 <!-- What a window or a list shows while there is nothing in it: the same everywhere. -->
 <div class="empty">
-  <span class="sign" class:matrix={look.style === "matrix"} aria-hidden="true">
+  <span class="sign" class:matrix={look.style === "matrix"} class:eclipse={look.style === "eclipse"} aria-hidden="true">
     {#if look.style === "matrix"}
       {#each Array(20) as _, i}<i style:--at="{i * 18}deg" style:animation-delay="{i * 120 - 2400}ms"></i>{/each}
     {/if}
@@ -48,6 +48,29 @@
     width: 64px;
     height: 64px;
     background: none;
+  }
+  /* A total eclipse, breathing. */
+  .sign.eclipse {
+    width: 76px;
+    height: 76px;
+    margin: 14px 0 18px;
+    background: var(--body);
+  }
+  .sign.eclipse::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow:
+      0 0 0 1.5px var(--chrome),
+      0 0 14px 1px var(--chrome),
+      0 0 44px 4px color-mix(in srgb, var(--chrome) 55%, transparent);
+    animation: corona 5s ease-in-out infinite;
+  }
+  @keyframes corona {
+    50% {
+      opacity: 0.62;
+    }
   }
   .sign i {
     position: absolute;

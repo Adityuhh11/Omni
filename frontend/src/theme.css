@@ -9,6 +9,7 @@
   --glass-blur: none;
   /* A menu that opens over anything: always solid, a step lighter (or darker) than the plate, so its text reads in every theme. */
   --menu: color-mix(in srgb, var(--ink) 8%, var(--plate));
+  --body: var(--plate); /* a body light comes from behind: the plate's colour, never see-through */
   /* The lit top rim and the hairline edge, as strengths of --ink: the cards', the bar's, and the chat box's (none while the ring is its edge). */
   --card-rim: 16%;
   --card-edge: 10%;
@@ -206,6 +207,17 @@ html[data-theme="burgundy"] {
   --on-chrome: #1a0609;
   --danger: #ff9a8f;
 }
+html[data-theme="sand"] {
+  --ring-fallback: linear-gradient(135deg, #b07a3c, #ffe6bd 45%, #b07a3c 70%, #d9a868);
+  --plate: #17100a;
+  --ink: #ffeed6;
+  --text: #f3e6d0;
+  --text-2: #c4b08f;
+  --text-3: #a08c6d;
+  --chrome: #edd6ad;
+  --chrome-hot: #fff4df;
+  --on-chrome: #17100a;
+}
 html[data-theme="cream"] {
   --ring-fallback: linear-gradient(135deg, #6b4a2f, #e9cfae 45%, #6b4a2f 70%, #b08a63);
   --plate: #f6f0e2;
@@ -282,6 +294,7 @@ html[data-theme="glass"] {
   /* What floats inside a card (a menu, an event's details) blurs what it covers itself, over a plate dense enough to read. */
   --glass-raised: rgba(22, 23, 27, 0.86);
   --menu: #1c1d22;
+  --body: #101114;
   --glass-blur: blur(24px) saturate(150%);
   --radius: 27px; /* half the slim bar's height: a pill, which the blur behind it (panel.Glass) copies */
 }

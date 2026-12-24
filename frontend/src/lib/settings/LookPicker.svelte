@@ -70,6 +70,7 @@
             {#each "25" as digit}
               <svg viewBox="-0.6 -0.6 5.2 7.2">{#each dotsOf(digit) as d}{#if d.lit}<circle cx={d.x} cy={d.y} r="0.44" />{/if}{/each}</svg>
             {/each}
+          {:else if s.id === "eclipse"}<i class="sun"></i>
           {:else}25{/if}
           <b></b>
         </span>
@@ -128,11 +129,11 @@
   /* The themes as small previews of their plate and type: what a theme looks like is the whole choice. */
   .tiles {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
     gap: 16px 10px;
   }
   .tiles.wide {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
   .tiles button {
     display: flex;
@@ -183,6 +184,25 @@
   .preview.style.matrix b {
     border-radius: 3px;
     background: var(--accent);
+  }
+  .preview.style.eclipse {
+    border-radius: 14px;
+    background: #000;
+  }
+  .preview.style.eclipse b {
+    height: 26px;
+    border-radius: 9px;
+    background:
+      linear-gradient(90deg, transparent, var(--accent) 35% 65%, transparent) 0 100% / 100% 1.5px no-repeat,
+      radial-gradient(60% 90% at 50% 115%, color-mix(in srgb, var(--accent) 70%, transparent), transparent);
+  }
+  .preview .sun {
+    position: static;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 66% 38%, #000 0 58%, transparent 61%), var(--accent);
+    box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 65%, transparent);
   }
   .preview svg {
     width: 20px;

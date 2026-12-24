@@ -2,16 +2,21 @@
   import { onMount } from "svelte";
   import { Service as Timer } from "../bindings/omni/internal/timer";
   import type { State } from "../bindings/omni/internal/timer";
+  import Corona from "./lib/Corona.svelte";
   import FlipClock from "./lib/FlipClock.svelte";
   import ProgressBar from "./lib/ProgressBar.svelte";
   import { clock } from "./lib/format";
   import { glass } from "./lib/glass";
+  import { look } from "./lib/look.svelte";
 
   const POLL_MS = 250;
 
   let state = $state<State | null>(null);
 
   const progress = $derived(state && state.Total > 0 ? 1 - state.Remaining / state.Total : 0);
+  // The moon moves a five hundredth of the way at a time: a still picture between two of them, so a timer that runs for an hour costs nothing.
+  const moon = $derived(state?.Finished ? 1 : Math.round(progress * 500) / 500);
+  const eclipse = $derived(look.style === "eclipse");
   const heading = $derived.by(() => {
     if (!state) return "";
     if (state.Finished) return state.Phase === "countdown" ? "Time’s up" : state.Next ? "Done" : "All done";
@@ -43,9 +48,10 @@
 </script>
 
 {#if state?.Active}
-  <div class="timer" use:glass class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
+  <div class="timer" use:glass class:eclipse class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
+    {#if eclipse}<span class="sun" aria-hidden="true"><Corona width={116} height={116} radius={58} reach={44} {moon} running={state.Finished} /></span>{/if}
     <div class="top">
-      <span class="time" style:--h="{face.length > 5 ? 35 : 44}px"><FlipClock text={face} /></span>
+      <span class="time" style:--h="{face.length > 5 ? (eclipse ? 34 : 35) : 44}px"><FlipClock text={face} /></span>
       <div class="buttons">
         {#if state.Finished}
           {#if state.Next}
@@ -71,7 +77,7 @@
       </div>
     </div>
     <div class="caption">{caption}</div>
-    <div><ProgressBar percent={Math.round((state.Finished ? 1 : progress) * 1000) / 10} label="Progress" /></div>
+    {#if !eclipse}<div><ProgressBar percent={Math.round((state.Finished ? 1 : progress) * 1000) / 10} label="Progress" /></div>{/if}
   </div>
 {/if}
 
@@ -98,6 +104,34 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+  }
+  /* Eclipse: a sun half out of sight at the left, the moon crossing it as the time goes; the clock and the buttons beside it. */
+  .eclipse {
+    display: grid;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    gap: 2px 6px;
+    padding: 6px 12px 6px 92px;
+    overflow: hidden;
+  }
+  .eclipse .top {
+    display: contents;
+  }
+  .eclipse .time {
+    grid-column: 1 / -1;
+  }
+  .eclipse .caption {
+    order: 1;
+  }
+  .eclipse .buttons {
+    order: 2;
+  }
+  .sun {
+    position: absolute;
+    top: 50%;
+    left: 12px;
   }
   .paused .time {
     opacity: 0.55;

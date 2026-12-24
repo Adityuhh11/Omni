@@ -19,6 +19,9 @@
       {#each dots as distance}<i style:animation-delay="{Math.round(distance * 170 - 1400)}ms"></i>{/each}
     </span>
     <span aria-hidden="true">{text}</span>
+  {:else if look.style === "eclipse"}
+    <span class="sun" aria-hidden="true"></span>
+    <span aria-hidden="true">{text}</span>
   {:else}
     <span class="orb" aria-hidden="true"></span>
     <span class="words" aria-hidden="true">
@@ -53,6 +56,33 @@
     background: var(--chrome);
     opacity: 0.2;
     animation: ripple 1.4s ease-in-out infinite;
+  }
+  /* A moon crossing the sun, over and over. */
+  .sun {
+    position: relative;
+    flex: none;
+    width: 13px;
+    height: 13px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--chrome);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--chrome) 70%, transparent);
+  }
+  .sun::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--body);
+    animation: cross 2.2s ease-in-out infinite;
+  }
+  @keyframes cross {
+    from {
+      transform: translate(105%, -30%);
+    }
+    to {
+      transform: translate(-105%, 30%);
+    }
   }
   .words span {
     display: inline-block;

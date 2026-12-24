@@ -4,11 +4,13 @@
   import { Service as Timer } from "../bindings/omni/internal/timer";
   import type { Choices } from "../bindings/omni/internal/timer";
   import Card from "./lib/Card.svelte";
+  import Corona from "./lib/Corona.svelte";
   import DotText from "./lib/DotText.svelte";
   import FlipClock from "./lib/FlipClock.svelte";
   import Icon from "./lib/Icon.svelte";
   import RoundButton from "./lib/RoundButton.svelte";
   import "./lib/settings/forms.css";
+  import { look } from "./lib/look.svelte";
   import { shown, turn, type as typeDigit, type Unit } from "./lib/timerset";
 
   const KINDS = [
@@ -33,6 +35,11 @@
   // A pomodoro's lengths are the settings', so its clock only shows them.
   const fixed = $derived(kind === "pomodoro");
   const length = $derived(fixed ? (choices?.Focus ?? 25) * 60 : seconds);
+  // Eclipse: the clock stands in a dark disc, and the light round it reaches as far as the time does round an hour.
+  let clockWidth = $state(0);
+  let clockHeight = $state(0);
+  const eclipse = $derived(look.style === "eclipse");
+  const disc = $derived(Math.round(Math.min(clockHeight * 0.96, clockWidth * 0.7)));
   const pad = (n: number) => String(n).padStart(2, "0");
   const about = $derived.by(() => {
     if (kind === "focus") return "The sites and apps you listed in Settings stay away until it ends";
@@ -111,7 +118,8 @@
       {/each}
     </div>
 
-    <div class="clock" class:fixed>
+    <div class="clock" class:fixed bind:clientWidth={clockWidth} bind:clientHeight={clockHeight} style:--h={eclipse ? `${disc * 0.29}px` : null}>
+      {#if eclipse && disc > 0}<Corona width={disc} height={disc} radius={disc / 2} reach={70} level={0.3} arc={Math.min(1, length / 3600)} running />{/if}
       {#each PLACES as { unit, name, max }, i (unit)}
         {#if i > 0}<span class="colon" aria-hidden="true"><i></i><i></i></span>{/if}
         <div
@@ -229,6 +237,7 @@
   }
   .clock {
     --h: clamp(104px, 23vw, 168px);
+    position: relative;
     display: flex;
     flex: 1;
     align-items: center;

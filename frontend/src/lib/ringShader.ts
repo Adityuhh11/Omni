@@ -1,3 +1,22 @@
+/** GLSL: where on a rounded rectangle's outline a pixel is. Both shaders lay their light along it. */
+export const ALONG = `
+// Distance along the outline of a rounded rectangle, from the top centre clockwise, as a share of its
+// length. p is relative to the centre with y up.
+float along(vec2 p, vec2 half_, float r) {
+  vec2 m = half_ - r;
+  vec2 a = abs(p);
+  vec2 d = a - m;
+  float quarterArc = r * 1.5707963;
+  float u;
+  if (d.x <= 0.0) u = a.x;                                     // top or bottom edge
+  else if (d.y <= 0.0) u = m.x + quarterArc + (m.y - a.y);     // left or right edge
+  else u = m.x + r * atan(d.x, d.y);                           // corner
+  float quarter = m.x + quarterArc + m.y;
+  float s = p.y >= 0.0 ? (p.x >= 0.0 ? u : 4.0 * quarter - u) : (p.x >= 0.0 ? 2.0 * quarter - u : 2.0 * quarter + u);
+  return s / (4.0 * quarter);
+}
+`;
+
 // The ring's light. Paper's liquid-metal shader sweeps straight stripes across the whole card, so on a
 // thin rim the light seems to come and go from different directions. This one measures how far along
 // the card's outline each pixel is and lays the light along that distance: it travels around the rim
@@ -21,22 +40,7 @@ const float TAU = 6.28318530718;
 const float FRONTS = 2.0;   // lit places around the outline
 const float LAP_RATE = 0.25; // fronts per second at speed 1
 
-// Distance along the outline of a rounded rectangle, from the top centre clockwise, as a share of its
-// length. p is relative to the centre with y up.
-float along(vec2 p, vec2 half_, float r) {
-  vec2 m = half_ - r;
-  vec2 a = abs(p);
-  vec2 d = a - m;
-  float quarterArc = r * 1.5707963;
-  float u;
-  if (d.x <= 0.0) u = a.x;                                     // top or bottom edge
-  else if (d.y <= 0.0) u = m.x + quarterArc + (m.y - a.y);     // left or right edge
-  else u = m.x + r * atan(d.x, d.y);                           // corner
-  float quarter = m.x + quarterArc + m.y;
-  float s = p.y >= 0.0 ? (p.x >= 0.0 ? u : 4.0 * quarter - u) : (p.x >= 0.0 ? 2.0 * quarter - u : 2.0 * quarter + u);
-  return s / (4.0 * quarter);
-}
-
+${ALONG}
 // The metal at one point of the cycle. The body colour shows all the way round, only a little darker
 // in the troughs, so the ring always reads as that metal; the highlight colour rides on the peaks and a
 // trace of white sits on the very top. A trough as dark as the page would leave a thin lit streak and

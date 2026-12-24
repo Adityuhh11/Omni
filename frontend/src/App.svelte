@@ -23,6 +23,7 @@
   import Loader from "./lib/Loader.svelte";
   import { nextMetal, ringsFor } from "./lib/palettes";
   import { look } from "./lib/look.svelte";
+  import Horizon from "./lib/Horizon.svelte";
   import RippleField from "./lib/RippleField.svelte";
   import { currentLook, hasRing, onLook } from "./lib/theme";
   import ResultRow from "./lib/ResultRow.svelte";
@@ -764,6 +765,7 @@
               aria-controls="results"
               aria-activedescendant={current ? optionId(selected) : undefined}
             />
+            {#if look.style === "eclipse"}<Horizon {input} text={query} busy={pending} open={showPanel} />{/if}
             {#if look.style === "matrix"}<RippleField {input} text={query} busy={pending} running={active} />{/if}
           </span>
           {#if waiting}

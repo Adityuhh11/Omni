@@ -2,6 +2,7 @@ import { Events } from "@wailsio/runtime";
 import { Service as Settings } from "../../bindings/omni/internal/settingsui";
 import { isMac } from "./platform";
 import { readableOn } from "./settings/color";
+import { sunAt } from "./sun";
 
 /** The themes, in the order the picker lists them; `plate` and `text` are what its swatch shows. Same names as `config.Themes`. */
 export const THEMES: readonly { id: string; label: string; plate: string; text: string }[] = [
@@ -9,6 +10,7 @@ export const THEMES: readonly { id: string; label: string; plate: string; text: 
   { id: "midnight", label: "Midnight", plate: "#0a0f1e", text: "#e6ebf7" },
   { id: "forest", label: "Forest", plate: "#09140f", text: "#e4efe8" },
   { id: "burgundy", label: "Burgundy", plate: "#1a0609", text: "#f3e4e6" },
+  { id: "sand", label: "Sand", plate: "#17100a", text: "#f3e6d0" },
   { id: "cream", label: "Cream", plate: "#f6f0e2", text: "#2a2620" },
   { id: "blush", label: "Blush", plate: "#f8e8e6", text: "#33201f" },
   { id: "coral", label: "Coral", plate: "#f1c9c2", text: "#3a1512" },
@@ -20,6 +22,7 @@ export const THEMES: readonly { id: string; label: string; plate: string; text: 
 export const STYLES: readonly { id: string; label: string }[] = [
   { id: "classic", label: "Classic" },
   { id: "matrix", label: "Matrix" },
+  { id: "eclipse", label: "Eclipse" },
 ];
 
 /** The accents, as the picker shows them, the default first. Same names as `config.Accents`; "none" is the chrome. A person may also pick any
@@ -124,4 +127,7 @@ export function followLook() {
   applyLook(saved);
   Settings.Look().then(applyLook, (err) => console.warn("look:", err));
   Events.On("ui:look", (e) => applyLook(e.data as Look));
+  const moveSun = () => document.documentElement.style.setProperty("--sun", `${sunAt(new Date())}%`);
+  moveSun();
+  setInterval(moveSun, 600_000);
 }

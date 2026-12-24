@@ -7,6 +7,8 @@
   import { Service as Files } from "../bindings/omni/internal/files";
   import "./lib/settings/forms.css";
   import Card from "./lib/Card.svelte";
+  import { look } from "./lib/look.svelte";
+  import Planet from "./lib/Planet.svelte";
   import DotText from "./lib/DotText.svelte";
   import History from "./lib/History.svelte";
   import Loader from "./lib/Loader.svelte";
@@ -411,6 +413,7 @@
         <button type="button" class="btn primary" onclick={() => Chat.OpenSettings()}>Open Settings</button>
       </div>
     {:else}
+      {#if look.style === "eclipse" && messages.length === 0 && !live}<Planet />{/if}
       <div class="log" bind:this={log} onscroll={onScroll} role="log" aria-live="polite" aria-label="Conversation">
         {#if messages.length === 0 && !live}
           <div class="empty">

@@ -127,10 +127,10 @@ type CalendarFeed struct {
 }
 
 // Themes are the allowed values of UI.Theme, the default first. The page draws each one (frontend/src/theme.css).
-var Themes = []string{"black", "midnight", "forest", "burgundy", "cream", "blush", "coral", "glass"}
+var Themes = []string{"black", "midnight", "forest", "burgundy", "sand", "cream", "blush", "coral", "glass"}
 
 // Styles are the allowed values of UI.Style, the default first. The page draws each one (frontend/src/styles).
-var Styles = []string{"classic", "matrix"}
+var Styles = []string{"classic", "matrix", "eclipse"}
 
 // Accents are the named values of UI.Accent, the default first (frontend/src/theme.css); a colour written as "#rrggbb" is allowed as well.
 var Accents = []string{"ember", "none", "blue", "violet", "green", "amber", "rose"}

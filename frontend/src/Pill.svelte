@@ -1,7 +1,9 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { Events } from "@wailsio/runtime";
+  import Corona from "./lib/Corona.svelte";
   import { wordCount } from "./lib/dictation";
+  import { look } from "./lib/look.svelte";
   import { edgeFade, lift, ROWS, sweepDot, voiceDot } from "./lib/matrix";
   import { HALF, Wave } from "./lib/wave";
 
@@ -18,7 +20,8 @@
 
   function show(st: Status) {
     if (st.Phase === "listening") {
-      if (phase === "listening") wave.hear(lift(st.Level));
+      loud = lift(st.Level);
+      if (phase === "listening") wave.hear(loud);
       heard = performance.now();
     }
     if (st.Phase === "done") words = wordCount(st.Text);
@@ -29,7 +32,20 @@
 
   onMount(() => Events.On("dictation:status", (e) => show(e.data as Status)));
 
-  const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : "matrix");
+  const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : look.style === "eclipse" ? "eclipse" : "matrix");
+
+  // Eclipse: the pill is a dark body and the voice is the light behind it, quick to flare and slow to fall.
+  let flare = $state(0);
+  let loud = 0;
+  $effect(() => {
+    if (shape !== "eclipse") return;
+    let frame = requestAnimationFrame(function step() {
+      if (performance.now() - heard > 250) loud = 0;
+      flare += (loud - flare) * (loud > flare ? 0.35 : 0.08);
+      frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  });
 
   // The matrix is drawn by hand, sixty times a second while it shows: every dot is always there, faint, and lights in the accent.
   // Listening, the middle row rests lit and the voice lights the columns from the middle, sent out to both ends as it fades;
@@ -83,8 +99,13 @@
 </script>
 
 <div class="stage">
+  {#if shape === "eclipse"}
+    <span class="light"><Corona width={148} height={44} radius={22} reach={33} level={0.12 + 0.88 * flare} sweep={phase === "transcribing"} running /></span>
+  {/if}
   <div class="pill {shape}" class:failed={phase === "failed"} role="status" aria-live="polite">
-    {#if shape === "matrix"}
+    {#if shape === "eclipse"}
+      <span class="live">{phase === "listening" ? "Listening" : "Writing it down"}</span>
+    {:else if shape === "matrix"}
       <canvas bind:this={canvas} style:width="{W}px" style:height="{H}px" aria-label={phase === "listening" ? "Listening" : "Writing it down"}></canvas>
     {:else if shape === "done"}
       <svg class="check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -103,7 +124,7 @@
     display: flex;
     align-items: flex-end;
     justify-content: center;
-    padding-bottom: 14px;
+    padding-bottom: 34px; /* room for a light round the pill; internal/settingsui places the window by it (pillMargin) */
     pointer-events: none;
   }
   /* One box for every state: a dot matrix while you speak and while it writes, then the same box narrowed to its words. */
@@ -132,6 +153,26 @@
     width: 224px;
     padding: 0;
     animation: rise var(--base) var(--ease) backwards;
+  }
+  .light {
+    position: absolute;
+    bottom: 56px; /* the pill's middle */
+    left: 50%;
+    animation: rise var(--slow) var(--ease) backwards;
+  }
+  .pill.eclipse {
+    width: 148px;
+    border-radius: 22px;
+    background: var(--body);
+    box-shadow: none;
+    animation: rise var(--base) var(--ease) backwards;
+  }
+  .live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .pill.done {
     width: auto;
@@ -191,6 +232,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .pill,
+    .light,
     .check {
       animation: none;
       transition: none;

@@ -39,7 +39,11 @@
 {/snippet}
 
 <!-- A leaf of a flip clock: the top half falls away with the old character on it and the bottom half lands with the new one. -->
-<span class="leaf" aria-hidden="true">
+<span class="leaf" class:bare={look.style === "eclipse"} aria-hidden="true">
+  {#if look.style === "eclipse"}
+    <!-- No leaf: the new digit comes out of the shadow, from one side to the other. -->
+    {#key turn}<span class="face" class:dawn={turn > 0}>{now}</span>{/key}
+  {:else}
   <span class="half top">{@render face(now)}</span>
   <span class="half bottom">{@render face(old || now)}</span>
   {#if old}
@@ -47,6 +51,7 @@
       <span class="half top falling">{@render face(old)}</span>
       <span class="half bottom landing">{@render face(now)}</span>
     {/key}
+  {/if}
   {/if}
 </span>
 
@@ -95,6 +100,31 @@
   }
   .bottom .face {
     bottom: 0;
+  }
+  .bare {
+    width: calc(var(--h) * 0.56);
+    perspective: none;
+    font-weight: 300;
+  }
+  .bare::after {
+    content: none;
+  }
+  .dawn {
+    -webkit-mask: linear-gradient(100deg, #000 40%, transparent 60%) 100% 0 / 300% 100%;
+    mask: linear-gradient(100deg, #000 40%, transparent 60%) 100% 0 / 300% 100%;
+    animation: dawn 460ms ease-out forwards;
+  }
+  @keyframes dawn {
+    to {
+      -webkit-mask-position: 0 0;
+      mask-position: 0 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dawn {
+      -webkit-mask: none;
+      mask: none;
+    }
   }
   /* The hinge. */
   .leaf::after {

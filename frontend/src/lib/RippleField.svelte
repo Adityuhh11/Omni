@@ -1,6 +1,7 @@
 <script lang="ts">
   import { sweepDot } from "./matrix";
   import { clear, LIFE_MS, ring } from "./ripple";
+  import { widthOf } from "./textWidth";
 
   interface Props {
     /** The field the text is typed in; the dots start where its words end. */
@@ -21,15 +22,6 @@
   let rings: number[] = [];
   let from = 0;
   let frame = 0;
-
-  // The width of the words, in the input's own type.
-  function measure() {
-    if (!input) return 0;
-    const ctx = canvas.getContext("2d")!;
-    const style = getComputedStyle(input);
-    ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    return ctx.measureText(text || input.placeholder).width;
-  }
 
   function draw(now: number) {
     frame = 0;
@@ -68,7 +60,7 @@
   $effect(() => {
     void text;
     if (!running) return;
-    from = measure();
+    from = input ? widthOf(input, text) : 0;
     if (!still.matches) rings = [...rings.slice(-2), performance.now()];
     frame ||= requestAnimationFrame(draw);
   });

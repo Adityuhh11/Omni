@@ -41,6 +41,13 @@ const RINGS: Record<string, readonly Metal[]> = {
     { name: "rose gold", back: "#b0705e", tint: "#ffe0d4" },
     { name: "ember", back: "#b8321f", tint: "#ffd6a8" },
   ],
+  sand: [
+    { name: "dune", back: "#b07a3c", tint: "#ffe6bd" },
+    { name: "spice", back: "#c2571f", tint: "#ffd29a" },
+    { name: "dust", back: "#8f7a5e", tint: "#fff1d8" },
+    { name: "copper", back: "#a8582f", tint: "#ffdcc0" },
+    { name: "twilight", back: "#b07a3c", tint: "#8fa6d8" },
+  ],
   cream: [
     { name: "espresso", back: "#6b4a2f", tint: "#e9cfae" },
     { name: "terracotta", back: "#b5603a", tint: "#ffd9bd" },
