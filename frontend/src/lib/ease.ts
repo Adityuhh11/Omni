@@ -5,15 +5,15 @@ export function toward(from: number, to: number, ms: number, tau: number): numbe
 }
 
 /** A voice as light: quick to rise, slow to fall, and with no corner in between, since it follows a value that itself follows the
- *  loudness. The microphone is heard 20 times a second (levelEvery in cmd/omni/dictation.go); this is what is seen in between. */
+ *  loudness. The microphone is heard 30 times a second (levelEvery in cmd/omni/dictation.go); this is what is seen in between. */
 export class Glow {
   private lead = 0;
   value = 0;
 
   step(target: number, ms: number): number {
     const rising = target > this.lead;
-    this.lead = toward(this.lead, target, ms, rising ? 110 : 340);
-    this.value = toward(this.value, this.lead, ms, 100);
+    this.lead = toward(this.lead, target, ms, rising ? 40 : 240);
+    this.value = toward(this.value, this.lead, ms, 55);
     return this.value;
   }
 }

@@ -45,11 +45,11 @@
       linear-gradient(90deg, transparent, color-mix(in srgb, var(--chrome) 60%, transparent) 50%, transparent) 0 100% / 100% 1px no-repeat,
       radial-gradient(
         50% 100% at 50% 100%,
-        color-mix(in srgb, var(--chrome) 20.0%, transparent) 0%,
-        color-mix(in srgb, var(--chrome) 17.7%, transparent) 20%,
-        color-mix(in srgb, var(--chrome) 11.9%, transparent) 40%,
-        color-mix(in srgb, var(--chrome) 5.2%, transparent) 60%,
-        color-mix(in srgb, var(--chrome) 0.9%, transparent) 80%,
+        color-mix(in srgb, var(--chrome) 30.0%, transparent) 0%,
+        color-mix(in srgb, var(--chrome) 26.5%, transparent) 20%,
+        color-mix(in srgb, var(--chrome) 17.8%, transparent) 40%,
+        color-mix(in srgb, var(--chrome) 7.9%, transparent) 60%,
+        color-mix(in srgb, var(--chrome) 1.4%, transparent) 80%,
         color-mix(in srgb, var(--chrome) 0.0%, transparent) 100%
       );
   }

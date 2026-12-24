@@ -11,19 +11,19 @@ test("easing takes the same path at 60 frames a second as at 144", () => {
   assert.ok(Math.abs(run(60) - run(144)) < 1e-9);
 });
 
-test("a voice heard 20 times a second moves the light a little each frame, up and down", () => {
+test("a voice heard 30 times a second moves the light a little each frame, up and down", () => {
   const glow = new Glow();
   let before = 0;
   let largest = 0;
   let highest = 0;
   for (let ms = 0; ms < 3000; ms += 16) {
-    const heard = ms > 1500 ? 0 : [0.9, 0.2, 0.7, 0.4][Math.floor(ms / 50) % 4];
+    const heard = ms > 1500 ? 0 : [0.9, 0.2, 0.7, 0.4][Math.floor(ms / 33) % 4];
     const now = glow.step(heard, 16);
     largest = Math.max(largest, Math.abs(now - before));
     highest = Math.max(highest, now);
     before = now;
   }
   assert.ok(highest > 0.5, `rises with the voice: ${highest}`);
-  assert.ok(largest < 0.06, `no leap between two frames: ${largest}`);
+  assert.ok(largest < 0.12, `no leap between two frames: ${largest}`);
   assert.ok(before < 0.05, `falls in silence: ${before}`);
 });

@@ -62,18 +62,20 @@ living thing moves, only when it means something.
   (`--read`). On the accent, everything takes the one colour that reads on it (`--on-accent`). A first Matrix changed only corners and the picked
   row (2026-12-23) and was dropped: it read as Classic with square corners.
 - **Eclipse**: every window is a dark body and the accent is the light behind it. The sun is never shown whole except where time is told; what
-  shows is its edge. Light comes over the top of a card, at the place the sun has at that hour (`lib/sun.ts`: left at six in the morning, right at
+  shows is its edge. Light comes over the top of a card and of the search box, at the place the sun has at that hour (`lib/sun.ts`: left at six in the morning, right at
   six in the evening); a thread and a breath of light lie on the line under the search bar's words, always below the last letter
   (`lib/Horizon.svelte`; a bright sun there was too much beside words one is typing); an empty chat is the limb of a planet (`lib/Planet.svelte`).
   The timer is a sun with the moon crossing it, total when the time is up; setting one lights the ring of an eclipse as far as the time goes round an hour
-  (`lib/Corona.svelte`). The voice is first light: a low glow at the foot of a plain dark pill that rises with it, and goes from side to side while
+  (`lib/Corona.svelte`). The voice is first light: a low glow at the foot of a plain dark pill that rises with it, each sound travelling
+  from the middle out to both ends, and goes from side to side while
   the words are written down (`lib/FirstLight.svelte`). A corona round the pill was tried twice and dropped: always bright, whatever was said, lost
   on a white desktop, and good in few colours. Titles are thin capitals set wide, digits thin and without leaves. **Light falls away without an edge**, like
   (1 - r²)³: plain two-stop gradients showed their shape. It is wherever it is for a reason, so nothing glows for decoration, and it lies beneath
   words, not over them. **One light to a window**: a card with a sun of its own (a planet, a corona) has no dawn, a picked row is a quiet plate,
   and today in the calendar is a plain ring beside the hour's sun. Backlit rows, glowing buttons and a second glow
-  behind the chat's box were tried and fought each other. **It moves as light does**: the moon is placed at every frame from the milliseconds
-  left, and the voice, heard 20 times a second, is followed by an eased value (`lib/ease.ts`), never drawn as it comes. On a light theme it is
+  behind the chat's box were tried and fought each other. The search box has its light round it and in its plate, never on its rows; with only the
+  thread under the words it was no eclipse any more. **It moves as light does**: the moon is placed at every frame from the milliseconds
+  left, and the voice, heard 30 times a second, is followed by an eased value (`lib/ease.ts`), never drawn as it comes. On a light theme it is
   the accent's colour as a stain, with no white core.
 
 A box and what sits in it have corners that follow each other: the chat's box is `--r-box`, its buttons are 6 px in from the edge, so their

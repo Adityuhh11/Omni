@@ -14,10 +14,10 @@ html[data-style="eclipse"][data-theme] {
   --hinge: transparent;
   --colon: 0.24;
   /* The bar stands before its own light. The reach stays inside the window's margins (see --shadow in theme.css). */
-  --shadow: 0 9px 26px -6px color-mix(in srgb, var(--accent) 14%, transparent), 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow: 0 3px 15px -2px color-mix(in srgb, var(--accent) 24%, transparent), 0 12px 34px -8px color-mix(in srgb, var(--accent) 36%, transparent);
 }
-/* Dawn over the top edge of every card that has no sun of its own. */
-html[data-style="eclipse"][data-surface="card"] .card:not(:has(.planet, .corona))::before {
+/* Dawn over the top edge of the search bar's box and of every card that has no sun of its own: it is in the plate, behind whatever stands on it. */
+html[data-style="eclipse"] :is(.surface > .content, [data-surface="card"] .card:not(:has(.planet, .corona)))::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -55,6 +55,13 @@ html[data-style="eclipse"][data-surface="card"] .card:not(:has(.planet, .corona)
   from {
     opacity: 0;
   }
+}
+/* In the search bar it is a little weaker: the bar is so low that all of it stands in the light. */
+html[data-style="eclipse"] .surface > .content {
+  border-radius: calc(var(--radius) - var(--ring));
+}
+html[data-style="eclipse"] .surface > .content::before {
+  opacity: 0.72;
 }
 /* Titles. */
 html[data-style="eclipse"][data-surface="card"] :is(h1, .hello, :is(.pane, .screen) h2) {

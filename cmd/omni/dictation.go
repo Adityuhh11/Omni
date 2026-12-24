@@ -29,8 +29,8 @@ type micDevice interface {
 	close()
 }
 
-// levelEvery is how often the pill hears the microphone's loudness: enough for a meter, and a twentieth of the packets.
-const levelEvery = 50 * time.Millisecond
+// levelEvery is how often the pill hears the microphone's loudness: quick enough to follow a syllable, and a fraction of the packets.
+const levelEvery = 33 * time.Millisecond
 
 // dictationRuntime switches dictation on and off as the settings say: the key watched, the microphone set up, the pill
 // shown, and the speech model loaded when first needed.
