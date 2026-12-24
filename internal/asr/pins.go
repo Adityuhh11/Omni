@@ -16,6 +16,8 @@ type Choice struct {
 	// GPUOnly is a model too slow on the processor for dictation: Whisper turbo took 8 s for 11 s of speech on the
 	// development machine's processor, Parakeet Light 0.8 s.
 	GPUOnly bool
+	// Live is a model that can also write down words while they are spoken (live.go).
+	Live bool
 }
 
 // Models are the speech models on offer, the default first. The files are handy-computer's GGUF conversions for
@@ -23,7 +25,7 @@ type Choice struct {
 var Models = []Choice{
 	{
 		ID: "parakeet-light", Name: "Parakeet Light", About: "English. Quick on any computer, with or without a graphics card.",
-		WordsPerError: 63,
+		WordsPerError: 63, Live: true,
 		File: enginesetup.Artifact{
 			Name:   "Parakeet Light (Parakeet Unified English 0.6B, Q5_K_M)",
 			URL:    "https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf/resolve/843b1b175ace04f5a89d379c79e2518c0d065b25/parakeet-unified-en-0.6b-Q5_K_M.gguf",
@@ -33,7 +35,7 @@ var Models = []Choice{
 	},
 	{
 		ID: "parakeet", Name: "Parakeet", About: "English. The larger build of the same model; slower on the processor.",
-		WordsPerError: 62,
+		WordsPerError: 62, Live: true,
 		File: enginesetup.Artifact{
 			Name:   "Parakeet (Parakeet Unified English 0.6B, Q8_0)",
 			URL:    "https://huggingface.co/handy-computer/parakeet-unified-en-0.6b-gguf/resolve/843b1b175ace04f5a89d379c79e2518c0d065b25/parakeet-unified-en-0.6b-Q8_0.gguf",

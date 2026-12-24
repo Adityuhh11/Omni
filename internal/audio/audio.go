@@ -8,8 +8,8 @@ import "math"
 // SampleRate is what Start records at.
 const SampleRate = 16000
 
-// level is the loudness of a packet for the pill's meter: its RMS, on a scale where speech sits well inside [0, 1].
-func level(pcm []float32) float32 {
+// Level is the loudness of a piece of a recording, for the pill: its RMS, on a scale where speech sits well inside [0, 1].
+func Level(pcm []float32) float32 {
 	if len(pcm) == 0 {
 		return 0
 	}

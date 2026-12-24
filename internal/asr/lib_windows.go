@@ -15,6 +15,9 @@ type lib struct {
 	statusString, abiStructSize, initBackends             *windows.Proc
 	loadParamsInit, loadFile, modelFree                   *windows.Proc
 	sessionInit, sessionFree, run, fullText, modelBackend *windows.Proc
+
+	acceptsExt, runParamsInit, streamParamsInit, streamExtInit *windows.Proc
+	streamBegin, streamFeed, streamReset, nTokens, getToken    *windows.Proc
 }
 
 var (
@@ -51,13 +54,28 @@ func load(dir string) (*lib, error) {
 		"transcribe_run":                    &l.run,
 		"transcribe_full_text":              &l.fullText,
 		"transcribe_model_backend":          &l.modelBackend,
+
+		"transcribe_model_accepts_ext_kind":            &l.acceptsExt,
+		"transcribe_run_params_init":                   &l.runParamsInit,
+		"transcribe_stream_params_init":                &l.streamParamsInit,
+		"transcribe_parakeet_buffered_stream_ext_init": &l.streamExtInit,
+		"transcribe_stream_begin":                      &l.streamBegin,
+		"transcribe_stream_feed":                       &l.streamFeed,
+		"transcribe_stream_reset":                      &l.streamReset,
+		"transcribe_n_tokens":                          &l.nTokens,
+		"transcribe_get_token":                         &l.getToken,
 	} {
 		if *p, err = d.FindProc(name); err != nil {
 			return nil, fmt.Errorf("transcribe.dll: %w", err)
 		}
 	}
-	if got := l.abiSize(abiModelLoadParams); got != unsafe.Sizeof(loadParams{}) {
-		return nil, fmt.Errorf("transcribe.dll: model load params are %d bytes, Omni expects %d: wrong library version", got, unsafe.Sizeof(loadParams{}))
+	for which, want := range map[int]uintptr{
+		abiModelLoadParams: unsafe.Sizeof(loadParams{}), abiRunParams: unsafe.Sizeof(runParams{}),
+		abiStreamParams: unsafe.Sizeof(streamParams{}), abiToken: unsafe.Sizeof(token{}),
+	} {
+		if got := l.abiSize(which); got != want {
+			return nil, fmt.Errorf("transcribe.dll: struct %d is %d bytes, Omni expects %d: wrong library version", which, got, want)
+		}
 	}
 	cdir := cstr(dir)
 	if err := l.check(l.initBackends.Call(uintptr(unsafe.Pointer(&cdir[0])))); err != nil {
@@ -66,8 +84,13 @@ func load(dir string) (*lib, error) {
 	return l, nil
 }
 
-// abiModelLoadParams is TRANSCRIBE_ABI_MODEL_LOAD_PARAMS.
-const abiModelLoadParams = 0
+// The structs Omni shares with the library, as its enum transcribe_abi_struct numbers them.
+const (
+	abiModelLoadParams = 0
+	abiRunParams       = 2
+	abiStreamParams    = 3
+	abiToken           = 8
+)
 
 // loadParams mirrors struct transcribe_model_load_params; load refuses a library whose size differs.
 type loadParams struct {
@@ -98,6 +121,9 @@ type Model struct {
 	m, s uintptr
 	// Backend names where the model runs, as the library reports it ("Vulkan0", "CPU").
 	Backend string
+
+	live   bool // a live transcription is under way
+	warmed bool // one has run since the model was loaded
 }
 
 // Open loads the model at path on b, with transcribe.dll and its ggml backends from libDir.
@@ -128,6 +154,7 @@ func (m *Model) Transcribe(pcm []float32) (string, error) {
 	if len(pcm) == 0 {
 		return "", errors.New("transcribe: no audio")
 	}
+	m.endLive()
 	if err := m.l.check(m.l.run.Call(m.s, uintptr(unsafe.Pointer(&pcm[0])), uintptr(len(pcm)), 0)); err != nil {
 		return "", fmt.Errorf("transcribe: %w", err)
 	}

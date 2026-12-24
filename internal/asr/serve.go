@@ -14,11 +14,18 @@ type request struct {
 	Model   string // load: the GGUF file
 	Backend Backend
 	PCM     []float32 // transcribe: 16 kHz mono
+	Live    int       // liveBegin or liveFeed (with PCM); 0 for a whole recording
 }
+
+const (
+	liveBegin = 1
+	liveFeed  = 2
+)
 
 // response answers one request.
 type response struct {
 	Text    string
+	Words   []Word // live: everything heard so far
 	Device  string // where the model runs, after a load
 	Elapsed time.Duration
 	Err     string
@@ -64,6 +71,15 @@ func Serve(r io.Reader, w io.Writer, libDir string) error {
 			}
 		case m == nil:
 			res.Err = "no model is loaded"
+		case req.Live == liveBegin:
+			if err := m.StartLive(); err != nil {
+				res.Err = err.Error()
+			}
+		case req.Live == liveFeed:
+			var err error
+			if res.Words, err = m.FeedLive(req.PCM); err != nil {
+				res.Err = err.Error()
+			}
 		default:
 			text, err := m.Transcribe(req.PCM)
 			res.Text = text

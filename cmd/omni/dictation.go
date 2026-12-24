@@ -25,7 +25,7 @@ import (
 
 // micDevice is the microphone as dictation uses it: set up once, recorded many times.
 type micDevice interface {
-	record(onLevel func(float32)) (stop func() ([]float32, error), err error)
+	record(onAudio func([]float32)) (stop func() ([]float32, error), err error)
 	close()
 }
 
@@ -85,19 +85,30 @@ func newDictation(store *settings.Store, dataDir, self string, pill *settingsui.
 	}
 	var lastLevel time.Time
 	d.Svc = &dictation.Service{
-		Record: func(onLevel func(float32)) (func() ([]float32, error), error) {
+		Record: func(onAudio func([]float32)) (func() ([]float32, error), error) {
 			d.mu.Lock()
 			mic := d.mic
 			d.mu.Unlock()
 			if mic == nil {
 				return nil, errors.New("the microphone is not set up")
 			}
-			return mic.record(onLevel)
+			return mic.record(onAudio)
 		},
 		Warm: func() error { return d.Engine.Load(model(), d.backend()) },
 		Transcribe: func(pcm []float32) (string, string, error) {
 			text, err := d.Engine.Transcribe(model(), d.backend(), pcm)
 			return text, d.Engine.Device(), err
+		},
+		// Only the Loud style shows words in its pill.
+		Live: func() *dictation.Live {
+			c := store.Get()
+			if choice, err := asr.Find(c.Dictation.Model); err != nil || !choice.Live || c.UI.Style != "loud" {
+				return nil
+			}
+			return &dictation.Live{
+				Start: func() error { return d.Engine.StartLive(model(), d.backend()) },
+				Feed:  d.Engine.FeedLive,
+			}
 		},
 		Paste: pasteText,
 		Look:  focus.Look,
@@ -114,7 +125,7 @@ func newDictation(store *settings.Store, dataDir, self string, pill *settingsui.
 					return
 				}
 				lastLevel = time.Now()
-			} else {
+			} else if len(st.Words) == 0 {
 				d.reveal(st)
 			}
 			emit("dictation:status", st)

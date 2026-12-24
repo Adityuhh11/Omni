@@ -26,6 +26,7 @@ func main() {
 	wavPath := flag.String("wav", "", "16 kHz mono 16-bit PCM WAV")
 	backend := flag.String("backend", "auto", "auto, cpu or vulkan")
 	runs := flag.Int("n", 5, "warm runs after the first")
+	live := flag.Bool("live", false, "also transcribe it live, at the pace it was spoken")
 	flag.Parse()
 
 	b, ok := map[string]asr.Backend{"auto": asr.Auto, "cpu": asr.CPU, "vulkan": asr.Vulkan}[*backend]
@@ -67,6 +68,47 @@ func main() {
 	fmt.Printf("backend   %s\naudio     %.1f s\nload      %d ms\nfirst     %d ms\nwarm p50  %d ms (%.0fx real time)\nworking set peak %d MB\ntext      %s\n",
 		m.Backend, audio.Seconds(), load.Milliseconds(), first.Milliseconds(), median.Milliseconds(),
 		audio.Seconds()/median.Seconds(), peakWorkingSetMB(), text)
+	if *live {
+		if err := liveRun(m, pcm); err != nil {
+			log.Fatal(err)
+		}
+	}
+}
+
+// liveRun feeds the recording as the microphone would and says how long a step takes and how late a word is.
+func liveRun(m *asr.Model, pcm []float32) error {
+	t0 := time.Now()
+	if err := m.StartLive(); err != nil {
+		return err
+	}
+	fmt.Printf("live      ready in %d ms\n", time.Since(t0).Milliseconds())
+	var steps, late []time.Duration
+	var words []asr.Word
+	begun := time.Now()
+	for at := 0; at+asr.LiveSamples <= len(pcm); at += asr.LiveSamples {
+		time.Sleep(time.Until(begun.Add(time.Duration(at+asr.LiveSamples) * time.Second / asr.SampleRate)))
+		t0 := time.Now()
+		now, err := m.FeedLive(pcm[at : at+asr.LiveSamples])
+		if err != nil {
+			return err
+		}
+		steps = append(steps, time.Since(t0))
+		for _, w := range now[min(len(words), len(now)):] {
+			late = append(late, time.Since(begun)-w.End)
+		}
+		words = now
+	}
+	slices.Sort(steps)
+	slices.Sort(late)
+	if len(late) > 0 {
+		fmt.Printf("live      step p50 %d ms, p95 %d ms; a word shows %d ms after it was said (p95 %d ms)\n", steps[len(steps)/2].Milliseconds(),
+			steps[len(steps)*95/100].Milliseconds(), late[len(late)/2].Milliseconds(), late[len(late)*95/100].Milliseconds())
+	}
+	for _, w := range words {
+		fmt.Printf("%s ", w.Text)
+	}
+	fmt.Println()
+	return nil
 }
 
 // readWAV reads a canonical 16 kHz mono 16-bit PCM WAV into floats; anything else is refused, not converted.

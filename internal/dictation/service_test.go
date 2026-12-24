@@ -25,8 +25,8 @@ type rig struct {
 func newRig(t *testing.T, transcribe func(pcm []float32) (string, error)) *rig {
 	r := &rig{final: make(chan Status, 16), history: openTest(t)}
 	r.Service = &Service{
-		Record: func(onLevel func(float32)) (func() ([]float32, error), error) {
-			onLevel(0.5)
+		Record: func(onAudio func([]float32)) (func() ([]float32, error), error) {
+			onAudio([]float32{0.1, -0.1})
 			return func() ([]float32, error) { return make([]float32, 16000), nil }, nil
 		},
 		Warm: func() error { return nil },
@@ -142,7 +142,7 @@ func TestWithHistoryOffNothingIsKept(t *testing.T) {
 
 func TestAMicrophoneThatWillNotStartIsReported(t *testing.T) {
 	r := newRig(t, func([]float32) (string, error) { return "x", nil })
-	r.Record = func(func(float32)) (func() ([]float32, error), error) { return nil, errors.New("no microphone") }
+	r.Record = func(func([]float32)) (func() ([]float32, error), error) { return nil, errors.New("no microphone") }
 	r.Handle(holdkey.Start)
 	if st := <-r.final; st.Phase != Failed || !strings.Contains(st.Message, "microphone could not be started") {
 		t.Errorf("final status %+v", st)

@@ -80,7 +80,7 @@ type Mic struct {
 
 type start struct {
 	r       *Recording
-	onLevel func(float32)
+	onAudio func([]float32)
 	started chan error
 }
 
@@ -105,10 +105,11 @@ func Open() (*Mic, error) {
 }
 
 // Start records until Stop and returns once the stream runs. One recording at a time: a second Start waits for the
-// first to stop. onLevel, if not nil, hears each packet's loudness on the recording thread and must not block.
-func (m *Mic) Start(onLevel func(float32)) (*Recording, error) {
+// first to stop. onAudio, if not nil, hears each packet on the recording thread, must not
+// block and must not change it.
+func (m *Mic) Start(onAudio func([]float32)) (*Recording, error) {
 	r := &Recording{stop: make(chan struct{}), done: make(chan error, 1)}
-	s := start{r: r, onLevel: onLevel, started: make(chan error, 1)}
+	s := start{r: r, onAudio: onAudio, started: make(chan error, 1)}
 	select {
 	case m.starts <- s:
 	case <-m.done:
@@ -228,9 +229,9 @@ func (d *device) record(s start, closed <-chan struct{}) error {
 	for {
 		select {
 		case <-s.r.stop:
-			return s.r.drain(d.capture, s.onLevel)
+			return s.r.drain(d.capture, s.onAudio)
 		case <-closed: // switched off mid-recording: nothing would ever call Stop before Close
-			return s.r.drain(d.capture, s.onLevel)
+			return s.r.drain(d.capture, s.onAudio)
 		default:
 		}
 		if ev, err := windows.WaitForSingleObject(d.event, 100); err != nil {
@@ -238,14 +239,14 @@ func (d *device) record(s start, closed <-chan struct{}) error {
 		} else if ev == uint32(windows.WAIT_TIMEOUT) {
 			continue // a quiet or unplugged device; the stop check runs again
 		}
-		if err := s.r.drain(d.capture, s.onLevel); err != nil {
+		if err := s.r.drain(d.capture, s.onAudio); err != nil {
 			return err
 		}
 	}
 }
 
 // drain copies every packet waiting in the stream.
-func (r *Recording) drain(capture uintptr, onLevel func(float32)) error {
+func (r *Recording) drain(capture uintptr, onAudio func([]float32)) error {
 	for {
 		var n uint32
 		if err := call(capture, captureGetNextPacketSize, "read the microphone", uintptr(unsafe.Pointer(&n))); err != nil {
@@ -270,8 +271,8 @@ func (r *Recording) drain(capture uintptr, onLevel func(float32)) error {
 		r.mu.Lock()
 		r.pcm = append(r.pcm, chunk...)
 		r.mu.Unlock()
-		if onLevel != nil {
-			onLevel(level(chunk))
+		if onAudio != nil {
+			onAudio(chunk)
 		}
 	}
 }
