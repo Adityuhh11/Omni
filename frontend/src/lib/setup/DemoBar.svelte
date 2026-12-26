@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Horizon from "../Horizon.svelte";
+  import { look } from "../look.svelte";
+  import { widthOf } from "../textWidth";
   import { fade } from "svelte/transition";
   import EntryRow from "../EntryRow.svelte";
   import Icon from "../Icon.svelte";
@@ -57,14 +60,16 @@
     playing = false;
     index = i;
   }
+  let words = $state<HTMLElement>();
 </script>
 
-<div class="demo" style:height="{height}px">
-  <div class="halo" aria-hidden="true"></div>
+<div class="demo" style:height="{height + (look.style === "loud" ? 20 : 0)}px">
+  {#if look.style !== "eclipse"}<div class="halo" aria-hidden="true"></div>{/if}
   <div class="stage" aria-hidden="true">
     <div class="bar">
+      {#if look.style === "eclipse" && words}<Horizon end={widthOf(words, scene.query.slice(0, typed))} {open} />{/if}
       <span class="glyph"><SearchGlyph size={22} /></span>
-      <span class="text">
+      <span class="text" bind:this={words}>
         {#if typed === 0}<span class="placeholder">Search apps, files and the web</span>{/if}{scene.query.slice(0, typed)}<i class="caret"></i>
       </span>
     </div>
@@ -124,7 +129,7 @@
   .stage {
     position: relative;
     overflow: hidden;
-    border-radius: 30px;
+    border-radius: var(--radius);
     background: color-mix(in srgb, var(--ink) 4%, var(--plate));
     box-shadow:
       inset 0 0 0 1px color-mix(in srgb, var(--ink) 11%, transparent),
@@ -132,6 +137,8 @@
       var(--shadow);
   }
   .bar {
+    position: relative;
+    z-index: 0;
     display: flex;
     align-items: center;
     gap: 14px;
@@ -148,7 +155,7 @@
     overflow: hidden;
     white-space: pre;
     color: var(--text);
-    font: 400 19px/1 var(--display);
+    font: 450 var(--t-2xl)/1.4 var(--display);
     letter-spacing: -0.01em;
   }
   .placeholder {
@@ -171,7 +178,7 @@
   .results {
     display: grid;
     grid-template-rows: 0fr;
-    transition: grid-template-rows 320ms var(--ease);
+    transition: grid-template-rows var(--slow) var(--ease);
   }
   .results.open {
     grid-template-rows: 1fr;
@@ -186,7 +193,7 @@
   }
   /* The answer pours in, sliding down out of a small blur, a row after another. */
   .pour {
-    animation: pour 420ms var(--ease) both;
+    animation: pour var(--slow) var(--ease) both;
     animation-delay: calc(var(--i) * 50ms);
   }
   @keyframes pour {
@@ -210,15 +217,15 @@
     gap: 5px;
     padding: 6px 10px 6px 8px;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-2);
-    font: 560 12px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
     cursor: pointer;
     transition:
-      background 160ms var(--ease),
-      color 160ms var(--ease),
-      box-shadow 160ms var(--ease);
+      background var(--fast) var(--ease),
+      color var(--fast) var(--ease),
+      box-shadow var(--fast) var(--ease);
   }
   .chip:hover {
     background: var(--lift);
@@ -233,7 +240,7 @@
     min-height: 2.8em;
     margin: 0;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--t-m);
     line-height: 1.45;
     text-align: center;
     text-wrap: balance;

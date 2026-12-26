@@ -46,12 +46,12 @@
     gap: 6px;
     padding: 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: transparent;
     color: var(--text-2);
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+    transition: background-color var(--fast), border-color var(--fast), color var(--fast);
   }
   .choice:hover {
     background: var(--tile);
@@ -69,17 +69,17 @@
     outline-offset: 2px;
   }
   .name {
-    font: 620 13px/1.2 var(--sans);
+    font: 620 var(--t-m)/1.2 var(--sans);
   }
   .how {
-    font-size: 11.5px;
+    font-size: var(--t-s);
     line-height: 1.45;
     color: var(--text-3);
   }
   .hint {
     margin-top: auto;
     padding-top: 4px;
-    font: 560 11.5px/1.3 var(--sans);
+    font: 540 var(--t-s)/1.3 var(--sans);
     color: var(--text-2);
   }
 </style>

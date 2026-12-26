@@ -4,7 +4,7 @@
   import type { DictationView, OmniAIView } from "../../../bindings/omni/internal/settingsui";
   import { wordsWrong } from "../dictation";
   import Offer from "./Offer.svelte";
-  import ProgressBar from "./ProgressBar.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
 
   interface Props {
     ai: OmniAIView | null;
@@ -138,15 +138,15 @@
     gap: 14px;
     padding: 13px 16px;
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--r-l);
     background: color-mix(in srgb, var(--ink) 2.5%, transparent);
     color: inherit;
     text-align: left;
     font: inherit;
     cursor: pointer;
     transition:
-      border-color 0.15s,
-      background-color 0.15s;
+      border-color var(--fast),
+      background-color var(--fast);
   }
   .model:hover:not(.on) {
     border-color: color-mix(in srgb, var(--ink) 16%, transparent);
@@ -167,9 +167,9 @@
     margin-top: 1px;
     box-sizing: border-box;
     border: 1.5px dashed var(--text-3);
-    border-radius: 50%;
+    border-radius: var(--r-round);
     transition:
-      border-color 0.15s,
+      border-color var(--fast),
       box-shadow 0.15s;
   }
   .ring.ready {
@@ -192,23 +192,23 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    font: 580 14px/1.25 var(--sans);
+    font: 620 var(--t-l)/1.25 var(--sans);
   }
   .tag {
     padding: 3px 7px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-2);
-    font: 550 10.5px/1 var(--sans);
+    font: 540 var(--t-xs)/1 var(--sans);
   }
   .line {
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.4;
   }
   .facts {
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
     font-variant-numeric: tabular-nums;
   }
   .act {

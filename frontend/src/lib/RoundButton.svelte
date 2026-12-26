@@ -31,9 +31,9 @@
     place-items: center;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--r-round);
     cursor: pointer;
-    transition: background-color 0.12s, color 0.12s;
+    transition: background-color var(--fast), color var(--fast);
     --wails-draggable: no-drag;
   }
   .quiet {

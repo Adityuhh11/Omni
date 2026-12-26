@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { Item as Entry } from "../../bindings/omni/internal/palette";
+  import Fit from "./Fit.svelte";
   import Icon from "./Icon.svelte";
+  import { look } from "./look.svelte";
 
   interface Props {
     entry: Entry;
@@ -30,7 +32,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
-<div {id} class="item" class:selected role="option" aria-selected={selected} tabindex="-1" onmousemove={onpointer} onclick={onactivate}>
+<div {id} class="item" class:selected data-pick={selected} role="option" aria-selected={selected} tabindex="-1" onmousemove={onpointer} onclick={onactivate}>
   <span class="tile" class:plain={!entry.Icon || iconFailed}>
     {#if entry.Icon && !iconFailed}
       <img src={entry.Icon} alt="" onerror={() => (iconFailed = true)} />
@@ -39,7 +41,7 @@
     {/if}
   </span>
   <div class="body">
-    <span class="name">{entry.Title}</span>
+    <span class="name">{#if selected && look.style === "loud"}<Fit text={entry.Title} max={50} />{:else}{entry.Title}{/if}</span>
   </div>
   {#if pinned}<span class="pin" title="Pinned"><Icon name="pin" size={14} /></span>{/if}
   {#if tags.length > 0}
@@ -55,7 +57,7 @@
     gap: 14px;
     margin: 0 8px;
     padding: 10px 12px;
-    border-radius: 16px;
+    border-radius: var(--r-l);
     outline: none;
   }
   .item.selected {
@@ -68,7 +70,7 @@
     place-items: center;
     width: 44px;
     height: 44px;
-    border-radius: 13px;
+    border-radius: var(--r-l);
     color: var(--text-2);
     overflow: hidden;
   }
@@ -96,8 +98,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text);
-    font-size: 14.5px;
-    font-weight: 520;
+    font-size: var(--t-l);
+    font-weight: 540;
     letter-spacing: -0.005em;
   }
   .pin {
@@ -114,14 +116,14 @@
   }
   .tag {
     padding: 1px 8px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-2);
-    font: 500 10.5px var(--mono);
+    font: 540 var(--t-xs) var(--mono);
   }
   .kind {
     flex: none;
     color: var(--text-3);
-    font: 400 11.5px var(--mono);
+    font: 450 var(--t-s) var(--mono);
   }
 </style>

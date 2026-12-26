@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { Service as Settings } from "../../../bindings/omni/internal/settingsui";
   import type { View } from "../../../bindings/omni/internal/settingsui";
@@ -38,7 +39,7 @@
 </script>
 
 <div class="head-row">
-  <h2>Snippets</h2>
+  <h2><DotText text="Snippets" /></h2>
   <p class="ok" aria-live="polite">{saved ? "Saved" : ""}</p>
 </div>
 
@@ -83,10 +84,10 @@
     width: 100%;
     padding: 9px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text);
-    font: 450 13px/1.5 var(--mono);
+    font: 450 var(--t-m)/1.5 var(--mono);
     resize: vertical;
   }
   textarea:focus {

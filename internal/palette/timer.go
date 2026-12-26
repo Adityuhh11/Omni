@@ -55,6 +55,9 @@ func (s *Service) timerItems(text string) []Item {
 	case timerWords[first] && rest == "":
 		items = append(items, s.timerControls()...)
 		if !s.x.Timer.State().Active {
+			if s.x.OpenTimer != nil {
+				items = append(items, Item{ID: "timer:set", Kind: "timer", Title: "Set a timer", Subtitle: "Timer"})
+			}
 			items = append(items, s.pomodoroItem())
 			for i, m := range s.x.Timer.Settings().PresetMinutes {
 				item := countdownItem(time.Duration(m)*time.Minute, "")
@@ -163,6 +166,8 @@ func (s *Service) doTimer(rest, action string) error {
 	}
 	var run func()
 	switch {
+	case rest == "set" && s.x.OpenTimer != nil:
+		run = s.x.OpenTimer
 	case rest == "pomodoro":
 		run = s.x.Timer.StartPomodoro
 	case rest == "pause":

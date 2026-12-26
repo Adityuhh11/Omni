@@ -130,14 +130,14 @@
     min-height: 40px;
     padding: 6px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text-2);
-    font: 450 13px/1 var(--sans);
+    font: 450 var(--t-m)/1 var(--sans);
     cursor: pointer;
   }
   .keys {
-    transition: background-color 0.12s, border-color 0.12s;
+    transition: background-color var(--fast), border-color var(--fast);
   }
   .keys:hover {
     background: var(--lift);
@@ -151,7 +151,7 @@
   .change {
     margin-left: 8px;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .prompt {
     color: var(--text);

@@ -34,6 +34,8 @@ type State struct {
 	Label string
 	// Total and Remaining are in seconds; Remaining is rounded up, so a timer shows 0 only when it is done.
 	Total, Remaining int
+	// LeftMS is the exact time left, for a picture that moves with it.
+	LeftMS int64
 	// Round and Rounds say where a pomodoro is ("2 of 4"); both are 0 for a plain timer.
 	Round, Rounds int
 	// Next names the period that follows in a pomodoro, or is empty.
@@ -299,7 +301,8 @@ func (t *Timer) stateLocked() State {
 	s := State{
 		Active: true, Running: !t.paused && !t.finished, Paused: t.paused, Finished: t.finished,
 		Phase: t.phase, Label: t.label, Total: int(t.total / time.Second), Remaining: int((left + time.Second - 1) / time.Second),
-		Round: t.round, Rounds: t.rounds,
+		LeftMS: left.Milliseconds(),
+		Round:  t.round, Rounds: t.rounds,
 	}
 	if _, label, _, _, ok := t.followingLocked(); ok {
 		s.Next = label

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import DemoBar from "./DemoBar.svelte";
 </script>
 
 <div class="hero">
-  <h1>Meet Omni</h1>
+  <h1><DotText text="Meet Omni" /></h1>
   <p>One key opens anything. Here is what you can type.</p>
 </div>
 
@@ -18,13 +19,13 @@
   }
   h1 {
     margin: 0 0 4px;
-    font: 640 28px/1.1 var(--display);
+    font: 620 var(--t-3xl)/1.1 var(--display);
     letter-spacing: -0.025em;
   }
   .hero p {
     margin: 0;
     color: var(--text-2);
-    font-size: 14px;
+    font-size: var(--t-l);
   }
   .privacy {
     margin-top: 18px;

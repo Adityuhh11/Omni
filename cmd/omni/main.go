@@ -370,6 +370,7 @@ func run(afterUpdate bool) error {
 	notesWindow := settingsui.NewNotesWindow(app)
 	notesHistoryWindow := settingsui.NewNotesHistoryWindow(app)
 	timerWindow := settingsui.NewTimerWindow(app)
+	timerSetWindow := settingsui.NewTimerSetWindow(app)
 	calendarWindow := settingsui.NewCalendarWindow(app)
 	mapWindow := settingsui.NewMapWindow(app)
 	dictationHistoryWindow := settingsui.NewDictationHistoryWindow(app)
@@ -398,7 +399,7 @@ func run(afterUpdate bool) error {
 	chatWindow := settingsui.NewChatWindow(app, func() bool { return store.Get().Chat.OnTop })
 	// The Glass theme's card windows have the system's blur behind them, as the bar does.
 	setGlass := func(on bool) {
-		for _, w := range []*settingsui.Window{settingsWindow, notesWindow, notesHistoryWindow, chatWindow, timerWindow, calendarWindow, mapWindow, dictationHistoryWindow} {
+		for _, w := range []*settingsui.Window{settingsWindow, notesWindow, notesHistoryWindow, chatWindow, timerWindow, timerSetWindow, calendarWindow, mapWindow, dictationHistoryWindow} {
 			w.SetGlass(on)
 		}
 	}
@@ -604,6 +605,7 @@ func run(afterUpdate bool) error {
 			},
 			OpenChat:             chatWindow.OpenAt,
 			Timer:                countdown,
+			OpenTimer:            timerSetWindow.Open,
 			Calendar:             calendars,
 			OpenCalendar:         calendarWindow.Open,
 			OpenDictationHistory: dictationHistoryWindow.Open,
@@ -682,7 +684,7 @@ func run(afterUpdate bool) error {
 			Apps: func() []settingsui.AppChoice {
 				var choices []settingsui.AppChoice
 				for _, a := range catalog.Index.All() {
-					choices = append(choices, settingsui.AppChoice{ID: "app:" + a.ID, Name: a.Name})
+					choices = append(choices, settingsui.AppChoice{ID: "app:" + a.ID, Name: a.Name, Program: apps.Program(a)})
 				}
 				slices.SortFunc(choices, func(a, b settingsui.AppChoice) int {
 					return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
   import { onMount } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { OmniAI } from "../../../bindings/omni/internal/settingsui";
@@ -139,7 +141,7 @@
   }
 </script>
 
-<h2>Omni AI</h2>
+<h2><DotText text="Omni AI" /></h2>
 
 {#if page}
   <h3 class="group-title">
@@ -176,9 +178,7 @@
     </div>
     {#if !page.Custom.On && page.Installing}
       <div class="item stack">
-        <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent} aria-label={page.StepName}>
-          <div class="fill" style:transform="scaleX({(page.Total > 0 ? percent : 4) / 100})"></div>
-        </div>
+        <ProgressBar percent={page.Total > 0 ? percent : null} label={page.StepName} />
         <span class="sub">
           Step {page.Step} of {page.Steps}: {page.StepName}{#if page.Total > 0}, {megabytes(page.Done)} of {megabytes(page.Total)} MB{/if}. It goes on if you close this window.
         </span>
@@ -259,30 +259,6 @@
   <h3 class="group-title">Behaviour</h3>
   <div class="group">
     {#if !page.Custom.On}
-      <div class="item">
-        <label class="name" for="ai-load">Load the model</label>
-        <select id="ai-load" value={page.Load} onchange={(e) => behaviour({ load: e.currentTarget.value })}>
-          {#each page.Loads ?? [] as choice}<option value={choice}>{loadLabels[choice] ?? choice}</option>{/each}
-        </select>
-      </div>
-      <div class="item">
-        <span class="text">
-          <label class="name" for="ai-unload">Unload it after</label>
-          <span class="sub">Frees about 1.2 GB of graphics memory</span>
-        </span>
-        <select id="ai-unload" value={String(page.UnloadAfterMinutes)} onchange={(e) => behaviour({ minutes: Number(e.currentTarget.value) })}>
-          {#each page.UnloadChoices ?? [] as minutes}<option value={String(minutes)}>{minutesLabel(minutes)}</option>{/each}
-        </select>
-      </div>
-      <div class="item">
-        <span class="text">
-          <label class="name" for="ai-context">Context</label>
-          <span class="sub">Longer chats forget their oldest messages</span>
-        </span>
-        <select id="ai-context" value={String(page.ContextTokens)} onchange={(e) => behaviour({ context: Number(e.currentTarget.value) })}>
-          {#each page.ContextChoices ?? [] as tokens}<option value={String(tokens)}>{contextLabel(tokens)}</option>{/each}
-        </select>
-      </div>
       <label class="item">
         <span class="text">
           <span class="name">Think before answering</span>
@@ -394,7 +370,53 @@
     </div>
   </div>
 
-  {#if page.Installed && !page.Installing}
+  {#if !page.Custom.On}
+    <details>
+      <summary class="group-title">Memory and storage</summary>
+      <div class="group">
+        <div class="item">
+          <label class="name" for="ai-load">Load the model</label>
+          <select id="ai-load" value={page.Load} onchange={(e) => behaviour({ load: e.currentTarget.value })}>
+            {#each page.Loads ?? [] as choice}<option value={choice}>{loadLabels[choice] ?? choice}</option>{/each}
+          </select>
+        </div>
+        <div class="item">
+          <span class="text">
+            <label class="name" for="ai-unload">Unload it after</label>
+            <span class="sub">Frees about 1.2 GB of graphics memory</span>
+          </span>
+          <select id="ai-unload" value={String(page.UnloadAfterMinutes)} onchange={(e) => behaviour({ minutes: Number(e.currentTarget.value) })}>
+            {#each page.UnloadChoices ?? [] as minutes}<option value={String(minutes)}>{minutesLabel(minutes)}</option>{/each}
+          </select>
+        </div>
+        <div class="item">
+          <span class="text">
+            <label class="name" for="ai-context">Context</label>
+            <span class="sub">Longer chats forget their oldest messages</span>
+          </span>
+          <select id="ai-context" value={String(page.ContextTokens)} onchange={(e) => behaviour({ context: Number(e.currentTarget.value) })}>
+            {#each page.ContextChoices ?? [] as tokens}<option value={String(tokens)}>{contextLabel(tokens)}</option>{/each}
+          </select>
+        </div>
+        {#if page.Installed && !page.Installing}
+          <div class="item">
+            <span class="text">
+              <span class="name">Remove the model</span>
+              <span class="sub">Turns Omni AI off and deletes the model and its program (about 1 GB). Chats stay.</span>
+            </span>
+            <span class="end">
+              {#if confirming === "remove"}
+                <button type="button" class="btn danger" onclick={remove}>Delete</button>
+                <button type="button" class="btn quiet" onclick={() => (confirming = "")}>Keep</button>
+              {:else}
+                <button type="button" class="btn" onclick={() => (confirming = "remove")}>Remove…</button>
+              {/if}
+            </span>
+          </div>
+        {/if}
+      </div>
+    </details>
+  {:else if page.Installed && !page.Installing}
     <h3 class="group-title">Storage</h3>
     <div class="group">
       <div class="item">
@@ -436,19 +458,6 @@
   .dot.bad {
     background: var(--danger);
   }
-  .bar {
-    height: 6px;
-    border-radius: 3px;
-    background: var(--tile);
-    overflow: hidden;
-  }
-  .fill {
-    height: 100%;
-    border-radius: 3px;
-    background: var(--chrome);
-    transform-origin: left;
-    transition: transform 0.4s var(--ease);
-  }
   .link {
     padding: 0;
     border: 0;
@@ -481,10 +490,10 @@
     width: 100%;
     padding: 9px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text);
-    font: 450 13px/1.5 var(--mono);
+    font: 450 var(--t-m)/1.5 var(--mono);
     resize: vertical;
   }
   textarea:focus {
@@ -496,17 +505,17 @@
   }
   .item .error {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .item.sub,
   .item.error {
     min-height: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .warn {
     margin: 0;
     color: var(--text);
-    font: 12.5px/1.45 var(--sans);
+    font: 450 var(--t-m)/1.45 var(--sans);
     background: color-mix(in srgb, var(--danger) 10%, transparent);
   }
   input[type="radio"] {
@@ -518,10 +527,5 @@
   }
   label.item {
     cursor: pointer;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .fill {
-      transition: none;
-    }
   }
 </style>

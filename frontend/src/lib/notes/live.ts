@@ -175,7 +175,7 @@ export function continueList(view: Pick<EditorView, "state" | "dispatch">): bool
 const theme = EditorView.theme({
   "&": { height: "100%", color: "var(--text)", backgroundColor: "transparent", fontSize: "14.5px" },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { fontFamily: "var(--sans)", lineHeight: "1.7", overflow: "auto" },
+  ".cm-scroller": { fontFamily: "var(--read)", lineHeight: "1.7", overflow: "auto" },
   ".cm-content": { padding: "14px 18px 40px", caretColor: "var(--chrome)" },
   ".cm-line": { padding: "0" },
   "&.cm-focused .cm-cursor": { borderLeftColor: "var(--chrome)", borderLeftWidth: "2px" },

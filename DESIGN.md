@@ -11,7 +11,7 @@ dropped; they read as stray lines or turned the plate grey). The premium comes f
 from the ring. It is opaque, so it stays black whatever is behind the panel. The interface has one accent hue,
 ember orange until the person picks another (emphasis is weight and brightness); the only other colour is the ring, a metal that changes every time the panel closes.
 
-Three choices in Settings, General change this, and every window follows at once (`ui:look`):
+Choices in Settings, Look change this, and every window follows at once (`ui:look`):
 
 - **Glass theme**: Liquid Glass, the owner's pick of the two glass studies (2026-11-26; the first Glass, a frosted plate with floating
   lights, is gone). A clear plate over a blur of what is behind the window. On a Mac the system's `NSGlassEffectView` (macOS 26+) under the
@@ -33,6 +33,9 @@ Three choices in Settings, General change this, and every window follows at once
   frame cost has not been measured on a 144 Hz screen yet. Keep what moves to transforms and opacity, which the compositor runs
   without repainting, and measure a new effect on its own before keeping it. The panel is 840 wide: with the quick-open tiles the bar fills what they leave (611 px beside three), without them it is the 680 px it was before the tiles, in the middle. The quick-open tiles are the bar's height, plain panes of the same glass with the accent hairline; they do not grow
   on hover, which would pull them off the glass behind them.
+- **Sand** (`#17100a`), a desert at night: warm dark brown with bone-coloured text, with its own rings (dune, spice, dust, copper, twilight).
+- **Yellow** (`#ffdb1f`), a loud light theme with black type, with its own rings (ink, tape, tomato, cobalt, grape). It counts as a light theme:
+  accents wear their deep shade on it.
 - **Burgundy** (`#1a0609`), a deep dark red among the dark themes, with its own rings (garnet, ruby, wine, rose gold, ember).
 - **The ring** can be switched off: the bar and the chat's box then have a plain hairline edge and the plate fills the card.
 - **An accent** takes the place of the chrome where it marks something: focus, the caret, the bar's icon and edge, filled buttons,
@@ -44,6 +47,60 @@ Three choices in Settings, General change this, and every window follows at once
   and brightness square, a hue slider and a hex field, `lib/settings/ColorPicker.svelte`; the browser's own would be unstyled): it
   previews as it moves, saves when it lets go, and opens over the swatches when there is no room beneath them. The themes are small
   previews of their plate and type, the chosen one ringed in the accent.
+
+## Styles
+
+A **style** is the shape and movement of every window; a theme and an accent are its colours. The three are chosen apart (`[ui] style`,
+`theme`, `accent`), so every style wears every theme and accent. What holds for all of them: everything lies still like a print, and one
+living thing moves, only when it means something.
+
+- **Classic**: rounded plates, the metal ring, a lift under what is picked. The rest of this document describes it.
+- **Matrix**: a terminal made of dots. Titles are drawn in a 5 by 7 dot matrix in the accent (`lib/DotText.svelte`; a title with a letter that has no
+  drawing, such as a month in another alphabet, stays ordinary type) and run on in dots to the end of the header. What works (rows, buttons, the sidebar) is
+  set in the fixed-width face, corners are nearly square, there is no metal, and what is picked is a solid block of the accent. What is alive is
+  light over dots: the end of the search bar, where each key sends a ring out from the last letter and a search sweeps
+  (`lib/RippleField.svelte`; at rest it draws no frames), the waiting sign, the voice, progress, the timer's digits. **Words never lie on
+  dots**: the dots start clear of the last letter, and text to read at length (an answer, a note, an explanation) keeps the reading face
+  (`--read`). On the accent, everything takes the one colour that reads on it (`--on-accent`). A first Matrix changed only corners and the picked
+  row (2026-12-23) and was dropped: it read as Classic with square corners.
+- **Eclipse**: every window is a dark body and the accent is the light behind it. The sun is never shown whole except where time is told; what
+  shows is its edge. Light comes over the top of a card and of the search box, at the place the sun has at that hour (`lib/sun.ts`: left at six in the morning, right at
+  six in the evening); a thread and a breath of light lie on the line under the search bar's words, always below the last letter
+  (`lib/Horizon.svelte`; a bright sun there was too much beside words one is typing); an empty chat is the limb of a planet (`lib/Planet.svelte`).
+  The timer is a sun with the moon crossing it, total when the time is up; setting one lights the ring of an eclipse as far as the time goes round an hour
+  (`lib/Corona.svelte`). The voice is first light: a low glow at the foot of a plain dark pill that rises with it, each sound travelling
+  from the middle out to both ends, and goes from side to side while
+  the words are written down (`lib/FirstLight.svelte`). A corona round the pill was tried twice and dropped: always bright, whatever was said, lost
+  on a white desktop, and good in few colours. Titles are thin capitals set wide, digits thin and without leaves. **Light falls away without an edge**, like
+  (1 - r²)³: plain two-stop gradients showed their shape. It is wherever it is for a reason, so nothing glows for decoration, and it lies beneath
+  words, not over them. **One light to a window**: a card with a sun of its own (a planet, a corona) has no dawn, a picked row is a quiet plate,
+  and today in the calendar is a plain ring beside the hour's sun. Backlit rows, glowing buttons and a second glow
+  behind the chat's box were tried and fought each other. The search box has its light round it and in its plate, never on its rows; with only the
+  thread under the words it was no eclipse any more. **It moves as light does**: the moon is placed at every frame from the milliseconds
+  left, and the voice, heard 30 times a second, is followed by an eased value (`lib/ease.ts`), never drawn as it comes. On a light theme it is
+  the accent's colour as a stain, with no white core.
+- **Loud**: made of letters, with one voice for each part. Wide and black is only for the one thing a window is about (the picked result, the timer's
+  digits, a word said loudly, the chat's greeting); headings are tall, narrow and in the accent; labels small and wide; what is picked or yours
+  (today, your question) is a solid block of the accent; what you type in and groups of settings are a tint of it. The first Loud set all of these
+  in the same wide black (2026-12-24): a heading, the sidebar's choice beside it and the title over it all shouted the same thing. It is set in Anybody, a
+  typeface that stretches from half to one and a half times its width and from thin to black (the one face Omni ships, Latin only; other
+  alphabets fall back to the system's), and the type is what moves. The picked result is pulled across the whole bar (`lib/Fit.svelte`: size
+  first, then width; every line is given the same height, so the list does not jump). In a list or a sidebar picking only changes the
+  colour, at once: type that swelled under a click was tried and moved what was beside it. The timer's digits are a tank of the accent that drains
+  (`lib/Tank.svelte`). The voice pill shows what is
+  said while it is said, each word as heavy, wide and large as it was loud against the words before it, the loudest in the accent (`lib/loud.ts`, `lib/Shout.svelte`), the
+  last two lines of it. Until the first word, and where words do not come live (Whisper, a computer without a graphics card), the letters of
+  LISTENING are the meter. Text to read at length keeps the reading face.
+
+A box and what sits in it have corners that follow each other: the chat's box is `--r-box`, its buttons are 6 px in from the edge, so their
+`--r-round` is about that much less.
+
+How a style is made, so that the next one is cheap: components name steps of a scale and never numbers (`--t-*` text, `--r-*` corners, `--fast`,
+`--base`, `--slow`, in `theme.css`), and mark what is picked with `data-pick`. A style is then one file of tokens (`styles/matrix.css`, `styles/eclipse.css`, `styles/loud.css`), its name
+in `config.Styles` and `lib/theme.ts`, and a drawing in each shared component that has a living part and asks `lib/look.svelte.ts` which style
+is on: `Loader` (waiting), `Leaf` (a digit), `Empty` (nothing here), `DotText` (a title), and
+the search bar's `RippleField` or `Horizon`. `Timer`, `TimerSet` and `Pill` ask as well, since the clock and the voice are drawings, and the two
+kinds of result row, whose picked name Loud stretches. No window has rules for a style of its own.
 
 ## Shape and motion
 
@@ -89,7 +146,7 @@ Three choices in Settings, General change this, and every window follows at once
   while open (Esc or Ctrl+K closes it). The card keeps room for it however few rows there are.
 - **Search glyph.** A hairline lens (1.3 px stroke), a short detached handle and a small glint inside the lens. The glint
   is the only moving part: still at the top left, circling once every 1.1 s while a search is in flight.
-- **Loader.** A turning chrome orb and the words under way, each letter breathing a beat after the last (90 ms stagger,
+- **Loader.** The one waiting sign of every window (the bar, the chat, the map): a turning orb in the theme's own ink and the words under way, each letter breathing a beat after the last (90 ms stagger,
   1.8 s). Used for "Warming up" and "Indexing". Everything animated pauses via `html[data-active="false"]`.
 - **Content.** The list fades in 60 ms after the card starts growing; old results dim to 55% while a new search is in
   flight; the window grows at once and shrinks 280 ms after the card. A list that has just appeared brings its first rows
@@ -107,9 +164,10 @@ Three choices in Settings, General change this, and every window follows at once
 | `--glass` | the plate; plate at 55% in Glass | the cards' fill |
 | `--card-rim`, `--card-edge` | 16%, 10% of ink (24%, 14% in Glass) | the cards' lit top rim and hairline edge |
 | `--bar-rim`, `--bar-edge` | 13%, 4.5% (22%, 8% in Glass; edge 12% without the ring) | the bar's rim and edge |
-| `--well`, `--well-edge` | `#0d0d0e`, 0% (12% without the ring) | the chat's box inside its ring |
+| `--well`, `--well-edge` | 5% of ink on the plate, 0% (12% without the ring) | the chat's box inside its ring |
 | `--ring` | 2.5px (0 without the ring) | how much of the card the ring takes |
 | `--glass-raised` + `--glass-blur` | the plate, no blur; plate at 84% and the page's own blur in Glass | what floats inside a card: the action panel, an event's details, the chat's history |
+| `--menu` | 8% of ink on the plate, always solid | menus that open over anything |
 | `--lift` | `rgba(255,255,255,.075)` | selected row |
 | `--tile` | `rgba(255,255,255,.055)` | icon tiles, count and key chips |
 | `--line` | `rgba(255,255,255,.07)` | hairlines between bar, list and hints |
@@ -124,8 +182,8 @@ Three choices in Settings, General change this, and every window follows at once
 The system's own typeface everywhere (SF Pro on a Mac, Segoe UI Variable on Windows; Cascadia Mono or SF Mono for paths, locations,
 counts and key caps, which are measurement and data only), chosen by the owner on 2026-11-26 from Glass's look in place of Geist and
 Sora. Nothing is bundled or loaded from a network, and the OS picks the Text or Display cut by size. The bar's input is 16.5 px / 400,
-tracking -0.01em. Scale: names 14.5 / 520,
-snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 11.5.
+tracking -0.01em. One scale of seven sizes (`--t-xs` 11 to `--t-3xl` 28: 11, 12, 13, 14, 16, 20, 28) and three weights: 450 to read, 540 for a
+name or a control, 620 for a title.
 
 ## Components
 
@@ -141,7 +199,9 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
 - **Settings pages:** a page is titled groups (`.group-title`, `.group`) of rows (`.item`): the name on the left, its control on the
   right, a line under the name (`.sub`) only when it changes a decision (what is sent, what is deleted, how much space), a hint for
   the whole group under it (`.group-note`). On and off is a switch (`input.switch`), never a checkbox. The sidebar is in three parts
-  (General; Features; Intelligence) and About. The shared styles are in `lib/settings/forms.css`.
+  (General and Look; Features; Intelligence) and About. A field above it finds a setting by its name or by other words for it (Ctrl+F;
+  `lib/settings/find.ts`): picking one opens its page, scrolls to it and lights it for a moment. What few people change waits in a closed
+  `details` at the end of its page (memory, storage, the API), which finding a setting opens. The shared styles are in `lib/settings/forms.css`.
 - **Calendar window:** a week grid (an hour is 46 px), today's date in a chrome disc and a thin red line at the time now, events
   as tinted blocks with a 2 px bar of their calendar's colour. The calendar colours are the one exception to "no accent hue":
   they tell calendars apart, so they are data, and they are muted metals (`lib/calendar.ts`) from the ring's family.
@@ -160,9 +220,8 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   note it had. The note renders as you type, as in Obsidian's live preview (CodeMirror 6, `lib/notes/live.ts`): headings are large, bold
   is bold, links, tasks (a box that ticks), bullets and rules are drawn, and the markup shows only on the line or in the span the caret
   is in. The text stays the note's markdown, character for character. Enter goes on with a list. A link opens with Ctrl (Cmd on a Mac)
-  held. Tables stay as written, in the mono face. **History** is a card of its own, opened from the note's History button: a round search
-  field with a round accent "+", the notes under Today, Yesterday, Earlier this week and so on (title, two lines of the text, when), the
-  arrow keys and Enter to open one; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
+  held. Tables stay as written, in the mono face. **History** is a card of its own, opened from the note's History button (see Histories; its rows are the title, two
+  lines of the text, when), with a round accent "+"; picking a note shows it in the note window and closes history. Select turns the rows into tick circles (accent when ticked; Shift-click ticks a range, Ctrl+A all) and the footer into a count, All and a danger Delete that asks once; a note deleted while it is open in the note window is dropped there too, so its next autosave cannot bring it back.
 - **Dictation pill:** one box at the bottom middle of the screen, above the taskbar: a rounded plate (no shadow) holding a dot matrix,
   41 columns by 7 rows, every dot always there and faint, lit in the accent and drawn on a canvas (`lib/matrix.ts` for the dots,
   `lib/wave.ts` for the motion). Listening, the middle row rests lit; the voice lights each column outward from the middle row (up fast,
@@ -177,8 +236,13 @@ snippets 12.5, notes 12.5, paths 11.5 mono, locations and chips 11 mono, hints 1
   use), the name with neutral chips (In use, Graphics card), what it is for, and its size and accuracy. Clicking a downloaded card uses it;
   a model not downloaded has its Download button out; everything else (Use, Download, Licence, Delete with a second press) is in the
   card's ⋯ menu, so nothing that removes or leaves is one stray click away. A download's progress is a thin accent line along the card. The key is a hotkey field like the others' (caps and Change, Reset to Ctrl+Win): clicking it listens through the keyboard hook, so one key held alone (Right Ctrl) or Win counts, and the person holds the keys and lets go; quiet buttons beside it offer Right Ctrl, Right Alt and F8.
-- **Dictation history:** a card like the notes' history: a title with an accent mic badge, a round search field, and each dictation as a
-  tile of its own (the text whole, then a chip with the program, the site in mono, how long it was spoken and when); Copy and Delete
+- **Histories** (dictations, notes, past chats) are one component, `lib/History.svelte`: a title with an accent badge (left out inside the chat,
+  which has its own), a round search field, days as headings, a tile for each thing, and a footer that counts them and asks before it
+  deletes. The arrow keys move, Enter picks; what a row offers shows on the row the cursor is on.
+- **Setting a timer:** a flip clock set by hand: scroll, drag or type over the minutes or the seconds (a leaf falls for each step), or press a quick
+  length. Countdown, Focus and Pomodoro share it; a pomodoro's lengths are the settings', so its clock only shows them. The same clock, small, is
+  the corner card while it runs, and it ends on DONE.
+- **Dictation history:** each dictation is a tile (the text whole, then a chip with the program, the site in mono, how long it was spoken and when); Copy and Delete
   appear on the tile under the pointer. Clicking a tile or pressing Enter copies it (a click that ends a text selection does not), Delete removes.
   The bar finds the window by `dictation`.
 - **Map window:** night (`#0e0f12`) whatever the look, so every hue reads the same. Each chunk is a solid dot with a thin dark rim,

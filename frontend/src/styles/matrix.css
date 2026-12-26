@@ -1,0 +1,84 @@
+/* The Matrix style: a terminal made of dots. Titles are drawn in dots (lib/DotText.svelte), what works is typed in a fixed-width face, corners are
+   nearly square, and what is alive is light moving over dots in the accent: the end of the search bar, waiting, a voice, progress, the
+   timer. Words to read at length stay in the reading face, and no word ever lies on dots. It sets shape and type only, so it wears every theme and
+   accent. A component that draws dots itself asks lib/look.svelte.ts. */
+html[data-style="matrix"][data-theme] {
+  --mono: "Cascadia Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --read: var(--sans-system);
+  --sans: var(--mono);
+  --display: var(--mono);
+  --r-xs: 2px;
+  --r-s: 2px;
+  --r-m: 3px;
+  --r-l: 4px;
+  --r-xl: 6px;
+  --r-pill: 4px;
+  --r-round: 4px;
+  --r-box: 10px; /* the buttons inside are 6px in from its edge, so their corners (4px) follow it */
+  /* No metal: a hairline edge, as with the ring turned off. */
+  --ring: 0px;
+  --bar-edge: 14%;
+  --well-edge: 14%;
+  --leaf: color-mix(in srgb, var(--ink) 6%, var(--menu));
+  --leaf-ink: var(--accent);
+  --hinge: color-mix(in srgb, #000 28%, transparent); /* it crosses the middle row of dots */
+  --progress-mask: radial-gradient(circle, #000 2.4px, transparent 2.9px) 0 0 / 8px 6px;
+  --radius: 12px;
+  --r-card: 12px;
+}
+/* A Mac's Liquid Glass behind each card is the launcher's, with corners of its own (cardRadius in internal/settingsui/window.go); on Windows
+   it follows the page (lib/glass.ts). */
+html[data-style="matrix"][data-theme="glass"][data-system="mac"] {
+  --radius: 27px;
+  --r-card: 26px;
+}
+/* The chat's box on Glass is the search bar's twin; here it keeps the corners its buttons were made for. */
+html[data-style="matrix"][data-theme="glass"] :is(.composer, .composer .plate) {
+  border-radius: var(--r-box);
+}
+/* What is picked (a row, a page in the sidebar, a past chat) is a solid block of the accent with everything in it in the one colour that reads on
+   it, and a halftone edge in the margin where no text goes. */
+html[data-style="matrix"][data-theme] [data-pick="true"] {
+  --lift: var(--accent);
+  --lift-keyed: var(--accent);
+  --text: var(--on-accent);
+  --text-2: var(--on-accent);
+  --text-3: var(--on-accent);
+  --dim-text: var(--on-accent);
+  --dim-text-3: var(--on-accent);
+  --chrome: var(--on-accent);
+  --chrome-hot: var(--on-accent);
+  --on-chrome: var(--accent);
+  --danger: var(--on-accent);
+  --tile: color-mix(in srgb, var(--on-accent) 14%, transparent);
+  color: var(--on-accent);
+}
+/* The fill jumps instead of sliding: the row's text turns to the colour that reads on it at once. */
+html[data-style="matrix"][data-theme] .highlight.slide {
+  transition: none;
+}
+/* In the bar the picked row lies over one highlight that carries the fill (App.svelte); a small button has no margin to give. */
+html[data-style="matrix"][data-theme] :is(.highlight, [data-pick="true"]:not(.item, button)) {
+  --lift: var(--accent);
+  --lift-keyed: var(--accent);
+  box-shadow: none;
+  background-image:
+    radial-gradient(circle, var(--menu) 1.4px, transparent 1.8px), radial-gradient(circle, var(--menu) 0.9px, transparent 1.3px);
+  background-position:
+    right 0 center,
+    right 4px center;
+  background-size: 4px 4px;
+  background-repeat: repeat-y;
+}
+/* Titles are the accent's: with no metal, it is the one coloured thing that is always there. */
+html[data-style="matrix"] .dots {
+  color: var(--accent);
+}
+/* Groups are frames of dots. */
+html[data-style="matrix"] main .group {
+  border-style: dotted;
+  border-color: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+html[data-style="matrix"] main .group .item + .item {
+  border-top-style: dotted;
+}

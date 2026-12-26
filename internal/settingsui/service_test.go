@@ -834,6 +834,15 @@ func TestAnAccentMayBeAnyColourAndTheBarEdgeIsSaved(t *testing.T) {
 	if msg := h.svc.SetBarBorder(false); msg != "" || h.svc.Look().BarBorder {
 		t.Fatalf("SetBarBorder: %q", msg)
 	}
+	if h.svc.Look().Style != "classic" {
+		t.Fatalf("a fresh install has the style %q", h.svc.Look().Style)
+	}
+	if msg := h.svc.SetStyle("matrix"); msg != "" || h.svc.Look().Style != "matrix" {
+		t.Fatalf("SetStyle: %q", msg)
+	}
+	if msg := h.svc.SetStyle("neon"); msg == "" || h.svc.Look().Style != "matrix" {
+		t.Fatalf("an unknown style was accepted: %q", msg)
+	}
 	if !h.svc.Look().Liquid {
 		t.Fatal("a fresh install has the liquid light on")
 	}

@@ -14,6 +14,7 @@ type settingsPage struct {
 
 var settingsPages = []settingsPage{
 	{"cmd:settings:general", "Omni Settings", "general"},
+	{"cmd:settings:look", "Omni Settings: Look", "look"},
 	{"cmd:settings:quicklinks", "Omni Settings: Quicklinks", "quicklinks"},
 	{"cmd:settings:snippets", "Omni Settings: Snippets", "snippets"},
 	{"cmd:settings:search", "Omni Settings: File search", "search"},

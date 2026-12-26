@@ -2,29 +2,49 @@
   import { onMount } from "svelte";
   import { Service as Timer } from "../bindings/omni/internal/timer";
   import type { State } from "../bindings/omni/internal/timer";
+  import Corona from "./lib/Corona.svelte";
+  import FlipClock from "./lib/FlipClock.svelte";
+  import ProgressBar from "./lib/ProgressBar.svelte";
   import { clock } from "./lib/format";
   import { glass } from "./lib/glass";
+  import { look } from "./lib/look.svelte";
+  import Tank from "./lib/Tank.svelte";
 
   const POLL_MS = 250;
 
   let state = $state<State | null>(null);
 
   const progress = $derived(state && state.Total > 0 ? 1 - state.Remaining / state.Total : 0);
+  // Where the moon is now, to the millisecond: the state is read four times a second, and time goes on in between.
+  let readAt = 0;
+  const moon = () => {
+    if (!state || state.Finished || state.Total <= 0) return state?.Finished ? 1 : 0;
+    const left = state.LeftMS - (state.Running ? performance.now() - readAt : 0);
+    return Math.min(1, Math.max(0, 1 - left / (state.Total * 1000)));
+  };
+  const eclipse = $derived(look.style === "eclipse");
+  const loud = $derived(look.style === "loud");
   const heading = $derived.by(() => {
     if (!state) return "";
     if (state.Finished) return state.Phase === "countdown" ? "Time’s up" : state.Next ? "Done" : "All done";
     return clock(state.Remaining);
   });
+  // The clock ends on a word of its own, and gets smaller when it has an hour to show.
+  const face = $derived(state?.Finished ? "DONE" : clock(state?.Remaining ?? 0));
   const caption = $derived.by(() => {
     if (!state) return "";
+    if (state.Finished) return state.Next ? state.Label : `${heading} · ${state.Label}`; // the clock says DONE already
     const round = state.Rounds > 0 && state.Phase === "focus" ? ` · ${state.Round} of ${state.Rounds}` : "";
+    if (state.Paused && eclipse) return "Paused"; // the sun takes the room of the rest
     const where = state.Paused ? "Paused · " : "";
     return `${where}${state.Label}${round}`;
   });
 
   async function refresh() {
     try {
-      state = await Timer.State();
+      const next = await Timer.State();
+      readAt = performance.now();
+      state = next;
     } catch {
       // the program is closing the window; the next look finds nothing to show
     }
@@ -38,13 +58,14 @@
 </script>
 
 {#if state?.Active}
-  <div class="timer" use:glass={26} class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
+  <div class="timer" use:glass class:eclipse class:loud class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
+    {#if eclipse}<span class="sun" aria-hidden="true"><Corona width={116} height={116} radius={58} reach={44} {moon} running={!state.Paused} /></span>{/if}
     <div class="top">
-      <span class="time" aria-live="off">{heading}</span>
+      <span class="time" style:--h="{face.length > 5 ? (eclipse ? 34 : 35) : 44}px">{#if loud}<Tank text={face} left={state.Finished ? 1 : 1 - progress} still={!state.Running} />{:else}<FlipClock text={face} />{/if}</span>
       <div class="buttons">
         {#if state.Finished}
           {#if state.Next}
-            <button type="button" class="next" onclick={() => Timer.Skip()}>Start {state.Next.toLowerCase()}</button>
+            <button type="button" class="next" title="Start {state.Next.toLowerCase()}" onclick={() => Timer.Skip()}>Next</button>
           {/if}
         {:else}
           <button type="button" onclick={() => (state?.Paused ? Timer.Resume() : Timer.Pause())} aria-label={state.Paused ? "Resume" : "Pause"} title={state.Paused ? "Resume" : "Pause"}>
@@ -66,9 +87,7 @@
       </div>
     </div>
     <div class="caption">{caption}</div>
-    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progress * 100)} aria-label="Progress">
-      <div class="fill" style:width="{(state.Finished ? 1 : progress) * 100}%"></div>
-    </div>
+    {#if !eclipse && !loud}<div><ProgressBar percent={Math.round((state.Finished ? 1 : progress) * 1000) / 10} label="Progress" /></div>{/if}
   </div>
 {/if}
 
@@ -81,7 +100,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    border-radius: 26px;
+    border-radius: var(--r-card);
     background: var(--glass);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) var(--card-rim), transparent),
@@ -96,20 +115,68 @@
     justify-content: space-between;
     gap: 8px;
   }
-  .time {
-    font: 600 27px/1 var(--display);
-    letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
+  /* Eclipse: a sun half out of sight at the left, the moon crossing it as the time goes; the clock and the buttons beside it. */
+  .eclipse {
+    display: grid;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    gap: 2px 6px;
+    padding: 6px 12px 6px 92px;
+    overflow: hidden;
+  }
+  .eclipse .top {
+    display: contents;
+  }
+  .eclipse .time {
+    grid-column: 1 / -1;
+  }
+  .eclipse .caption {
+    order: 1;
+  }
+  .eclipse .buttons {
+    order: 2;
+  }
+  .sun {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+  }
+  /* Loud: the digits are the window. */
+  .loud {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+    align-items: center;
+    gap: 3px 6px;
+    padding: 6px 14px 4px;
+  }
+  .loud .top {
+    display: contents;
+  }
+  .loud .time {
+    --wide: calc(100vw - 28px);
+    grid-column: 1 / -1;
+  }
+  .loud .caption {
+    order: 1;
+  }
+  .loud .buttons {
+    order: 2;
+  }
+  .loud button {
+    height: 26px;
   }
   .paused .time {
-    color: var(--text-2);
+    opacity: 0.55;
   }
   .caption {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text-2);
-    font: 500 12px/1.2 var(--sans);
+    font: 540 var(--t-s)/1.2 var(--sans);
   }
   .buttons {
     display: flex;
@@ -124,11 +191,11 @@
     height: 30px;
     padding: 0;
     border: 0;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: transparent;
     color: var(--text-2);
     cursor: pointer;
-    transition: background-color 0.12s, color 0.12s;
+    transition: background-color var(--fast), color var(--fast);
     --wails-draggable: no-drag;
   }
   button:hover {
@@ -147,26 +214,14 @@
     white-space: nowrap;
     background: var(--chrome);
     color: var(--on-chrome);
-    font: 600 12px/1 var(--sans);
+    font: 620 var(--t-s)/1 var(--sans);
   }
   .next:hover {
     background: var(--chrome-hot);
     color: var(--on-chrome);
   }
-  .track {
-    height: 4px;
-    border-radius: 2px;
-    background: var(--tile);
-    overflow: hidden;
-  }
-  .fill {
-    height: 100%;
-    border-radius: 2px;
-    background: var(--chrome);
-    transition: width 0.4s linear; /* a real width keeps the rounded end sharp; a stretched (scaleX) element smears it */
-  }
   /* A finished period pulses its edge until it is dismissed; reduced motion holds it still (theme.css). */
-  .finished {
+  .finished:not(.eclipse, .loud) {
     animation: pulse 1.4s ease-in-out infinite;
   }
   @keyframes pulse {

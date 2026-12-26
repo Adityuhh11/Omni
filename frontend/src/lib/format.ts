@@ -33,13 +33,15 @@ export function files(count: number): string {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+/** The time of day as the system writes it ("14:10", "2:10 PM"), the same in every window. */
+export const time = (at: Date | number): string => new Date(at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+
 /** When a note was changed, as a person says it: the time today, "Yesterday", the weekday this week, else the date. */
 export function when(ms: number, now: Date = new Date()): string {
   const then = new Date(ms);
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((midnight(now) - midnight(then)) / 86_400_000);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  if (days <= 0) return `${pad(then.getHours())}:${pad(then.getMinutes())}`;
+  if (days <= 0) return time(then);
   if (days === 1) return "Yesterday";
   if (days < 7) return DAYS[then.getDay()];
   const date = `${then.getDate()} ${MONTHS[then.getMonth()]}`;

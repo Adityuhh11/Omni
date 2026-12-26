@@ -22,7 +22,11 @@
   import Fades from "./lib/Fades.svelte";
   import Loader from "./lib/Loader.svelte";
   import { nextMetal, ringsFor } from "./lib/palettes";
-  import { currentLook, onLook } from "./lib/theme";
+  import { look } from "./lib/look.svelte";
+  import Horizon from "./lib/Horizon.svelte";
+  import RippleField from "./lib/RippleField.svelte";
+  import { caretAt } from "./lib/textWidth";
+  import { currentLook, hasRing, onLook } from "./lib/theme";
   import ResultRow from "./lib/ResultRow.svelte";
   import { actionsFor, available, type Way } from "./lib/actions";
   import { filePathOf, flatten, keyOf, openLine, pathOf, pinIdOf, step, tagIdOf, timeOf, type Item } from "./lib/flatten";
@@ -51,7 +55,7 @@
   let theme = $state(currentLook().Theme);
   let liquid = $state(currentLook().Liquid); // Settings: the slow light in Glass
   const lit = $derived(theme === "glass" && liquid); // nothing of it is drawn, or animated, otherwise
-  let ring = $state(currentLook().Ring); // the metal ring, or a plain edge
+  let ring = $state(hasRing(currentLook())); // the metal ring, or a plain edge
   let metal = $state(0); // which of the theme's rings the bar wears; changes whenever the panel closes
   const rings = $derived(ringsFor(theme));
   // Glass has no metal: its edge is a hairline in the bar's accent. The other themes wear the ring unless it is turned off.
@@ -77,7 +81,7 @@
   let keyingTimer: ReturnType<typeof setTimeout> | undefined;
   const KEYING_MS = 900;
   let instant = 0;
-  let input: HTMLInputElement;
+  let input = $state() as HTMLInputElement;
   let content: HTMLElement;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let token = 0;
@@ -139,7 +143,7 @@
   // shadow margins. The card animates to its new height in CSS; the window jumps to the larger of the
   // old and new height at once (so nothing is clipped mid-motion) and shrinks after the motion.
   let contentHeight = $state(0);
-  const cardHeight = $derived(contentHeight > 0 ? Math.ceil(contentHeight + RING * 2) : BAR_HEIGHT + RING * 2);
+  const cardHeight = $derived(contentHeight > 0 ? Math.ceil(contentHeight + look.ring * 2) : BAR_HEIGHT + RING * 2);
   const windowHeight = $derived(cardHeight + MARGIN_TOP + MARGIN_BOTTOM);
   let appliedHeight = 0;
   let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -706,7 +710,7 @@
     showUnexpectedIn((message) => (problem = message)); // inside the card, cleared by the next key, or by itself after a few seconds (Fades)
     const stopTheme = onLook((look) => {
       if (look.Theme !== theme) (theme = look.Theme), (metal = 0);
-      ring = look.Ring;
+      ring = hasRing(look);
       liquid = look.Liquid;
     });
     takeFocus();
@@ -740,27 +744,31 @@
 
 <Fades bind:text={problem} />
 <main bind:this={row} style:--row-w="{showQuick ? Math.max(0, windowWidth - SIDE * 2) : cardWidth}px" style:--row-h="{cardHeight}px" role="presentation" onpointermove={shine}>
-  <div class="card" class:ringed class:typing class:alone={!showQuick} style:max-width={showQuick ? null : `${BAR_WIDTH}px`} style:height="{cardHeight}px" use:glass={theme === "glass" ? 27 : 30} bind:this={card} bind:clientWidth={cardWidth}>
+  <div class="card" class:ringed class:typing class:alone={!showQuick} style:max-width={showQuick ? null : `${BAR_WIDTH}px`} style:height="{cardHeight}px" use:glass bind:this={card} bind:clientWidth={cardWidth}>
     {#if ringed}<LiquidRing speed={typing || pending ? 1.5 : 0.6} running={active} metal={rings[metal] ?? rings[0]} />{/if}
     <div class="surface">
       {#if lit}{@render light()}{/if}
       <div class="content" class:acting={target || picker} class:shut bind:this={content}>
         <header class="bar">
+          {#if look.style === "eclipse"}<Horizon end={caretAt(input, query)} busy={pending} open={showPanel} />{/if}
           <span class="glass"><SearchGlyph size={22} busy={pending} /></span>
-          <input
-            bind:this={input}
-            bind:value={query}
-            oninput={onInput}
-            type="text"
-            placeholder={searchWhat}
-            spellcheck="false"
-            autocomplete="off"
-            role="combobox"
-            aria-label={searchWhat}
-            aria-expanded={showPanel}
-            aria-controls="results"
-            aria-activedescendant={current ? optionId(selected) : undefined}
-          />
+          <span class="typing">
+            <input
+              bind:this={input}
+              bind:value={query}
+              oninput={onInput}
+              type="text"
+              placeholder={searchWhat}
+              spellcheck="false"
+              autocomplete="off"
+              role="combobox"
+              aria-label={searchWhat}
+              aria-expanded={showPanel}
+              aria-controls="results"
+              aria-activedescendant={current ? optionId(selected) : undefined}
+            />
+            {#if look.style === "matrix"}<RippleField {input} text={query} busy={pending} running={active} />{/if}
+          </span>
           {#if waiting}
             <span class="status" transition:fade={{ duration: 160 }}><Loader text={waiting} /></span>
           {:else if chip}
@@ -859,7 +867,7 @@
     box-shadow: var(--shadow);
     /* Height is animated on purpose: one small element, its content is absolutely positioned inside,
        and it only runs for 240 ms when results appear or go. */
-    transition: height 240ms var(--ease);
+    transition: height var(--base) var(--ease);
   }
   .card.alone {
     margin-inline: auto;
@@ -892,7 +900,7 @@
     opacity: 0;
   }
   .content:not(.shut) {
-    animation: rise 200ms var(--ease) backwards;
+    animation: rise var(--base) var(--ease) backwards;
   }
   @keyframes rise {
     from {
@@ -905,11 +913,12 @@
     min-height: 270px;
   }
   .bar {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 14px;
     box-sizing: border-box;
-    height: 60px;
+    height: calc(var(--bar-h, 60px) + 2 * (2.5px - var(--ring))); /* a look without the ring gives its room to the bar: what lies at its foot is at the card's edge */
     /* The display font sits its letters high in the line, so the content is eased down to look centred. */
     padding: 3px 24px 0 24px;
     /* The bar is moved by holding it anywhere but the text field; the panel remembers where it was left. */
@@ -920,7 +929,7 @@
     cursor: grab;
     display: grid;
     color: var(--text-3);
-    transition: color 200ms var(--ease);
+    transition: color var(--base) var(--ease);
   }
   .bar:focus-within .glass {
     color: var(--chrome);
@@ -928,9 +937,14 @@
   :global(html[data-theme="glass"]) .bar:focus-within .glass {
     color: var(--chrome);
   }
-  input {
+  .typing {
+    position: relative;
     flex: 1;
     min-width: 0;
+    height: 100%;
+  }
+  input {
+    width: 100%;
     height: 100%;
     padding: 0;
     border: 0;
@@ -938,7 +952,7 @@
     background: transparent;
     --wails-draggable: no-drag;
     color: var(--text);
-    font: 400 19px/1 var(--display);
+    font: 450 var(--t-2xl)/1 var(--display);
     letter-spacing: -0.01em;
   }
   input::placeholder {
@@ -950,10 +964,10 @@
   }
   .scope {
     padding: 3px 11px;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: var(--tile);
     color: var(--text-2);
-    font: 500 11.5px var(--mono);
+    font: 540 var(--t-s) var(--mono);
   }
   .panel {
     border-top: 1px solid var(--line);
@@ -962,7 +976,7 @@
     margin: 0;
     padding: 12px 26px 4px;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
   }
   .note.problem {
     color: var(--danger);
@@ -971,7 +985,7 @@
     max-height: 440px;
     overflow-y: auto;
     padding: 8px 0;
-    animation: unfold 240ms var(--ease) backwards; /* when the list appears, not on every keystroke */
+    animation: unfold var(--base) var(--ease) backwards; /* when the list appears, not on every keystroke */
   }
   @keyframes unfold {
     from {
@@ -994,8 +1008,8 @@
   }
   .results :global(.item) {
     transition:
-      background-color 200ms var(--ease),
-      box-shadow 240ms var(--ease);
+      background-color var(--base) var(--ease),
+      box-shadow var(--base) var(--ease);
   }
   .results :global(.item .name),
   .results :global(.item .kind),
@@ -1007,8 +1021,8 @@
   .results :global(.item .pin),
   .results :global(.item .tile) {
     transition:
-      color 200ms var(--ease),
-      opacity 200ms var(--ease);
+      color var(--base) var(--ease),
+      opacity var(--base) var(--ease);
   }
   /* While a search is in flight the list shows the answer to an older query, a little fainter. While the arrow keys move the
      selection (and for a moment after) the selected row is a lit pane of glass and the rest fade back. */
@@ -1050,20 +1064,20 @@
     position: absolute;
     top: 0;
     left: 0;
-    border-radius: 16px;
+    border-radius: var(--r-l);
     background: var(--lift);
     box-shadow: inset 0 1px 0 color-mix(in srgb, var(--ink) 5%, transparent);
     pointer-events: none;
     transition:
-      background-color 200ms var(--ease),
-      box-shadow 240ms var(--ease);
+      background-color var(--base) var(--ease),
+      box-shadow var(--base) var(--ease);
   }
   .highlight.slide {
     transition:
-      transform 220ms var(--spring),
-      height 220ms var(--spring),
-      background-color 200ms var(--ease),
-      box-shadow 240ms var(--ease);
+      transform var(--base) var(--spring),
+      height var(--base) var(--spring),
+      background-color var(--base) var(--ease),
+      box-shadow var(--base) var(--ease);
   }
   .results.keying .highlight {
     background-color: var(--lift-keyed);
@@ -1079,7 +1093,7 @@
     transition-duration: 60ms;
   }
   .results :global(.item .tile) {
-    transition: transform 280ms var(--spring);
+    transition: transform var(--slow) var(--spring);
   }
   .results :global(.item:active .tile) {
     transform: scale(0.9);
@@ -1087,7 +1101,7 @@
   }
   /* A list that has just appeared: its first rows come in 25 ms apart (only then, never on a keystroke). */
   .results:global(.settling) > :global(*:not(.highlight)) {
-    animation: rowin 240ms var(--ease) backwards;
+    animation: rowin var(--base) var(--ease) backwards;
   }
   .results:global(.settling) > :global(:nth-child(3)) {
     animation-delay: 25ms;
@@ -1120,7 +1134,7 @@
   .section {
     margin: 4px 24px 2px;
     color: var(--text-3);
-    font: 500 10.5px var(--mono);
+    font: 540 var(--t-xs) var(--mono);
     letter-spacing: 0.06em;
     text-transform: uppercase;
   }
@@ -1132,7 +1146,7 @@
   }
   .results::-webkit-scrollbar-thumb {
     border: 3px solid transparent;
-    border-radius: 999px;
+    border-radius: var(--r-pill);
     background: color-mix(in srgb, var(--ink) 14%, transparent) padding-box;
   }
   /* Glass: no metal and no bevel, and a slimmer bar. The plate reaches the card's edge, which is a hairline in the accent (or nothing,
@@ -1154,14 +1168,15 @@
     top: var(--ring); /* the card is still as tall as a ringed one: keep the bar in its middle */
   }
   :global(html[data-theme="glass"]) .bar {
-    height: 50px;
+    --bar-h: 50px;
+    --words-at: 54px;
     gap: 12px;
     padding: 0 20px;
   }
   :global(html[data-theme="glass"]) input {
     caret-color: var(--chrome);
-    font-size: 16.5px;
-    font-weight: 400;
+    font-size: var(--t-xl);
+    font-weight: 450;
   }
   :global(html[data-theme="glass"]) .surface::after {
     box-shadow: none;
@@ -1363,7 +1378,7 @@
   :global(html[data-theme="glass"]) .tile {
     position: relative;
     isolation: isolate;
-    border-radius: 50%;
+    border-radius: var(--r-round);
     background: var(--glass);
     box-shadow:
       0 18px 40px -14px rgba(0, 0, 0, 0.5),
@@ -1417,7 +1432,7 @@
     );
     transition:
       box-shadow 900ms var(--ease),
-      background-color 360ms var(--ease);
+      background-color var(--slow) var(--ease);
   }
   :global(html[data-theme="glass"]:not([data-bar-border="false"])) .tile::after {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chrome) 22%, transparent);
@@ -1446,7 +1461,7 @@
   :global(html[data-theme="glass"]) .tile img {
     position: relative;
     z-index: 1;
-    transition: transform 220ms var(--ease);
+    transition: transform var(--base) var(--ease);
   }
   :global(html[data-theme="glass"]) .tile:active img {
     transform: scale(0.92);
@@ -1461,8 +1476,8 @@
   /* Rows hovered in Glass light up through the same liquid easing. */
   :global(html[data-theme="glass"]) .results :global(.item) {
     transition:
-      background-color 360ms var(--ease),
-      box-shadow 360ms var(--ease);
+      background-color var(--slow) var(--ease),
+      box-shadow var(--slow) var(--ease);
   }
   /* Quick open: a small rounded tile per app beside the bar, the icon and nothing else (the name is its tooltip). */
   .quick {
@@ -1478,7 +1493,7 @@
     height: var(--tile-size, 50px);
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: var(--r-round);
     background: var(--plate);
     box-shadow:
       0 6px 14px -6px rgba(0, 0, 0, 0.55),
@@ -1486,8 +1501,8 @@
     cursor: pointer;
     --wails-draggable: no-drag;
     transition:
-      transform 220ms var(--ease),
-      box-shadow 220ms var(--ease);
+      transform var(--base) var(--ease),
+      box-shadow var(--base) var(--ease);
   }
   .tile:hover,
   .tile.picked {

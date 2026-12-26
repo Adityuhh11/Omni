@@ -16,9 +16,9 @@ func TestTheRealMicrophoneRecordsAtSixteenKilohertz(t *testing.T) {
 	defer m.Close()
 	t.Logf("set up in %v", time.Since(t0))
 	for i := range 3 { // the second and third recordings show the Reset between them works
-		var levels int
+		var packets int
 		t0 = time.Now()
-		r, err := m.Start(func(float32) { levels++ })
+		r, err := m.Start(func([]float32) { packets++ })
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -35,8 +35,8 @@ func TestTheRealMicrophoneRecordsAtSixteenKilohertz(t *testing.T) {
 		if got := len(pcm); got < SampleRate*8/10 || got > SampleRate*12/10 {
 			t.Errorf("recorded %d samples in a second, want about %d", got, SampleRate)
 		}
-		if levels == 0 {
-			t.Error("the level callback never ran")
+		if packets == 0 {
+			t.Error("the audio callback never ran")
 		}
 	}
 }

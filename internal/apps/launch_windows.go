@@ -96,6 +96,15 @@ func Path(app App) (string, bool) {
 	return file, file != ""
 }
 
+// Program is what the running app calls itself ("chrome.exe" on Windows, "Discord" on a Mac), as internal/focus reads it. An entry that does not name its
+// file (a Store app) gets its own name, which is the program's for most (Discord, Spotify).
+func Program(app App) string {
+	if file, ok := Path(app); ok {
+		return filepath.Base(file)
+	}
+	return app.Name
+}
+
 // RunAsAdministrator starts the app elevated; Windows asks the user to confirm.
 func RunAsAdministrator(app App) error {
 	file, ok := Path(app)

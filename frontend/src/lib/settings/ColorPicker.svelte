@@ -122,12 +122,12 @@
     width: 232px;
     padding: 12px;
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--r-l);
     background: var(--glass-raised);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
-    animation: pop 120ms var(--ease) backwards;
+    animation: pop var(--fast) var(--ease) backwards;
   }
   .picker.above {
     top: auto;
@@ -149,7 +149,7 @@
   .field {
     position: relative;
     height: 132px;
-    border-radius: 9px;
+    border-radius: var(--r-s);
     background:
       linear-gradient(to top, #000, transparent),
       linear-gradient(to right, #fff, hsl(calc(var(--hue) * 1deg) 100% 50%));
@@ -174,7 +174,7 @@
     width: 100%;
     height: 12px;
     margin: 0;
-    border-radius: 6px;
+    border-radius: var(--r-xs);
     background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
     appearance: none;
     cursor: pointer;
@@ -215,8 +215,8 @@
     min-width: 0;
     height: 30px;
     padding: 0 9px;
-    border-radius: 8px;
-    font: 500 12.5px/1 var(--mono);
+    border-radius: var(--r-s);
+    font: 540 var(--t-m)/1 var(--mono);
     text-transform: lowercase;
   }
   .done {
@@ -224,10 +224,10 @@
     height: 30px;
     padding: 0 12px;
     border: 0;
-    border-radius: 8px;
+    border-radius: var(--r-s);
     background: var(--chrome);
     color: var(--on-chrome);
-    font: 600 12.5px/1 var(--sans);
+    font: 620 var(--t-m)/1 var(--sans);
     cursor: pointer;
   }
   .done:hover {

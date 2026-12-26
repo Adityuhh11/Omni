@@ -41,12 +41,26 @@ const RINGS: Record<string, readonly Metal[]> = {
     { name: "rose gold", back: "#b0705e", tint: "#ffe0d4" },
     { name: "ember", back: "#b8321f", tint: "#ffd6a8" },
   ],
+  sand: [
+    { name: "dune", back: "#b07a3c", tint: "#ffe6bd" },
+    { name: "spice", back: "#c2571f", tint: "#ffd29a" },
+    { name: "dust", back: "#8f7a5e", tint: "#fff1d8" },
+    { name: "copper", back: "#a8582f", tint: "#ffdcc0" },
+    { name: "twilight", back: "#b07a3c", tint: "#8fa6d8" },
+  ],
   cream: [
     { name: "espresso", back: "#6b4a2f", tint: "#e9cfae" },
     { name: "terracotta", back: "#b5603a", tint: "#ffd9bd" },
     { name: "olive", back: "#7d7a2e", tint: "#f2f0b5" },
     { name: "ink", back: "#3d4a63", tint: "#cfd9ee" },
     { name: "brass", back: "#a07a2a", tint: "#f6e2a0" },
+  ],
+  yellow: [
+    { name: "ink", back: "#1f1b00", tint: "#fff3a6" },
+    { name: "tape", back: "#5c4e00", tint: "#fff7c2" },
+    { name: "tomato", back: "#b3261e", tint: "#ffd9a0" },
+    { name: "cobalt", back: "#1f3fae", tint: "#dfe6ff" },
+    { name: "grape", back: "#5b2a86", tint: "#f0dcff" },
   ],
   blush: [
     { name: "rose", back: "#c2556f", tint: "#ffd3de" },

@@ -35,8 +35,15 @@ function off() {
   document.documentElement.dataset.glass = "off";
 }
 
-/** A Svelte action: the glass follows the element's box, rounded by radius CSS pixels. */
-export function glass(node: HTMLElement, radius: number) {
+/** The corner an element is drawn with, in CSS pixels. */
+function cornerOf(node: HTMLElement, box: DOMRect): number {
+  const corner = getComputedStyle(node).borderTopLeftRadius;
+  const most = Math.min(box.width, box.height) / 2;
+  return corner.endsWith("%") ? (most * parseFloat(corner)) / 50 : Math.min(most, parseFloat(corner));
+}
+
+/** A Svelte action: the glass follows the element's box, rounded as the element is. */
+export function glass(node: HTMLElement) {
   let last = ""; // what the window was last told; "none" for no glass
   let frame = 0;
   const send = () => {
@@ -51,8 +58,8 @@ export function glass(node: HTMLElement, radius: number) {
     const box = node.getBoundingClientRect();
     const beside = [...panes].map((pane) => ({ pane, box: pane.getBoundingClientRect() }));
     const shapes = [
-      { X: box.left, Y: box.top, W: box.width, H: box.height, R: radius },
-      ...beside.map(({ box }) => ({ X: box.left, Y: box.top, W: box.width, H: box.height, R: Math.min(box.width, box.height) / 2 })),
+      { X: box.left, Y: box.top, W: box.width, H: box.height, R: cornerOf(node, box) },
+      ...beside.map(({ pane, box }) => ({ X: box.left, Y: box.top, W: box.width, H: box.height, R: cornerOf(pane, box) })),
     ];
     const dark = getComputedStyle(document.documentElement).colorScheme !== "light";
     const key = `${shapes.map((r) => `${r.X} ${r.Y} ${r.W} ${r.H} ${r.R}`).join(" ")} ${dark}`;
@@ -76,9 +83,9 @@ export function glass(node: HTMLElement, radius: number) {
   resend.add(soon);
   const observer = new ResizeObserver(soon);
   observer.observe(node);
-  // The glass comes and goes with the Glass theme.
+  // The glass comes and goes with the Glass theme, and its corners are the style's.
   const themeChanges = new MutationObserver(soon);
-  themeChanges.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  themeChanges.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-style"] });
   addEventListener("resize", soon);
   // Energy saver and the transparency setting change while the window is hidden: ask again whenever it is shown.
   const shown = () => {
@@ -94,10 +101,6 @@ export function glass(node: HTMLElement, radius: number) {
   reduced.addEventListener("change", changed);
   soon();
   return {
-    update(next: number) {
-      radius = next;
-      soon();
-    },
     destroy() {
       resend.delete(soon);
       observer.disconnect();

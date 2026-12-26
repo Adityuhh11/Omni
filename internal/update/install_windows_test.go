@@ -155,11 +155,15 @@ func TestAnUpdateReplacesTheProgramAndKeepsTheOldOneAside(t *testing.T) {
 func TestADownloadReportsItsBytesInOrderAndEndsAtTheFullSize(t *testing.T) {
 	body := releaseZip(t)
 	r := newRig(t, body)
+	first := make(chan struct{}) // closed once a part has been reported: sent without a pause, all of them can arrive as one
 	r.handle = func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Length", "")
 		for i := 0; i < len(body); i += 40 {
 			w.Write(body[i:min(i+40, len(body))])
 			w.(http.Flusher).Flush()
+			if i == 0 {
+				<-first
+			}
 		}
 	}
 	if err := os.MkdirAll(r.work, 0o755); err != nil {
@@ -167,7 +171,13 @@ func TestADownloadReportsItsBytesInOrderAndEndsAtTheFullSize(t *testing.T) {
 	}
 	var seen []int64
 	var total int64
-	if _, err := r.inst.download(context.Background(), r.asset, r.work, func(done, tot int64) { seen = append(seen, done); total = tot }); err != nil {
+	if _, err := r.inst.download(context.Background(), r.asset, r.work, func(done, tot int64) {
+		if len(seen) == 0 {
+			close(first)
+		}
+		seen = append(seen, done)
+		total = tot
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if len(seen) < 2 || !slices.IsSorted(seen) || seen[len(seen)-1] != int64(len(body)) || total != int64(len(body)) {

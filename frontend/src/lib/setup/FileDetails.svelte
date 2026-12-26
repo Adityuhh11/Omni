@@ -45,7 +45,7 @@
   .eg {
     margin: 0;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.5;
   }
   .costs {
@@ -55,12 +55,12 @@
     margin: 0;
     padding-left: 16px;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.5;
   }
   .where {
     overflow-wrap: anywhere;
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   .costs .btn {
     margin-left: 2px;

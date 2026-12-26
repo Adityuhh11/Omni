@@ -255,7 +255,7 @@
     margin-left: 6px;
     overflow: hidden;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--t-s);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -267,7 +267,7 @@
     padding: 5px 14px;
     border-top: 1px solid var(--line);
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
     font-variant-numeric: tabular-nums;
   }
   .pad {

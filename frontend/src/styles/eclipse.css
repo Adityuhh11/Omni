@@ -1,0 +1,134 @@
+/* The Eclipse style: every window is a dark body and the accent is the light behind it. The sun itself is never shown, only its edge: over the top of
+   a card (where it stands says the time of day, lib/sun.ts), on the horizon under what is typed (lib/Horizon.svelte), at the foot of the
+   voice's pill (lib/FirstLight.svelte) and behind the timer's moon (Timer.svelte, TimerSet.svelte). Titles are thin capitals set wide. Light never lies over words
+   strongly enough to be read through: it comes from below them or beyond them. It sets no colours of its own. */
+html[data-style="eclipse"][data-theme] {
+  --ring: 0px;
+  --bar-edge: 9%;
+  --bar-rim: 9%;
+  --well-edge: 12%;
+  --card-rim: 0%;
+  --card-edge: 9%;
+  --leaf: transparent;
+  --leaf-ink: var(--text);
+  --hinge: transparent;
+  --colon: 0.24;
+  /* The bar stands before its own light. The reach stays inside the window's margins (see --shadow in theme.css). */
+  --shadow: 0 3px 15px -2px color-mix(in srgb, var(--accent) 24%, transparent), 0 12px 34px -8px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+/* Dawn over the top edge of the search bar's box and of every card that has no sun of its own: it is in the plate, behind whatever stands on it. */
+html[data-style="eclipse"] :is(.surface > .content, [data-surface="card"] .card:not(:has(.planet, .corona)))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, transparent calc(var(--sun, 50%) - 34%), var(--accent) var(--sun, 50%), transparent calc(var(--sun, 50%) + 34%)) 0 0 / 100% 1.5px
+      no-repeat,
+    radial-gradient(
+        190px 46px at var(--sun, 50%) 0,
+        color-mix(in srgb, var(--accent) 44.0%, transparent) 0%,
+        color-mix(in srgb, var(--accent) 41.1%, transparent) 15%,
+        color-mix(in srgb, var(--accent) 33.2%, transparent) 30%,
+        color-mix(in srgb, var(--accent) 22.3%, transparent) 45%,
+        color-mix(in srgb, var(--accent) 11.5%, transparent) 60%,
+        color-mix(in srgb, var(--accent) 3.7%, transparent) 75%,
+        color-mix(in srgb, var(--accent) 0.5%, transparent) 88%,
+        color-mix(in srgb, var(--accent) 0%, transparent) 100%
+      ),
+    radial-gradient(
+        70% 170px at var(--sun, 50%) 0,
+        color-mix(in srgb, var(--accent) 24.0%, transparent) 0%,
+        color-mix(in srgb, var(--accent) 22.4%, transparent) 15%,
+        color-mix(in srgb, var(--accent) 18.1%, transparent) 30%,
+        color-mix(in srgb, var(--accent) 12.2%, transparent) 45%,
+        color-mix(in srgb, var(--accent) 6.3%, transparent) 60%,
+        color-mix(in srgb, var(--accent) 2.0%, transparent) 75%,
+        color-mix(in srgb, var(--accent) 0.3%, transparent) 88%,
+        color-mix(in srgb, var(--accent) 0%, transparent) 100%
+      );
+  pointer-events: none;
+  animation: sunrise 1.1s var(--ease) backwards;
+}
+@keyframes sunrise {
+  from {
+    opacity: 0;
+  }
+}
+/* In the search bar it is a little weaker: the bar is so low that all of it stands in the light. */
+html[data-style="eclipse"] .surface > .content {
+  border-radius: calc(var(--radius) - var(--ring));
+}
+html[data-style="eclipse"] .surface > .content::before {
+  opacity: 0.72;
+}
+/* Titles. */
+html[data-style="eclipse"][data-surface="card"] :is(h1, .hello, :is(.pane, .screen) h2) {
+  font-weight: 300;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+/* Thin dark strokes on a light plate look thinner than light ones on a dark plate. */
+html[data-style="eclipse"][data-surface="card"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) :is(h1, .hello, :is(.pane, .screen) h2) {
+  font-weight: 400;
+}
+/* One light to a window: what is picked is a quiet plate. A light of its own fights the one under the words and the icons beside it. */
+html[data-style="eclipse"][data-theme] :is(.highlight, .demo .item.selected, [data-pick="true"]:not(.item)) {
+  background: color-mix(in srgb, var(--ink) var(--pick, 7%), transparent);
+  box-shadow: none;
+}
+/* In a list of plates the picked one has to stand out from its neighbours. */
+html[data-style="eclipse"][data-theme] [data-pick="true"] {
+  --pick: 15%;
+  --text-3: var(--text-2);
+}
+/* A line of light with the sun at its head. */
+html[data-style="eclipse"][data-theme] .progress {
+  height: 2px;
+  overflow: visible;
+}
+html[data-style="eclipse"][data-theme] .progress .fill {
+  position: relative;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 20%, transparent), var(--accent));
+}
+html[data-style="eclipse"][data-theme] .progress .fill::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px 1px var(--accent);
+}
+/* The chat's box and a field with the keyboard have the light behind them. */
+html[data-style="eclipse"][data-theme] .composer .plate {
+  transition: box-shadow var(--slow) var(--ease);
+}
+html[data-style="eclipse"][data-theme] .composer:focus-within .plate {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+html[data-style="eclipse"][data-theme] .bubble {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+/* The calendar: today is a total eclipse, and the hour is where the sun stands. */
+html[data-style="eclipse"][data-theme] .day.today .date {
+  background: var(--menu);
+  box-shadow:
+    0 0 0 1.5px var(--accent);
+  color: var(--text);
+}
+html[data-style="eclipse"][data-theme] .now {
+  border: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+html[data-style="eclipse"][data-theme] .now::before {
+  top: -4px;
+  width: 9px;
+  height: 9px;
+  background: var(--accent);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--accent) 70%, transparent);
+}

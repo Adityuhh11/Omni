@@ -1,13 +1,18 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fade } from "svelte/transition";
   import { Events } from "@wailsio/runtime";
+  import FirstLight from "./lib/FirstLight.svelte";
   import { wordCount } from "./lib/dictation";
+  import { look } from "./lib/look.svelte";
+  import { heft } from "./lib/loud";
+  import Shout from "./lib/Shout.svelte";
   import { edgeFade, lift, ROWS, sweepDot, voiceDot } from "./lib/matrix";
   import { HALF, Wave } from "./lib/wave";
 
   // What internal/dictation's Service reports, as the "dictation:status" event carries it. The window is cloaked by Go
   // when there is nothing to show (cmd/omni/dictation.go), so this page only draws what the phase is.
-  type Status = { Phase: "idle" | "listening" | "transcribing" | "done" | "failed"; Level: number; Text: string; Message: string };
+  type Status = { Phase: "idle" | "listening" | "transcribing" | "done" | "failed"; Level: number; Words: { Text: string; Loud: number }[] | null; Heard: number; Text: string; Message: string };
 
   let phase = $state<Status["Phase"]>("idle");
   let message = $state("");
@@ -16,9 +21,26 @@
   const wave = new Wave();
   let heard = 0; // when the microphone was last heard from, so a silence that sends nothing still lets the wave settle
 
+  // Loud: the words so far, each as heavy as it was said when it came. Go tells the last of them; the rest are kept here, so the lines above
+  // do not move.
+  let said = $state<{ text: string; heft: number; loud: number; after: number }[]>([]);
+  function hear(words: { Text: string; Loud: number }[], heard: number) {
+    const first = heard - words.length;
+    if (first > said.length) return; // some were missed: they come with none
+    const fresh = said.length;
+    words.forEach((w, i) => {
+      const at = first + i;
+      const before = said.slice(0, at).map((x) => x.loud);
+      if (at >= said.length - 1) said[at] = { text: w.Text, loud: w.Loud, heft: heft(w.Loud, before), after: said[at]?.after ?? (at - fresh) * 110 }; // the last one may still be growing
+    });
+  }
+
   function show(st: Status) {
+    if (st.Words?.length) return hear(st.Words, st.Heard);
+    if (st.Phase === "listening" && phase !== "listening") said = [];
     if (st.Phase === "listening") {
-      if (phase === "listening") wave.hear(lift(st.Level));
+      loud = lift(st.Level);
+      if (phase === "listening") wave.hear(loud);
       heard = performance.now();
     }
     if (st.Phase === "done") words = wordCount(st.Text);
@@ -29,7 +51,11 @@
 
   onMount(() => Events.On("dictation:status", (e) => show(e.data as Status)));
 
-  const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : "matrix");
+  const shape = $derived(phase === "done" ? "done" : message ? "wide" : phase === "idle" ? "gone" : look.style === "eclipse" || look.style === "loud" ? look.style : "matrix");
+
+  // How loud the voice is now; a silence sends nothing.
+  let loud = 0;
+  const voice = () => (performance.now() - heard > 250 ? 0 : loud);
 
   // The matrix is drawn by hand, sixty times a second while it shows: every dot is always there, faint, and lights in the accent.
   // Listening, the middle row rests lit and the voice lights the columns from the middle, sent out to both ends as it fades;
@@ -83,8 +109,13 @@
 </script>
 
 <div class="stage">
-  <div class="pill {shape}" class:failed={phase === "failed"} role="status" aria-live="polite">
-    {#if shape === "matrix"}
+  <div class="pill {shape}" class:body={look.style === "eclipse"} class:shout={look.style === "loud"} class:failed={phase === "failed"} role="status" aria-live="polite">
+    {#if shape === "eclipse"}
+      <span class="dawn" out:fade={{ duration: reduced ? 0 : 260 }}><FirstLight {voice} writing={phase === "transcribing"} /></span>
+      <span class="live">{phase === "listening" ? "Listening" : "Writing it down"}</span>
+    {:else if shape === "loud"}
+      <Shout {voice} words={said} writing={phase === "transcribing"} />
+    {:else if shape === "matrix"}
       <canvas bind:this={canvas} style:width="{W}px" style:height="{H}px" aria-label={phase === "listening" ? "Listening" : "Writing it down"}></canvas>
     {:else if shape === "done"}
       <svg class="check" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
@@ -117,21 +148,36 @@
     box-sizing: border-box;
     padding: 0 14px 0 16px;
     overflow: hidden;
-    border-radius: 13px;
+    border-radius: var(--r-l);
     background: color-mix(in srgb, var(--plate) 94%, transparent);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
     color: var(--text);
     transition:
-      width 260ms var(--ease),
-      padding 260ms var(--ease),
-      opacity 160ms ease;
+      width var(--base) var(--ease),
+      padding var(--base) var(--ease),
+      opacity var(--fast) ease;
   }
   .pill.matrix {
     width: 224px;
     padding: 0;
-    animation: rise 200ms var(--ease) backwards;
+    animation: rise var(--base) var(--ease) backwards;
+  }
+  .dawn {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .pill.eclipse {
+    animation: rise var(--slow) var(--ease) backwards;
+  }
+  .live {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .pill.done {
     width: auto;
@@ -152,6 +198,43 @@
       inset 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent),
       inset 0 0 0 1px color-mix(in srgb, var(--danger) 50%, transparent);
   }
+  /* Eclipse: one body from the first word to the check, with the light inside it. */
+  .pill.body {
+    min-width: 148px;
+    border-radius: 22px;
+    background: var(--body);
+    transition: opacity var(--base) ease;
+  }
+  /* Loud: a plain plate as large as its words. */
+  .pill.shout {
+    height: auto;
+    min-height: 44px;
+    max-width: calc(100vw - 28px);
+    padding: 9px 18px 5px;
+    background: var(--body);
+    box-shadow: none;
+    font-family: var(--display);
+    transition: opacity var(--base) ease;
+  }
+  .pill.shout .check {
+    display: none;
+  }
+  .pill.shout :is(.count, .message) {
+    color: var(--text);
+    font: 900 24px/1.25 var(--display);
+    font-stretch: 125%;
+    animation: louder 300ms cubic-bezier(0.2, 1.3, 0.3, 1);
+  }
+  .pill.shout .message {
+    font-size: 15px;
+    white-space: normal;
+  }
+  @keyframes louder {
+    from {
+      font-weight: 200;
+      font-stretch: 50%;
+    }
+  }
   @keyframes rise {
     from {
       opacity: 0;
@@ -160,12 +243,12 @@
   }
   .count {
     color: var(--text-2);
-    font: 550 12px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
     font-variant-numeric: tabular-nums;
   }
   .check {
     color: var(--chrome);
-    animation: pop 240ms var(--spring) backwards;
+    animation: pop var(--base) var(--spring) backwards;
   }
   @keyframes pop {
     from {
@@ -187,7 +270,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font: 500 12.5px/1 var(--sans);
+    font: 540 var(--t-m)/1.4 var(--sans); /* room for the tails of letters: the box cuts off what runs past it */
   }
   @media (prefers-reduced-motion: reduce) {
     .pill,

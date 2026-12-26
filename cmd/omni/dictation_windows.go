@@ -21,8 +21,8 @@ func openMic() (micDevice, error) {
 	return winMic{m}, nil
 }
 
-func (w winMic) record(onLevel func(float32)) (func() ([]float32, error), error) {
-	r, err := w.m.Start(onLevel)
+func (w winMic) record(onAudio func([]float32)) (func() ([]float32, error), error) {
+	r, err := w.m.Start(onAudio)
 	if err != nil {
 		return nil, err
 	}

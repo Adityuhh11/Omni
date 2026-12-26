@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { onMount } from "svelte";
   import { Clipboard } from "@wailsio/runtime";
@@ -34,7 +35,7 @@
   }
 </script>
 
-<h2>AI apps</h2>
+<h2><DotText text="AI apps" /></h2>
 
 {#if page}
   <h3 class="group-title">MCP server</h3>
@@ -126,7 +127,7 @@
   }
   .tool {
     color: var(--text-2);
-    font: 12.5px/1.45 var(--sans);
+    font: 450 var(--t-m)/1.45 var(--sans);
   }
   .tool summary {
     width: fit-content;
@@ -144,9 +145,9 @@
     margin: 0;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
-    font-size: 12px;
+    font-size: var(--t-s);
     white-space: pre-wrap;
     word-break: break-all;
     user-select: text;

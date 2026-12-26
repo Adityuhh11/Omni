@@ -7,13 +7,18 @@
   import { Service as Files } from "../bindings/omni/internal/files";
   import "./lib/settings/forms.css";
   import Card from "./lib/Card.svelte";
+  import { look } from "./lib/look.svelte";
+  import Planet from "./lib/Planet.svelte";
+  import DotText from "./lib/DotText.svelte";
+  import History from "./lib/History.svelte";
+  import Loader from "./lib/Loader.svelte";
   import LiquidRing from "./lib/LiquidRing.svelte";
   import RoundButton from "./lib/RoundButton.svelte";
   import Icon from "./lib/Icon.svelte";
   import PlusMenu from "./lib/chat/PlusMenu.svelte";
   import Agenda from "./lib/chat/Agenda.svelte";
   import { ringsFor } from "./lib/palettes";
-  import { currentLook, onLook } from "./lib/theme";
+  import { currentLook, hasRing, onLook } from "./lib/theme";
   import { escapeStep, lastQuestion, meter, sends, thoughtFor, unloadsIn, waiting, type Phase } from "./lib/chat/chat";
   import { copyable } from "./lib/chat/copy";
   import { when } from "./lib/format";
@@ -32,12 +37,14 @@
   // The answer being written: it is shown from the events, and replaced by the finished message when the answer ends.
   let live = $state<{ text: string; thinking: string; phase: Phase; status: string } | null>(null);
   let theme = $state(currentLook().Theme); // the composer's ring is the first ring of the theme
-  let ring = $state(currentLook().Ring);
+  let ring = $state(hasRing(currentLook()));
   let focused = $state(false); // the composer has the keyboard: its ring moves
   let historyOpen = $state(false);
   let menuOpen = $state(false); // the + menu above the composer
   let asking = $state<Confirm | null>(null); // a tool that changes something, waiting for the person's yes or no
-  let history = $state<Summary[]>([]);
+  let history = $state<(Summary & { Modified: number })[]>([]);
+  let historyCursor = $state(0);
+  let historyLoaded = $state(false);
   let historyQuery = $state("");
   let confirm = $state<string>(""); // the conversation whose delete is waiting for a second click, or "all"
   let opened = $state<Record<number, boolean>>({}); // which answers have their thinking shown
@@ -154,7 +161,10 @@
   async function loadHistory() {
     const mine = ++asked;
     const found = (await run(() => Chat.List(historyQuery))) ?? [];
-    if (mine === asked) history = found;
+    if (mine !== asked) return;
+    history = found.map((chat) => ({ ...chat, Modified: chat.modified }));
+    historyLoaded = true;
+    historyCursor = Math.min(historyCursor, Math.max(0, history.length - 1));
   }
 
   async function removeChat(id: string) {
@@ -169,10 +179,6 @@
   }
 
   async function clearAll() {
-    if (confirm !== "all") {
-      confirm = "all";
-      return;
-    }
     confirm = "";
     const next = await run(() => Chat.ClearHistory());
     if (next) view = next;
@@ -285,7 +291,7 @@
     follow().then(() => tick().then(() => box?.focus()));
 
     const offs = [
-      onLook((look) => ((theme = look.Theme), (ring = look.Ring))),
+      onLook((look) => ((theme = look.Theme), (ring = hasRing(look)))),
       Events.On("chat:model", (e) => {
         info = e.data as Info;
         now = Date.now(); // the countdown to the unload is read against this
@@ -328,7 +334,7 @@
       Events.On("chat:ask", () => takePending(true)),
     ];
     const clock = setInterval(() => (now = Date.now()), 20_000);
-    const refocus = () => box?.focus();
+    const refocus = () => historyOpen || box?.focus();
     const leaving = () => void Chat.Stop(); // the window is closing: an answer nobody reads is not worth the graphics card
     window.addEventListener("hashchange", follow);
     window.addEventListener("focus", refocus);
@@ -348,7 +354,7 @@
 <Card>
   <main>
     <header>
-      <h1>Omni AI</h1>
+      <h1><DotText text="Omni AI" field /></h1>
       <div class="tools">
         <RoundButton icon="plus" label="New chat" title={`New chat (${combo("Ctrl+N")})`} onclick={newChat} />
         <RoundButton icon="history" label="Past chats" title={`Past chats (${combo("Ctrl+H")})`} on={historyOpen} pressed={historyOpen} onclick={showHistory} />
@@ -357,38 +363,47 @@
     </header>
 
     {#if historyOpen}
-      <section class="history" aria-label="Past chats">
-        <input
-          type="text"
-          bind:value={historyQuery}
-          oninput={loadHistory}
+      <div class="history">
+        <History
+          icon="history"
+          items={history}
+          key={(chat) => chat.id}
+          loaded={historyLoaded}
+          bind:query={historyQuery}
+          bind:cursor={historyCursor}
           placeholder="Search past chats"
-          aria-label="Search past chats"
-          spellcheck="false"
-          autocomplete="off"
-        />
-        {#if history.length > 0}
-          <ul>
-            {#each history as chat (chat.id)}
-              <li class:open={chat.id === view.id}>
-                <button type="button" class="pick" onclick={() => openChat(chat.id)}>
-                  <span class="title">{chat.title}</span>
-                  <span class="when">{when(chat.modified)}</span>
-                </button>
-                <button type="button" class="btn quiet gone" class:danger={confirm === chat.id} onclick={() => removeChat(chat.id)} aria-label="Delete {chat.title}">
-                  {confirm === chat.id ? "Delete?" : "Delete"}
-                </button>
-              </li>
-            {/each}
-          </ul>
-          <div class="clear">
-            <button type="button" class="btn quiet" class:danger={confirm === "all"} onclick={clearAll}>{confirm === "all" ? "Clear all past chats?" : "Clear history"}</button>
-            {#if confirm}<button type="button" class="btn quiet" onclick={() => (confirm = "")}>Keep</button>{/if}
-          </div>
-        {:else}
-          <p class="none">{historyQuery ? `No chat has “${historyQuery}” in it.` : "No past chats yet."}</p>
-        {/if}
-      </section>
+          onsearch={loadHistory}
+          onpick={(index) => openChat(history[index].id)}
+          none={{ title: "No past chats yet", hint: "What you ask is kept here, on this computer." }}
+          nothing="No chat has “{historyQuery}” in it"
+        >
+          {#snippet row(chat)}
+            <div class="entry">
+              <span class="title">{chat.title}</span>
+              <span class="when">{when(chat.modified)}</span>
+            </div>
+          {/snippet}
+          {#snippet acts(chat)}
+            <button type="button" class={confirm === chat.id ? "sure" : "drop"} aria-label="Delete {chat.title}" onclick={() => removeChat(chat.id)}>
+              {#if confirm === chat.id}Delete?{:else}<Icon name="close" size={14} />{/if}
+            </button>
+          {/snippet}
+          {#snippet foot()}
+            {#if confirm === "all"}
+              <span class="asking">Delete all past chats? This cannot be undone.</span>
+              <span class="choices">
+                <button type="button" class="btn danger" onclick={clearAll}>Delete all</button>
+                <button type="button" class="btn quiet" onclick={() => (confirm = "")}>Keep</button>
+              </span>
+            {:else}
+              <span>{historyLoaded ? `${history.length} ${history.length === 1 ? "chat" : "chats"}${historyQuery ? " found" : ""}` : ""}</span>
+              {#if !historyQuery && history.length > 0}
+                <button type="button" class="btn quiet" onclick={() => (confirm = "all")}>Clear all…</button>
+              {/if}
+            {/if}
+          {/snippet}
+        </History>
+      </div>
     {/if}
 
     {#if off}
@@ -398,10 +413,11 @@
         <button type="button" class="btn primary" onclick={() => Chat.OpenSettings()}>Open Settings</button>
       </div>
     {:else}
+      {#if look.style === "eclipse" && messages.length === 0 && !live && !historyOpen}<Planet />{/if}
       <div class="log" bind:this={log} onscroll={onScroll} role="log" aria-live="polite" aria-label="Conversation">
         {#if messages.length === 0 && !live}
           <div class="empty">
-            <p class="hello">Ask anything.</p>
+            <p class="hello"><DotText text="Ask anything" /></p>
             <p class="note">It runs on this computer. It is a small model: check anything that matters.</p>
           </div>
         {/if}
@@ -465,7 +481,7 @@
             {/if}
             <!-- A model that wrote a few words before it used a tool still shows where it is. -->
             {#if !asking && (!live.text || live.phase === "web" || live.phase === "tool")}
-              <p class="waiting"><span class="pip" aria-hidden="true"></span>{waiting(live.phase, live.status)}</p>
+              <Loader text={waiting(live.phase, live.status)} />
             {/if}
           </div>
         {:else if error}
@@ -565,7 +581,7 @@
   }
   h1 {
     margin: 0;
-    font: 620 14px/1 var(--sans);
+    font: 620 var(--t-l)/1 var(--sans);
     letter-spacing: -0.005em;
   }
   .tools {
@@ -573,12 +589,6 @@
     gap: 4px;
     margin-left: auto;
   }
-  @keyframes pulse {
-    50% {
-      opacity: 0.35;
-    }
-  }
-
   .log {
     display: flex;
     flex: 1;
@@ -603,13 +613,14 @@
   }
   .hello {
     margin: 0;
-    font: 560 20px/1.3 var(--display);
+    font: 540 var(--t-2xl)/1.3 var(--display);
     letter-spacing: -0.01em;
   }
   .note {
     margin: 0;
+    font-family: var(--read);
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.5;
   }
   .row {
@@ -624,8 +635,9 @@
   .bubble {
     max-width: 88%;
     padding: 9px 14px;
-    border-radius: 18px 18px 6px 18px;
+    border-radius: var(--r-xl) var(--r-xl) var(--r-xs) var(--r-xl);
     background: var(--lift);
+    font-family: var(--read);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     line-height: 1.5;
@@ -634,6 +646,7 @@
     align-items: stretch;
   }
   .prose {
+    font-family: var(--read);
     line-height: 1.58;
     overflow-wrap: anywhere;
   }
@@ -652,7 +665,7 @@
   .prose :global(h3),
   .prose :global(h4) {
     margin: 14px 0 6px;
-    font: 620 14.5px/1.3 var(--sans);
+    font: 620 var(--t-l)/1.3 var(--sans);
   }
   .prose :global(li > :is(p, pre, ul, ol, blockquote, .md-table)) {
     margin: 4px 0;
@@ -666,22 +679,22 @@
   }
   .prose :global(code) {
     padding: 1px 5px;
-    border-radius: 5px;
+    border-radius: var(--r-xs);
     background: var(--tile);
-    font: 450 12.5px/1.4 var(--mono);
+    font: 450 var(--t-m)/1.4 var(--mono);
   }
   .prose :global(pre) {
     position: relative;
     padding: 12px 14px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: var(--tile);
     overflow-x: auto;
   }
   .prose :global(pre code) {
     padding: 0;
     background: none;
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.55;
     white-space: pre;
   }
@@ -692,13 +705,13 @@
     height: 24px;
     padding: 0 8px;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--r-pill);
     background: var(--lift);
     color: var(--text-2);
-    font: 560 11.5px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
     cursor: pointer;
     opacity: 0;
-    transition: opacity 0.12s;
+    transition: opacity var(--fast);
   }
   .prose :global(pre:hover .copy),
   .prose :global(pre .copy:focus-visible) {
@@ -726,7 +739,7 @@
     gap: 2px;
     margin: 4px 0 0 -10px;
     opacity: 0;
-    transition: opacity 0.12s;
+    transition: opacity var(--fast);
   }
   .row.ai:hover .actions,
   .row.ai:focus-within .actions {
@@ -735,12 +748,12 @@
   :global(main .actions .btn) {
     height: 26px;
     padding: 0 9px;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .stopped {
     margin: 6px 0 0;
     color: var(--text-3);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .thought {
     display: inline-flex;
@@ -752,7 +765,7 @@
     border: 0;
     background: none;
     color: var(--text-3);
-    font: 500 12.5px/1.2 var(--sans);
+    font: 540 var(--t-m)/1.2 var(--sans);
     cursor: pointer;
   }
   .thought:hover {
@@ -760,7 +773,7 @@
   }
   .chev {
     display: inline-block;
-    transition: transform 0.12s;
+    transition: transform var(--fast);
   }
   .chev.down {
     transform: rotate(90deg);
@@ -770,7 +783,7 @@
     padding-left: 12px;
     border-left: 2px solid var(--line);
     color: var(--text-3);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -779,25 +792,10 @@
     max-height: 7.5em;
     overflow: hidden;
   }
-  .waiting {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    margin: 0;
-    color: var(--text-3);
-    font-size: 13px;
-  }
-  .pip {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--text-2);
-    animation: pulse 1.1s ease-in-out infinite;
-  }
   .error {
     margin: 0;
     color: var(--danger);
-    font-size: 13px;
+    font-size: var(--t-m);
     line-height: 1.5;
   }
   .memory {
@@ -807,7 +805,7 @@
     gap: 10px;
     margin: 4px 0 18px;
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   .memory::before,
   .memory::after {
@@ -828,13 +826,13 @@
   }
   .unavailable h2 {
     margin: 0;
-    font: 620 17px/1.3 var(--sans);
+    font: 620 var(--t-xl)/1.3 var(--sans);
   }
   .unavailable p {
     margin: 0 0 6px;
     max-width: 38ch;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--t-m);
     line-height: 1.55;
   }
 
@@ -856,20 +854,18 @@
   .composer {
     position: relative;
     padding: var(--ring); /* the metal of the ring around the plate */
-    border-radius: 29px;
+    border-radius: var(--r-box);
   }
   .plate {
     position: relative;
     display: flex;
     flex-direction: column;
     padding: 6px;
-    border-radius: 26.5px;
+    border-radius: calc(var(--r-box) - var(--ring));
     background: var(--well);
-    -webkit-backdrop-filter: var(--well-blur, var(--glass-blur));
-    backdrop-filter: var(--well-blur, var(--glass-blur));
-    box-shadow:
-      inset 0 0 0 1px color-mix(in srgb, var(--ink) var(--well-edge), transparent),
-      var(--well-shine, 0 0 #0000);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) var(--well-edge), transparent);
   }
   .line {
     --one: 40px; /* what one line of text makes the box, in any theme's font */
@@ -884,7 +880,7 @@
   .pills {
     position: absolute;
     bottom: calc(100% + 6px);
-    left: 16px;
+    left: calc(var(--r-box) * 0.55); /* clear of the box's corner, whatever it is */
     display: flex;
     gap: 6px;
   }
@@ -896,10 +892,10 @@
     width: 26px;
     padding: 0;
     border: 0;
-    border-radius: 13px;
+    border-radius: var(--r-pill);
     background: var(--lift);
     color: var(--text-2);
-    font: 560 12px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
     cursor: pointer;
     --wails-draggable: no-drag;
   }
@@ -917,18 +913,18 @@
     gap: 8px;
     padding: 12px 14px;
     border: 1px solid var(--line);
-    border-radius: 14px;
+    border-radius: var(--r-l);
     background: var(--tile);
   }
   .ask-title {
     margin: 0;
-    font: 560 13.5px/1.3 var(--sans);
+    font: 540 var(--t-l)/1.3 var(--sans);
   }
   .ask-input {
     margin: 0;
     max-height: 120px;
     overflow: auto;
-    font: 450 12px/1.45 var(--mono);
+    font: 450 var(--t-s)/1.45 var(--mono);
     white-space: pre-wrap;
     word-break: break-word;
     color: var(--text-2);
@@ -936,7 +932,7 @@
   .ask-hint {
     margin: 0;
     color: var(--text-3);
-    font: 450 11.5px/1.35 var(--sans);
+    font: 450 var(--t-s)/1.35 var(--sans);
   }
   .sources {
     display: flex;
@@ -952,10 +948,10 @@
     height: 24px;
     padding: 0 9px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-pill);
     background: none;
     color: var(--text-3);
-    font: 500 11.5px/1 var(--sans);
+    font: 540 var(--t-s)/1 var(--sans);
     cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -981,7 +977,7 @@
     resize: none;
     background: transparent;
     color: var(--text);
-    font: 450 14px/1.45 var(--sans);
+    font: 450 var(--t-l)/1.45 var(--read);
     user-select: text;
   }
   textarea::placeholder {
@@ -993,7 +989,7 @@
     justify-content: space-between;
     padding: 0 12px;
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
     font-variant-numeric: tabular-nums;
   }
   .saved {
@@ -1014,7 +1010,6 @@
     cursor: default;
   }
   .saved:focus-visible,
-  .pick:focus-visible,
   .thought:focus-visible {
     outline: 1px solid var(--chrome);
     outline-offset: 2px;
@@ -1022,47 +1017,21 @@
 
   .history {
     position: absolute;
-    inset: 56px 0 0;
+    inset: 50px 0 0;
     z-index: 3;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 6px 18px 14px;
-    border-radius: 0 0 26px 26px;
-    background: var(--glass-raised);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
   }
-  .history ul {
-    flex: 1;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    list-style: none;
+  /* The conversation steps aside for it: a plate over it would cut off whatever light falls on the card. */
+  .history ~ :is(.log, .dock, .unavailable) {
+    opacity: 0;
+    pointer-events: none;
   }
-  .history li {
-    display: flex;
-    align-items: center;
-    border-radius: 12px;
-  }
-  .history li:hover,
-  .history li.open {
-    background: var(--tile);
-  }
-  .pick {
-    flex: 1;
+  .entry {
     display: flex;
     align-items: baseline;
     gap: 12px;
-    min-width: 0;
-    padding: 9px 10px;
-    border: 0;
-    background: none;
-    color: var(--text);
-    font: 450 13.5px/1.3 var(--sans);
-    text-align: left;
-    cursor: pointer;
+    padding-right: 30px;
   }
   .title {
     flex: 1;
@@ -1070,39 +1039,16 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font: 540 var(--t-l)/1.4 var(--sans);
   }
   .when {
     flex: none;
     color: var(--text-3);
-    font-size: 12px;
-  }
-  .gone {
-    flex: none;
-    height: 28px;
-    padding: 0 8px;
-    font-size: 12px;
-    opacity: 0;
-  }
-  .history li:hover .gone,
-  .history li:focus-within .gone {
-    opacity: 1;
-  }
-  .clear {
-    display: flex;
-    gap: 4px;
-    padding-top: 6px;
-    border-top: 1px solid var(--line);
-  }
-  .none {
-    margin: 12px 8px;
-    color: var(--text-3);
-    font-size: 13px;
+    font-size: var(--t-s);
+    font-variant-numeric: tabular-nums;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .pip {
-      animation: none;
-    }
     .chev {
       transition: none;
     }

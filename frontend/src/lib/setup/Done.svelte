@@ -7,7 +7,7 @@
   import { keycaps } from "../keycaps";
   import { combo, isMac } from "../platform";
   import IndexWindow from "../settings/IndexWindow.svelte";
-  import ProgressBar from "./ProgressBar.svelte";
+  import ProgressBar from "../ProgressBar.svelte";
 
   interface Props {
     view: View;
@@ -128,12 +128,12 @@
     margin: 18px 0 0;
     padding: 14px 16px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: var(--tile);
   }
   .card .label {
     margin: 0;
-    font: 600 13.5px/1.2 var(--sans);
+    font: 620 var(--t-l)/1.2 var(--sans);
   }
   .hero {
     display: flex;
@@ -149,7 +149,7 @@
     width: 46px;
     height: 46px;
     margin-bottom: 12px;
-    border-radius: 50%;
+    border-radius: var(--r-round);
     background: color-mix(in srgb, var(--chrome) 16%, transparent);
     color: var(--chrome);
     box-shadow:
@@ -164,7 +164,7 @@
     }
   }
   .hero h2 {
-    font-size: 22px;
+    font-size: var(--t-2xl);
   }
   .hero .lede {
     margin-bottom: 0;
@@ -183,7 +183,7 @@
     align-items: center;
     gap: 10px;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
   }
   .keys kbd {
     flex: none;

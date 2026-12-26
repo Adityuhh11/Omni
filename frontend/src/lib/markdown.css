@@ -4,7 +4,7 @@
   margin: 0 0 10px;
   overflow-x: auto;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-m);
 }
 .md-table table {
   width: 100%;
@@ -23,5 +23,5 @@
   border-top: 0;
   background: var(--tile);
   color: var(--text);
-  font-weight: 600;
+  font-weight: 620;
 }

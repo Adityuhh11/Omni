@@ -78,6 +78,8 @@ type UI struct {
 	SelectionEffect bool `toml:"selection_effect"`
 	// Theme is the colours of every window: one of Themes. "glass" is the frosted one (internal/glass).
 	Theme string `toml:"theme"`
+	// Style is the shape and movement of every window, in whatever colours Theme and Accent give it: one of Styles.
+	Style string `toml:"style"`
 	// Ring draws the flowing metal ring around the bar and the chat's box; off, they have a plain hairline edge.
 	Ring bool `toml:"ring"`
 	// Accent colours what the bright chrome marks (focus, the caret, the bar's icon and edge, filled buttons, switches, the selected row):
@@ -125,7 +127,10 @@ type CalendarFeed struct {
 }
 
 // Themes are the allowed values of UI.Theme, the default first. The page draws each one (frontend/src/theme.css).
-var Themes = []string{"black", "midnight", "forest", "burgundy", "cream", "blush", "coral", "glass"}
+var Themes = []string{"black", "midnight", "forest", "burgundy", "sand", "cream", "yellow", "blush", "coral", "glass"}
+
+// Styles are the allowed values of UI.Style, the default first. The page draws each one (frontend/src/styles).
+var Styles = []string{"classic", "matrix", "eclipse", "loud"}
 
 // Accents are the named values of UI.Accent, the default first (frontend/src/theme.css); a colour written as "#rrggbb" is allowed as well.
 var Accents = []string{"ember", "none", "blue", "violet", "green", "amber", "rose"}
@@ -480,6 +485,7 @@ func (c Config) Validate() error {
 		allowed     []string
 	}{
 		{"ui theme", c.UI.Theme, Themes},
+		{"ui style", c.UI.Style, Styles},
 		{"search pace", c.Search.Pace, Paces},
 		{"search start", c.Search.Start, StartModes},
 		{"pdf_pages", c.Search.PDFPages, PDFPageModes},

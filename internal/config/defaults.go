@@ -18,7 +18,7 @@ func Default() Config {
 		Search: Search{
 			Start: StartModes[0], UnloadAfterMinutes: 10, Pace: "balanced", PDFPages: PDFPageModes[0], Photos: PhotoModes[0], Videos: VideoModes[0], Audio: AudioModes[0], GroupResults: true, PauseOnBattery: true,
 		},
-		UI:        UI{SelectionEffect: true, Theme: Themes[0], Ring: true, Accent: Accents[0], BarBorder: true, Liquid: true},
+		UI:        UI{SelectionEffect: true, Theme: Themes[0], Style: Styles[0], Ring: true, Accent: Accents[0], BarBorder: true, Liquid: true},
 		QuickOpen: QuickOpen{Enabled: true, Count: QuickOpenMin, Suggest: true},
 		Dictation: Dictation{Model: DictationModels[0], Device: DictationDevices[0], Key: holdkey.DefaultChord, UnloadAfterMinutes: 10, KeepHistory: true, HistoryDays: 30, APIPort: 8178},
 		Chat:      Chat{Load: ChatLoads[0], UnloadAfterMinutes: 10, ContextTokens: 8192, KeepHistory: true, HistoryDays: 90, OnTop: true},

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"omni/internal/asr"
+	"omni/internal/audio"
 	"omni/internal/focus"
 	"omni/internal/holdkey"
 	"omni/internal/problem"
@@ -29,6 +30,8 @@ const (
 type Status struct {
 	Phase   Phase
 	Level   float32 // loudness while listening, 0 to 1
+	Words   []Said  // the last words heard so far, while listening with live words (Live)
+	Heard   int     // how many words were heard in all; Words are the last of them
 	Text    string  // what was pasted, when done
 	Message string  // why it failed, or that nothing was heard
 }
@@ -39,11 +42,13 @@ const minSpeech = 250 * time.Millisecond
 // Service runs dictations. Its parts are functions so the order of events can be tested without a microphone or model;
 // cmd/omni fills them in.
 type Service struct {
-	// Record starts the microphone and returns how to stop it.
-	Record func(onLevel func(float32)) (stop func() ([]float32, error), err error)
+	// Record starts the microphone and returns how to stop it. onAudio hears every packet and must not block.
+	Record func(onAudio func([]float32)) (stop func() ([]float32, error), err error)
 	// Warm loads the speech model while the person speaks; Transcribe turns audio into text and says where it ran.
 	Warm       func() error
 	Transcribe func(pcm []float32) (text, device string, err error)
+	// Live, if set, returns how to write words down while they are spoken, or nil when they are not wanted.
+	Live func() *Live
 	// Rewrite, if set, hands what was said to the person's script for it (internal/scripts' ForDictation) and returns what to
 	// paste instead, and the script's title; by is "" when no script wants it. A script that prints nothing has the text pasted
 	// nowhere: it did something with it (a to-do added, a message sent).
@@ -62,6 +67,7 @@ type Service struct {
 	mu      sync.Mutex
 	stop    func() ([]float32, error)
 	started time.Time
+	tape    *tape // the recording under way, when its words are shown live
 	where   chan focus.Where
 	queue   []job // dictations waiting for the model, oldest first; never full, so Handle never waits
 	working bool  // the worker is running
@@ -91,16 +97,32 @@ func (s *Service) start() {
 	if s.stop != nil {
 		return // already listening
 	}
-	stop, err := s.Record(func(level float32) { s.status(Status{Phase: Listening, Level: level}) })
+	var live *Live
+	var rec *tape
+	if s.Live != nil {
+		if live = s.Live(); live != nil {
+			rec = newTape()
+		}
+	}
+	stop, err := s.Record(func(pcm []float32) {
+		if rec != nil {
+			rec.add(pcm)
+		}
+		s.status(Status{Phase: Listening, Level: audio.Level(pcm)})
+	})
 	if err != nil {
 		s.failed("microphone", "The microphone could not be started. Check that one is connected and that the system lets Omni use it.", err)
 		return
 	}
-	s.stop, s.started = stop, time.Now()
+	s.stop, s.started, s.tape = stop, time.Now(), rec
 	s.status(Status{Phase: Listening})
 	go func() {
 		if err := s.Warm(); err != nil {
 			s.logf("dictation: load the speech model: %v", err) // Transcribe tries again and reports it
+			return
+		}
+		if live != nil {
+			s.follow(live, rec)
 		}
 	}()
 	s.where = make(chan focus.Where, 1)
@@ -117,6 +139,10 @@ func (s *Service) finish(cancel bool) {
 	s.mu.Lock()
 	stop, started, where := s.stop, s.started, s.where
 	s.stop = nil
+	if s.tape != nil {
+		close(s.tape.done)
+		s.tape = nil
+	}
 	if stop == nil {
 		s.mu.Unlock()
 		return

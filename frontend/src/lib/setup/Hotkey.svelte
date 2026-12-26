@@ -87,7 +87,7 @@
     content: "";
     position: absolute;
     inset: -10px -40px 0;
-    background: radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--chrome) 20%, transparent), transparent 62%);
+    background: radial-gradient(48% 40% at 50% 40%, color-mix(in srgb, var(--chrome) 20%, transparent), transparent);
     opacity: 0.9;
     pointer-events: none;
     will-change: opacity;
@@ -115,16 +115,16 @@
     height: 48px;
     padding: 0 16px;
     box-sizing: border-box;
-    border-radius: 12px;
+    border-radius: var(--r-m);
     background: var(--lift-keyed);
-    font: 600 16px/1 var(--sans);
+    font: 620 var(--t-xl)/1 var(--sans);
     box-shadow:
       inset 0 1px 0 color-mix(in srgb, var(--ink) 20%, transparent),
       0 3px 0 color-mix(in srgb, var(--ink) 11%, transparent),
       0 0 0 1px color-mix(in srgb, var(--ink) 9%, transparent);
     transition:
-      color 300ms var(--ease),
-      box-shadow 300ms var(--ease);
+      color var(--slow) var(--ease),
+      box-shadow var(--slow) var(--ease);
   }
   .tried .caps .cap {
     color: var(--chrome);
@@ -141,7 +141,7 @@
     min-height: 20px;
     margin: 0;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--t-m);
   }
   .tried .say {
     color: var(--text);

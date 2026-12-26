@@ -7,12 +7,15 @@
   --glass: var(--plate);
   --glass-raised: var(--plate);
   --glass-blur: none;
+  /* A menu that opens over anything: always solid, a step lighter (or darker) than the plate, so its text reads in every theme. */
+  --menu: color-mix(in srgb, var(--ink) 8%, var(--plate));
+  --body: var(--plate); /* a body light comes from behind: the plate's colour, never see-through */
   /* The lit top rim and the hairline edge, as strengths of --ink: the cards', the bar's, and the chat box's (none while the ring is its edge). */
   --card-rim: 16%;
   --card-edge: 10%;
   --bar-rim: 13%;
   --bar-edge: 4.5%;
-  --well: #0d0d0e;
+  --well: color-mix(in srgb, var(--ink) 5%, var(--plate));
   --well-edge: 0%;
   /* The colour that lifts and outlines things on the plate (white on a dark theme, near black on a light one); every tint
      below and in the components is this colour at some strength, so a theme only has to set its few colours. */
@@ -30,11 +33,40 @@
   --chrome-hot: #fff;
   --on-chrome: #000;
   --danger: #e0877f;
+  /* The accent by a name that nothing overrides, for a style that paints what is picked in it (styles/). */
+  --accent: var(--chrome);
+  --on-accent: var(--on-chrome);
+  --track: color-mix(in srgb, var(--ink) 14%, transparent); /* what is left of a progress bar */
+  /* The leaves of the timer's flip clock. */
+  --leaf: color-mix(in srgb, var(--ink) 11%, var(--menu));
+  --leaf-ink: var(--text);
+  --hinge: color-mix(in srgb, #000 70%, transparent);
 
   /* The window around the card is clear and only 20 px wider on each side, 12 above and 40 below: a
      shadow reaching further would be cut off in a hard straight edge. Blur minus spread stays under
      the margin on every side. */
   --shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+
+  /* One scale for the whole interface; a component names a step, never a number, so a style (styles/) can reshape every window here. */
+  --t-xs: 11px;
+  --t-s: 12px;
+  --t-m: 13px;
+  --t-l: 14px;
+  --t-xl: 16px;
+  --t-2xl: 20px;
+  --t-3xl: 28px;
+  --r-xs: 6px;
+  --r-s: 8px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --r-xl: 18px;
+  --r-card: 26px; /* the blur behind a card has the same corners (cardRadius in internal/settingsui/window.go) */
+  --r-box: 29px; /* the chat's box */
+  --r-pill: 999px;
+  --r-round: 50%;
+  --fast: 140ms;
+  --base: 220ms;
+  --slow: 320ms;
 
   --ring: 2.5px;
   --radius: 30px;
@@ -46,7 +78,9 @@
   /* The system's own typeface (SF Pro on a Mac, Segoe UI Variable on Windows): nothing to bundle, and it reads as part of the system. It
      picks its Text or Display cut by size (font-optical-sizing, below), as the system's own controls do. */
   --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sans-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --sans: var(--sans-system);
+  --read: var(--sans); /* text to read at length: an answer, a note, an explanation */
   --mono: ui-monospace, "SF Mono", Menlo, "Cascadia Mono", Consolas, monospace;
 
   color-scheme: dark;
@@ -58,7 +92,7 @@ body {
   background: transparent;
   overflow: hidden;
   color: var(--text);
-  font: 450 14px/1.4 var(--sans);
+  font: 450 var(--t-l)/1.4 var(--sans);
   -webkit-font-smoothing: antialiased;
   user-select: none;
   cursor: default;
@@ -173,17 +207,41 @@ html[data-theme="burgundy"] {
   --on-chrome: #1a0609;
   --danger: #ff9a8f;
 }
+html[data-theme="sand"] {
+  --ring-fallback: linear-gradient(135deg, #b07a3c, #ffe6bd 45%, #b07a3c 70%, #d9a868);
+  --plate: #17100a;
+  --ink: #ffeed6;
+  --text: #f3e6d0;
+  --text-2: #c4b08f;
+  --text-3: #a08c6d;
+  --chrome: #edd6ad;
+  --chrome-hot: #fff4df;
+  --on-chrome: #17100a;
+}
 html[data-theme="cream"] {
   --ring-fallback: linear-gradient(135deg, #6b4a2f, #e9cfae 45%, #6b4a2f 70%, #b08a63);
   --plate: #f6f0e2;
   --ink: #1c1a16;
   --text: #2a2620;
   --text-2: #5a5346;
-  --text-3: #6f6757;
+  --text-3: #625b4c;
   --chrome: #2a2620;
   --chrome-hot: #000;
   --on-chrome: #f6f0e2;
   --danger: #b3392f;
+  color-scheme: light;
+}
+html[data-theme="yellow"] {
+  --ring-fallback: linear-gradient(135deg, #1a1700, #fff3a6 45%, #1a1700 70%, #8a7600);
+  --plate: #ffdb1f;
+  --ink: #111000;
+  --text: #111000;
+  --text-2: #423900;
+  --text-3: #574b00;
+  --chrome: #111000;
+  --chrome-hot: #000;
+  --on-chrome: #ffdb1f;
+  --danger: #b00f2e;
   color-scheme: light;
 }
 html[data-theme="blush"] {
@@ -192,7 +250,7 @@ html[data-theme="blush"] {
   --ink: #2b1716;
   --text: #33201f;
   --text-2: #664644;
-  --text-3: #7d5a57;
+  --text-3: #70504d;
   --chrome: #3b2423;
   --chrome-hot: #1c0d0c;
   --on-chrome: #f8e8e6;
@@ -222,12 +280,12 @@ html[data-accent="violet"] { --chrome: #bba6ff; --chrome-hot: #d6caff; --on-chro
 html[data-accent="green"] { --chrome: #7fdcae; --chrome-hot: #aeeccc; --on-chrome: #032115; }
 html[data-accent="amber"] { --chrome: #f4c071; --chrome-hot: #f8d7a3; --on-chrome: #2b1a02; }
 html[data-accent="rose"] { --chrome: #f59ab6; --chrome-hot: #f9c1d2; --on-chrome: #33061a; }
-html[data-accent="ember"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #c2410c; --chrome-hot: #9a3412; --on-chrome: #fff; }
-html[data-accent="blue"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #1f56c4; --chrome-hot: #123e96; --on-chrome: #fff; }
-html[data-accent="violet"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #5b3cc4; --chrome-hot: #432a96; --on-chrome: #fff; }
-html[data-accent="green"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #17784c; --chrome-hot: #0f5636; --on-chrome: #fff; }
-html[data-accent="amber"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #8f5a00; --chrome-hot: #6b4300; --on-chrome: #fff; }
-html[data-accent="rose"]:is([data-theme="cream"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #b0264f; --chrome-hot: #851a3a; --on-chrome: #fff; }
+html[data-accent="ember"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #c2410c; --chrome-hot: #9a3412; --on-chrome: #fff; }
+html[data-accent="blue"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #1f56c4; --chrome-hot: #123e96; --on-chrome: #fff; }
+html[data-accent="violet"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #5b3cc4; --chrome-hot: #432a96; --on-chrome: #fff; }
+html[data-accent="green"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #17784c; --chrome-hot: #0f5636; --on-chrome: #fff; }
+html[data-accent="amber"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #8f5a00; --chrome-hot: #6b4300; --on-chrome: #fff; }
+html[data-accent="rose"]:is([data-theme="cream"], [data-theme="yellow"], [data-theme="blush"], [data-theme="coral"]) { --chrome: #b0264f; --chrome-hot: #851a3a; --on-chrome: #fff; }
 /* With an accent, the selected row carries a little of it. */
 html[data-accent]:not([data-accent="none"]) {
   --lift: color-mix(in srgb, var(--chrome) 14%, transparent);
@@ -248,6 +306,8 @@ html[data-theme="glass"] {
   --danger: #ff5a5f;
   /* What floats inside a card (a menu, an event's details) blurs what it covers itself, over a plate dense enough to read. */
   --glass-raised: rgba(22, 23, 27, 0.86);
+  --menu: #1c1d22;
+  --body: #101114;
   --glass-blur: blur(24px) saturate(150%);
   --radius: 27px; /* half the slim bar's height: a pill, which the blur behind it (panel.Glass) copies */
 }
@@ -317,7 +377,7 @@ html[data-theme="glass"]:not([data-bar-border="false"]) .composer:focus-within .
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chrome) 38%, transparent);
 }
 html[data-theme="glass"] .composer textarea {
-  font: 400 16.5px/1.4 var(--display);
+  font: 450 var(--t-xl)/1.4 var(--display);
   letter-spacing: -0.01em;
   caret-color: var(--chrome);
 }

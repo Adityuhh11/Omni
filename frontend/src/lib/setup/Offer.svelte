@@ -46,10 +46,10 @@
     flex: none;
     width: 34px;
     height: 34px;
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--tile);
     color: var(--text-3);
-    transition: color 300ms var(--ease);
+    transition: color var(--slow) var(--ease);
   }
   .on .tile {
     color: var(--chrome);
@@ -60,12 +60,12 @@
   }
   h4 {
     margin: 0 0 2px;
-    font: 600 13.5px/1.25 var(--sans);
+    font: 620 var(--t-l)/1.25 var(--sans);
   }
   p {
     margin: 0;
     color: var(--text-2);
-    font-size: 12.5px;
+    font-size: var(--t-m);
     line-height: 1.4;
   }
   .control {

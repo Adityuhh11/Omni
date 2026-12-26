@@ -42,10 +42,10 @@
     gap: 12px;
     padding: 10px 12px;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
     background: var(--plate);
     color: var(--danger);
-    font: 500 12.5px/1.4 var(--sans);
+    font: 540 var(--t-m)/1.4 var(--sans);
     pointer-events: auto;
   }
   span {

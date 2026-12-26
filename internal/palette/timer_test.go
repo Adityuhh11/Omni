@@ -41,7 +41,7 @@ func timerService(t *testing.T) (*Service, *fakeTimer, *int) {
 	t.Helper()
 	s, dismissed := newService(t, "Focus Keeper")
 	ft := &fakeTimer{}
-	With(s, Extras{Timer: ft})
+	With(s, Extras{Timer: ft, OpenTimer: func() {}})
 	return s, ft, dismissed
 }
 
@@ -88,7 +88,7 @@ func TestPomodoroWordsOfferAPomodoroWithTheConfiguredLengths(t *testing.T) {
 func TestPlainTimerOffersPresetsWhenNothingRunsAndControlsWhenSomethingDoes(t *testing.T) {
 	s, ft, _ := timerService(t)
 	got := strings.Join(ids(s.Query("timer", ModeAll)), " ")
-	if got != "timer:pomodoro timer:start:300: timer:start:600: timer:start:1500: timer:start:2700:" {
+	if got != "timer:set timer:pomodoro timer:start:300: timer:start:600: timer:start:1500: timer:start:2700:" {
 		t.Errorf("idle rows = %s", got)
 	}
 	ft.state = timer.State{Active: true, Running: true, Phase: timer.Focus, Next: "Short break"}
@@ -141,6 +141,12 @@ func TestOrdinaryWordsAndOtherModesGetNoTimerRows(t *testing.T) {
 
 func TestChoosingATimerRowDoesItAndClosesTheBar(t *testing.T) {
 	s, ft, dismissed := timerService(t)
+	opened := 0
+	s.x.OpenTimer = func() { opened++ }
+	if err := s.Do("timer:set", "open", ""); err != nil || opened != 1 || *dismissed != 1 {
+		t.Fatalf("setting a timer: %v, opened %d, dismissed %d", err, opened, *dismissed)
+	}
+	*dismissed = 0
 	for _, id := range []string{"timer:start:600:tea", "timer:pomodoro", "timer:pause", "timer:resume", "timer:skip", "timer:stop"} {
 		if err := s.Do(id, "open", ""); err != nil {
 			t.Fatalf("%s: %v", id, err)

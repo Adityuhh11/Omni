@@ -23,7 +23,7 @@
 <style>
   details {
     margin-top: 22px;
-    border-radius: 14px;
+    border-radius: var(--r-l);
     background: var(--tile);
     box-shadow: inset 0 0 0 1px var(--line);
   }
@@ -32,13 +32,13 @@
     align-items: baseline;
     gap: 10px;
     padding: 13px 16px;
-    font: 600 13.5px/1.2 var(--sans);
+    font: 620 var(--t-l)/1.2 var(--sans);
     cursor: pointer;
   }
   summary span {
     color: var(--text-3);
     font-weight: 450;
-    font-size: 12.5px;
+    font-size: var(--t-m);
   }
   .body {
     padding: 4px 16px 6px;

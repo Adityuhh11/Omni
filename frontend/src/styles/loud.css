@@ -1,0 +1,206 @@
+/* The Loud style: made of letters, with one voice for each part, since a window where everything shouts says nothing.
+   - Wide and black: the one thing the window is about (the picked result, the timer's digits, a word said loudly, the chat's greeting).
+   - Tall and narrow, in the accent: the heading of a window or a page.
+   - Small and wide: a label over other things.
+   - A solid block of the accent: what is picked, and what is yours (today, your question).
+   - A tint of the accent: a box to type in or a group of settings.
+   Text to read at length stays in the reading face. Picking changes a colour at once and never the size of the type, or what is beside it would move;
+   only what is wide and black is animated (lib/Fit.svelte, lib/Tank.svelte, lib/Shout.svelte). It sets no colours of its own. */
+@font-face {
+  font-family: "Anybody";
+  font-weight: 100 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+  src: url("@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2") format("woff2-variations");
+}
+html[data-style="loud"][data-theme] {
+  --read: var(--sans-system);
+  --display: "Anybody", var(--sans-system);
+  --r-xs: 0px;
+  --r-s: 0px;
+  --r-m: 0px;
+  --r-l: 0px;
+  --r-xl: 0px;
+  --r-pill: 0px;
+  --r-round: 0px;
+  --r-box: 0px;
+  --r-card: 0px;
+  --radius: 0px;
+  --ring: 0px;
+  --bar-edge: 0%;
+  --bar-rim: 0%;
+  --card-edge: 0%;
+  --card-rim: 0%;
+  --well-edge: 0%;
+  --line: transparent;
+  --leaf: transparent;
+  --leaf-ink: var(--accent);
+  --hinge: transparent;
+  --colon: 0.22;
+  --tint: color-mix(in srgb, var(--accent) 11%, transparent);
+  --well: color-mix(in srgb, var(--accent) 11%, var(--plate));
+  --tile: var(--tint);
+  --colon-dot: 0.13;
+}
+/* A Mac's Liquid Glass has corners of its own (cardRadius in internal/settingsui/window.go). */
+html[data-style="loud"][data-theme="glass"][data-system="mac"] {
+  --radius: 27px;
+  --r-card: 26px;
+}
+/* What works is set in the loud face, at its everyday weight. */
+html[data-style="loud"] :is(.btn, .kinds button, .presets button, nav button, .chip, .next) {
+  font-family: var(--display);
+  font-weight: 600;
+}
+html[data-style="loud"] :is(.btn, .next) {
+  padding-top: 2px; /* its letters stand high in their line */
+}
+html[data-style="loud"] .btn.primary {
+  font-weight: 900;
+  font-stretch: 120%;
+}
+/* Headings: tall, narrow, in the accent. */
+html[data-style="loud"][data-surface="card"] :is(h1, :is(.pane, .screen) h2) {
+  color: var(--accent);
+  font-family: var(--display);
+  font-size: 27px;
+  font-weight: 750;
+  font-stretch: 58%; /* narrower or blacker, its letters run into each other */
+  letter-spacing: 0.025em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+html[data-style="loud"][data-surface="card"] :is(.pane, .screen) h2 {
+  font-size: 50px;
+  line-height: 0.95;
+}
+html[data-style="loud"][data-surface="card"] .hero h1 {
+  font-size: 76px;
+}
+/* Labels: small and wide. The name over the sidebar is one, so that the page's own heading is the only one. */
+html[data-style="loud"][data-surface="card"] :is(nav h1, nav h2, .group-title, .past h2) {
+  color: var(--text-2);
+  font: 700 10.5px/1.3 var(--display);
+  font-stretch: 135%;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+html[data-style="loud"][data-surface="card"] nav h1 {
+  color: var(--text);
+  font-size: 13px;
+}
+/* The greeting of an empty chat. */
+html[data-style="loud"][data-surface="card"] .hello {
+  font: 900 clamp(34px, 7.6vw, 60px)/0.95 var(--display);
+  font-stretch: 130%;
+  letter-spacing: -0.02em;
+}
+html[data-style="loud"] :is(.badge, .empty .sign, nav button svg) {
+  display: none;
+}
+html[data-style="loud"] .empty .title {
+  max-width: 12ch;
+  color: var(--accent);
+  font: 750 44px/0.95 var(--display);
+  font-stretch: 58%;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+/* The search bar: thin while it waits, bold once it is told something. */
+html[data-style="loud"][data-theme] .bar input {
+  font-weight: 700;
+  font-stretch: 100%;
+}
+html[data-style="loud"] .bar input::placeholder {
+  font-weight: 300;
+  font-stretch: 100%;
+}
+html[data-style="loud"] .demo .bar .text {
+  font-weight: 700;
+}
+html[data-style="loud"] .bar :is(.glass, .glyph) {
+  display: none;
+}
+/* Results are lines of type. The picked one is pulled across the whole bar (EntryRow, ResultRow); no plate marks it. */
+html[data-style="loud"] :is(.results, .demo) .item {
+  align-items: baseline;
+  padding: 7px 16px;
+}
+html[data-style="loud"] :is(.results, .demo) .item > :is(.tile, .indent) {
+  display: none;
+}
+html[data-style="loud"] :is(.results, .demo) .item .name {
+  color: var(--text-2);
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 400;
+}
+html[data-style="loud"] :is(.results, .demo) .item.selected {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 16px 10px;
+  background: none;
+  box-shadow: none;
+}
+html[data-style="loud"] :is(.results, .demo) .item.selected :is(.body, .name) {
+  width: 100%;
+  max-width: none;
+  color: var(--accent);
+}
+html[data-style="loud"] :is(.results, .demo) .item.selected :is(.tags, .pin, .more, .kind) {
+  align-self: flex-start;
+}
+html[data-style="loud"] :is(.results, .demo) .item.selected .title {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+html[data-style="loud"] .highlight {
+  display: none;
+}
+/* What is picked is a block of the accent. */
+html[data-style="loud"][data-theme] [data-pick="true"]:not(.item) {
+  --text: var(--on-accent);
+  --text-2: var(--on-accent);
+  --text-3: var(--on-accent);
+  --chrome: var(--on-accent);
+  --tile: color-mix(in srgb, var(--on-accent) 16%, transparent);
+  --lift: color-mix(in srgb, var(--on-accent) 16%, transparent);
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+html[data-style="loud"] .past .row {
+  background: none;
+}
+html[data-style="loud"] .past .row :is(.title, .name) {
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 600;
+}
+html[data-style="loud"] main .group {
+  border: 0;
+  background: var(--tint);
+}
+/* Your question is yours: a block of the accent, against the assistant's plain text. */
+html[data-style="loud"] .bubble {
+  padding: 9px 14px 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 16px/1.35 var(--display);
+}
+html[data-style="loud"][data-theme] .progress {
+  height: 10px;
+}
+html[data-style="loud"] .day.today .date {
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 900 17px/1 var(--display);
+}
+html[data-style="loud"] .day.today .weekday {
+  color: var(--accent);
+}
+html[data-style="loud"] .event {
+  font-family: var(--display);
+}

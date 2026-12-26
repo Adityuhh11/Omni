@@ -97,7 +97,7 @@
     padding: 0;
     list-style: none;
     border: 1px solid var(--line);
-    border-radius: 10px;
+    border-radius: var(--r-m);
   }
   li {
     display: flex;
@@ -116,7 +116,7 @@
     min-width: 0;
   }
   .name {
-    font: 600 13.5px/1.2 var(--sans);
+    font: 620 var(--t-l)/1.2 var(--sans);
   }
   .path {
     padding-left: 26px;
@@ -124,17 +124,17 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--text-3);
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   .holds {
     padding-left: 26px;
     color: var(--text-2);
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .out {
     padding-left: 26px;
     color: var(--text-2);
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   .note {
     margin-top: 16px;

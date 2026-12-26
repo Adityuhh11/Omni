@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DotText from "../DotText.svelte";
   import Fades from "../Fades.svelte";
   import { isMac } from "../platform";
   import { onDestroy, onMount } from "svelte";
@@ -83,7 +84,7 @@
   }
 </script>
 
-<h2>About</h2>
+<h2><DotText text="About" /></h2>
 
 <h3 class="group-title">Omni {view.Version}</h3>
 <div class="group">
@@ -179,13 +180,13 @@
   }
   .item.error {
     min-height: 0;
-    font-size: 12px;
+    font-size: var(--t-s);
   }
   .sub.mono {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11.5px;
+    font-size: var(--t-s);
   }
   label.item {
     cursor: pointer;

@@ -15,5 +15,11 @@ func (m *Model) Transcribe([]float32) (string, error) {
 	return "", errors.New("dictation is not on the Mac yet")
 }
 
+// StartLive is never reached.
+func (m *Model) StartLive() error { return ErrNoLive }
+
+// FeedLive is never reached.
+func (m *Model) FeedLive([]float32) ([]Word, error) { return nil, ErrNoLive }
+
 // Close does nothing.
 func (m *Model) Close() {}

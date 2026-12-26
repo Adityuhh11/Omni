@@ -20,7 +20,7 @@ type fakeMic struct {
 	closedMidRecording bool
 }
 
-func (m *fakeMic) record(func(float32)) (func() ([]float32, error), error) {
+func (m *fakeMic) record(func([]float32)) (func() ([]float32, error), error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.recording = true
@@ -45,7 +45,7 @@ func TestSwitchingDictationOffEndsADictationUnderWay(t *testing.T) {
 	mic := &fakeMic{}
 	d := &dictationRuntime{pill: &settingsui.Window{}, Engine: &asr.Engine{}, mic: mic, stopHook: func() {}}
 	d.Svc = &dictation.Service{
-		Record: func(onLevel func(float32)) (func() ([]float32, error), error) { return d.mic.record(onLevel) },
+		Record: func(onAudio func([]float32)) (func() ([]float32, error), error) { return d.mic.record(onAudio) },
 		Warm:   func() error { return nil },
 		Look:   func() (focus.Where, error) { return focus.Where{}, nil },
 	}
@@ -69,7 +69,7 @@ func TestChangingTheKeyEndsADictationUnderWay(t *testing.T) {
 	unhooked := false
 	d := &dictationRuntime{pill: &settingsui.Window{}, Engine: &asr.Engine{}, mic: mic, key: "Ctrl+Win", stopHook: func() { unhooked = true }}
 	d.Svc = &dictation.Service{
-		Record: func(onLevel func(float32)) (func() ([]float32, error), error) { return d.mic.record(onLevel) },
+		Record: func(onAudio func([]float32)) (func() ([]float32, error), error) { return d.mic.record(onAudio) },
 		Warm:   func() error { return nil },
 		Look:   func() (focus.Where, error) { return focus.Where{}, nil },
 	}
