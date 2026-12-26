@@ -302,7 +302,7 @@ func (t *Timer) stateLocked() State {
 		Active: true, Running: !t.paused && !t.finished, Paused: t.paused, Finished: t.finished,
 		Phase: t.phase, Label: t.label, Total: int(t.total / time.Second), Remaining: int((left + time.Second - 1) / time.Second),
 		LeftMS: left.Milliseconds(),
-		Round: t.round, Rounds: t.rounds,
+		Round:  t.round, Rounds: t.rounds,
 	}
 	if _, label, _, _, ok := t.followingLocked(); ok {
 		s.Next = label
