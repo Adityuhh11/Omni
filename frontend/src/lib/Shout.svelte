@@ -61,7 +61,9 @@
     align-content: flex-end;
     align-items: baseline;
     gap: 0 9px;
+    justify-content: center;
     max-height: 74px;
+    padding: 0 6px; /* the outline of the first and last letter */
     overflow: hidden;
     line-height: 37px;
     transition: opacity var(--slow);

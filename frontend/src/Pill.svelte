@@ -205,16 +205,27 @@
     background: var(--body);
     transition: opacity var(--base) ease;
   }
-  /* Loud: a plain plate as large as its words. */
+  /* Loud: no plate, only the words, lying on whatever is behind them. So that they read on any of it they are always light with a dark
+     outline, as subtitles are, and not in the theme's colours, which are made for its own plate. */
   .pill.shout {
     height: auto;
     min-height: 44px;
     max-width: calc(100vw - 28px);
     padding: 9px 18px 5px;
-    background: var(--body);
+    background: none;
     box-shadow: none;
+    overflow: visible;
+    --text: #fff;
+    --accent: var(--shout);
+    color: #fff;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
     font-family: var(--display);
     transition: opacity var(--base) ease;
+  }
+  .pill.shout :global(:is(.words span, .letters span)),
+  .pill.shout :is(.count, .message) {
+    -webkit-text-stroke: 0.14em #0c0c0c; /* of its own size, or it fills in the small thin words */
+    paint-order: stroke fill;
   }
   .pill.shout .check {
     display: none;
@@ -226,7 +237,8 @@
     animation: louder 300ms cubic-bezier(0.2, 1.3, 0.3, 1);
   }
   .pill.shout .message {
-    font-size: 15px;
+    padding: 0 4px;
+    font-size: 17px;
     white-space: normal;
   }
   @keyframes louder {
