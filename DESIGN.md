@@ -90,7 +90,8 @@ living thing moves, only when it means something.
   (`lib/Tank.svelte`). The voice pill shows what is
   said while it is said, each word as heavy, wide and large as it was loud against the words before it, the loudest in the accent (`lib/loud.ts`, `lib/Shout.svelte`), the
   last two lines of it. Until the first word, and where words do not come live (Whisper, a computer without a graphics card), the letters of
-  LISTENING are the meter. Text to read at length keeps the reading face.
+  LISTENING are the meter. The words have no plate: they lie on the desktop as captions do, white (the loudest a light shade of the accent) with a
+  dark outline, so that they read on anything behind them; the theme's own colours are made for its plate and would not. Text to read at length keeps the reading face.
 
 A box and what sits in it have corners that follow each other: the chat's box is `--r-box`, its buttons are 6 px in from the edge, so their
 `--r-round` is about that much less.

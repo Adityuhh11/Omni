@@ -37,6 +37,7 @@ html[data-style="loud"][data-theme] {
   --leaf-ink: var(--accent);
   --hinge: transparent;
   --colon: 0.22;
+  --shout: oklch(from var(--accent) 0.8 c h); /* the accent on the desktop, where every word is light */
   --tint: color-mix(in srgb, var(--accent) 11%, transparent);
   --well: color-mix(in srgb, var(--accent) 11%, var(--plate));
   --tile: var(--tint);
