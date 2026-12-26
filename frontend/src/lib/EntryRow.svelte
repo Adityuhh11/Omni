@@ -41,7 +41,7 @@
     {/if}
   </span>
   <div class="body">
-    <span class="name">{#if selected && look.style === "loud"}<Fit text={entry.Title} max={74} />{:else}{entry.Title}{/if}</span>
+    <span class="name">{#if selected && look.style === "loud"}<Fit text={entry.Title} max={50} />{:else}{entry.Title}{/if}</span>
   </div>
   {#if pinned}<span class="pin" title="Pinned"><Icon name="pin" size={14} /></span>{/if}
   {#if tags.length > 0}

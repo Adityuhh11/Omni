@@ -45,7 +45,7 @@
 
 {#if words.length > 0}
   <span class="words" class:writing>
-    {#each words as word, i (i)}<span style="{type(word.heft)};animation-delay:{word.after}ms">{word.text}</span>{/each}
+    {#each words as word, i (i)}<span class:shouted={word.heft > 0.8} style="{type(word.heft)};animation-delay:{word.after}ms">{word.text}</span>{/each}
   </span>
 {:else}
   <span class="letters" bind:this={line} aria-label={writing ? "Writing it down" : "Listening"}>
@@ -72,6 +72,9 @@
   .words span {
     height: 37px;
     animation: said 260ms cubic-bezier(0.2, 1.3, 0.3, 1) backwards;
+  }
+  .shouted {
+    color: var(--accent);
   }
   @keyframes said {
     from {

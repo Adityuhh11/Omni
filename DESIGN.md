@@ -79,12 +79,16 @@ living thing moves, only when it means something.
   thread under the words it was no eclipse any more. **It moves as light does**: the moon is placed at every frame from the milliseconds
   left, and the voice, heard 30 times a second, is followed by an eased value (`lib/ease.ts`), never drawn as it comes. On a light theme it is
   the accent's colour as a stain, with no white core.
-- **Loud**: only letters. No boxes, icons or lines; what matters is large, heavy and wide and everything else goes quiet. It is set in Anybody, a
+- **Loud**: made of letters, with one voice for each part. Wide and black is only for the one thing a window is about (the picked result, the timer's
+  digits, a word said loudly, the chat's greeting); headings are tall, narrow and in the accent; labels small and wide; what is picked or yours
+  (today, your question) is a solid block of the accent; what you type in and groups of settings are a tint of it. The first Loud set all of these
+  in the same wide black (2026-12-24): a heading, the sidebar's choice beside it and the title over it all shouted the same thing. It is set in Anybody, a
   typeface that stretches from half to one and a half times its width and from thin to black (the one face Omni ships, Latin only; other
   alphabets fall back to the system's), and the type is what moves. The picked result is pulled across the whole bar (`lib/Fit.svelte`: size
-  first, then width; every line is given the same height, so the list does not jump), and in a list or a sidebar the picked one is simply the
-  heavy one. The timer's digits are a tank that drains (`lib/Tank.svelte`), in the accent for the last minute. The voice pill shows what is
-  said while it is said, each word as heavy, wide and large as it was loud against the words before it (`lib/loud.ts`, `lib/Shout.svelte`), the
+  first, then width; every line is given the same height, so the list does not jump). In a list or a sidebar picking only changes the
+  colour, at once: type that swelled under a click was tried and moved what was beside it. The timer's digits are a tank of the accent that drains
+  (`lib/Tank.svelte`). The voice pill shows what is
+  said while it is said, each word as heavy, wide and large as it was loud against the words before it, the loudest in the accent (`lib/loud.ts`, `lib/Shout.svelte`), the
   last two lines of it. Until the first word, and where words do not come live (Whisper, a computer without a graphics card), the letters of
   LISTENING are the meter. Text to read at length keeps the reading face.
 

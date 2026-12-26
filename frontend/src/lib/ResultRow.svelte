@@ -74,7 +74,7 @@
   <div class="body">
     {#if !match}
       <div class="title">
-        <span class="name">{#if selected && look.style === "loud"}<Fit text={row.Name} max={74} />{:else}{@render marked(row.Name)}{/if}</span>
+        <span class="name">{#if selected && look.style === "loud"}<Fit text={row.Name} max={50} />{:else}{@render marked(row.Name)}{/if}</span>
         <span class="folder" title={row.Folder}>{shortFolder(row.Folder, 2)}</span>
       </div>
     {/if}

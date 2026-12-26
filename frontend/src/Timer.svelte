@@ -58,7 +58,7 @@
 </script>
 
 {#if state?.Active}
-  <div class="timer" use:glass class:eclipse class:loud class:last={state.Running && state.Remaining <= 60} class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
+  <div class="timer" use:glass class:eclipse class:loud class:finished={state.Finished} class:paused={state.Paused} role="timer" aria-label="{state.Label}, {heading}">
     {#if eclipse}<span class="sun" aria-hidden="true"><Corona width={116} height={116} radius={58} reach={44} {moon} running={!state.Paused} /></span>{/if}
     <div class="top">
       <span class="time" style:--h="{face.length > 5 ? (eclipse ? 34 : 35) : 44}px">{#if loud}<Tank text={face} left={state.Finished ? 1 : 1 - progress} still={!state.Running} />{:else}<FlipClock text={face} />{/if}</span>
@@ -167,10 +167,6 @@
   }
   .loud button {
     height: 26px;
-  }
-  /* The last minute, and the end, are the accent's. */
-  .loud:is(.last, .finished) {
-    --leaf-ink: var(--accent);
   }
   .paused .time {
     opacity: 0.55;
